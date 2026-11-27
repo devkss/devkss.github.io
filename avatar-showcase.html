@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BiddyBoo.co.uk — Rani, Raja &amp; Billie Character Showcase</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+      background: #f5ebd8;
+      color: #2b1e15;
+      min-height: 100vh;
+    }
+
+    /* Studio Model Sheet Header */
+    .studio-wrap {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 28px 36px;
+    }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      padding-bottom: 14px;
+      border-bottom: 3px solid #2b1e15;
+    }
+    .header h1 {
+      font-size: 30px;
+      letter-spacing: 0.4px;
+      color: #2b1e15;
+    }
+    .header h1 span {
+      color: #c85c28;
+    }
+    .header-sub {
+      font-size: 14px;
+      font-weight: 700;
+      background: #fff8ea;
+      border: 2.5px solid #2b1e15;
+      border-radius: 999px;
+      padding: 6px 16px;
+    }
+
+    /* Interactive controls (hidden in static sheet/house screenshot modes) */
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 20px;
+      align-items: center;
+    }
+    .controls button {
+      background: #fff9ee;
+      border: 2.5px solid #2b1e15;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      color: #2b1e15;
+      box-shadow: 0 3px 0 #2b1e15;
+      transition: transform 0.08s;
+    }
+    .controls button:hover { background: #ffe48f; }
+    .controls button.active { background: #ffcf48; transform: translateY(2px); box-shadow: 0 1px 0 #2b1e15; }
+
+    /* Character Row Cards */
+    .cat-row {
+      background: #fffaf0;
+      border: 3px solid #2b1e15;
+      border-radius: 18px;
+      padding: 13px 18px 15px;
+      margin-bottom: 14px;
+      box-shadow: 0 4px 0 #d6c3a1;
+    }
+    .cat-row-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 10px;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .cat-name-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .cat-name {
+      font-size: 24px;
+      font-weight: 900;
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 2px solid #2b1e15;
+    }
+    .badge-queen { background: #ffe066; }
+    .badge-angel { background: #d6ecff; }
+    .cat-desc {
+      font-size: 13.5px;
+      color: #574131;
+      font-weight: 600;
+    }
+
+    .poses-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+    .pose-card {
+      background: linear-gradient(180deg, #fffdf8 0%, #f7ecd8 84%, #ead7b7 84%, #e5cfa9 100%);
+      border: 2.5px solid #2b1e15;
+      border-radius: 14px;
+      padding: 6px 8px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      position: relative;
+      min-height: 200px;
+    }
+    .pose-stage {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+    .pose-label {
+      margin-top: 4px;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #2b1e15;
+      background: #fff9ee;
+      border: 1.8px solid #2b1e15;
+      border-radius: 999px;
+      padding: 2px 10px;
+    }
+
+    /* In-House Scale Preview Stage */
+    .house-stage-wrap {
+      position: relative;
+      width: 1376px;
+      height: 768px;
+      margin: 0 auto;
+      border: 4px solid #2b1e15;
+      border-radius: 14px;
+      overflow: hidden;
+      background: #2b1e15;
+      box-shadow: 0 8px 24px rgba(43,30,21,0.22);
+    }
+    .house-bg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+    .house-cat {
+      position: absolute;
+      transform-origin: bottom center;
+      pointer-events: none;
+    }
+    .house-name-tag {
+      position: absolute;
+      bottom: -8px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 250, 236, 0.94);
+      border: 2px solid #2b1e15;
+      border-radius: 999px;
+      padding: 1px 9px;
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+      color: #2b1e15;
+    }
+
+    body.mode-sheet .controls,
+    body.mode-sheet .house-section { display: none; }
+    body.mode-sheet .studio-wrap { padding: 18px 24px 20px; }
+
+    body.mode-house { background: #2b1e15; display: flex; align-items: center; justify-content: center; padding: 0; }
+    body.mode-house .studio-wrap { display: none; }
+    body.mode-house .house-only { display: block !important; }
+    body.mode-house .house-stage-wrap { border: none; border-radius: 0; box-shadow: none; }
+    .house-only { display: none; }
+  </style>
+</head>
+<body>
+  <div class="studio-wrap">
+    <div class="header">
+      <h1><span>BiddyBoo.co.uk</span> — Cast Model Sheets: Rani, Raja &amp; Billie</h1>
+      <div class="header-sub">Classic 90s Saturday-Morning Cel Rigs</div>
+    </div>
+
+    <div class="controls" id="controls">
+      <strong style="margin-right:4px;">Live Animation Tester:</strong>
+      <button class="active" data-anim="sheet">Model Sheet Poses</button>
+      <button data-anim="walk">All Walking</button>
+      <button data-anim="run">Zoomies!</button>
+      <button data-anim="sleep">Nap Time</button>
+      <button data-anim="signature">Signature Quirks</button>
+    </div>
+
+    <div id="sheets"></div>
+
+    <div class="house-section" style="margin-top:26px;">
+      <h2 style="margin-bottom:12px; font-size:22px;">In-House Scale &amp; Style Preview</h2>
+      <div class="house-stage-wrap" id="housePreviewInline"></div>
+    </div>
+  </div>
+
+  <!-- Clean full-bleed 1376x768 house scene for ?mode=house capture -->
+  <div class="house-only">
+    <div class="house-stage-wrap" id="housePreviewSolo"></div>
+  </div>
+
+  <script src="./src/cats/catProfiles.js"></script>
+  <script src="./src/cats/catSvgBuilder.js"></script>
+  <script>
+    const { CAT_PROFILES, CAT_ORDER, renderCatSVG } = window.BiddyBoo;
+
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get('mode') || 'interactive';
+    if (mode === 'sheet') document.body.classList.add('mode-sheet');
+    if (mode === 'house') document.body.classList.add('mode-house');
+
+    const SHEET_POSES = {
+      rani: [
+        { label: 'Royal Sit (Tiara & Blonde Paw)', posture: 'sit', mood: 'regal', phase: 0.2, facing: 1 },
+        { label: 'Proud Walk', posture: 'quadruped', mood: 'regal', speed: 1, phase: 0.7, facing: 1 },
+        { label: 'Door Service! ("MEOW!")', posture: 'sit', mood: 'meow', phase: 0.5, facing: 1, speech: 'MEOW!' },
+        { label: 'Queen Nap', posture: 'sleep', mood: 'happy', phase: 0.4, facing: 1, speech: 'Zzz' },
+      ],
+      raja: [
+        { label: 'Alert Sit (Halo & Wings)', posture: 'sit', mood: 'playful', phase: 0.3, facing: 1 },
+        { label: 'Zoomies & Mischief', posture: 'quadruped', mood: 'playful', speed: 2.2, phase: 0.85, facing: 1 },
+        { label: 'Skittish Spook Jump!', posture: 'quadruped', mood: 'spook', speed: 0, phase: 0.4, facing: 1, speech: '!' },
+        { label: 'Sleeping Blep!', posture: 'sleep', mood: 'happy', phase: 0.6, facing: 1, speech: 'Zzz' },
+      ],
+      billie: [
+        { label: 'Stoic Sit (Notched Ear & Halo)', posture: 'sit', mood: 'stoic', phase: 0.1, facing: 1 },
+        { label: 'Calm Stroll', posture: 'quadruped', mood: 'stoic', speed: 0.9, phase: 0.75, facing: 1 },
+        { label: 'Quiet Hello to Rani', posture: 'sit', mood: 'greet', phase: 0.3, facing: 1, speech: '♥' },
+        { label: 'Peaceful Chill Nap', posture: 'sleep', mood: 'happy', phase: 0.5, facing: 1, speech: 'Zzz' },
+      ],
+    };
+
+    // In-house showcase placements matching exact room personalities!
+    // Master background is 1376 x 768
+    const HOUSE_PLACEMENTS = [
+      // Billie chilling peacefully on the dark kitchen floor right near the bowls!
+      {
+        id: 'billie',
+        left: 256,
+        top: 514,
+        size: 146,
+        pose: { posture: 'sit', mood: 'stoic', phase: 0.2, facing: 1 },
+        tag: 'Billie (chilling)',
+      },
+      // Raja zooming mischievously across the sunny open living room floorboards!
+      {
+        id: 'raja',
+        left: 865,
+        top: 575,
+        size: 148,
+        pose: { posture: 'quadruped', mood: 'playful', speed: 2.0, phase: 0.85, facing: -1 },
+        tag: 'Raja (zoomies!)',
+      },
+      // Rani sitting right on the brown doormat beside the KANDY front door demanding royal service!
+      {
+        id: 'rani',
+        left: 1042,
+        top: 484,
+        size: 126,
+        pose: { posture: 'sit', mood: 'meow', phase: 0.4, facing: 1, speech: 'MEOW!' },
+        tag: 'Rani (wants door open!)',
+      },
+    ];
+
+    function buildSheetsDOM() {
+      const container = document.getElementById('sheets');
+      container.innerHTML = '';
+      for (const id of CAT_ORDER) {
+        const prof = CAT_PROFILES[id];
+        const badgeClass = prof.accessory === 'tiara' ? 'badge-queen' : 'badge-angel';
+        const badgeText = prof.accessory === 'tiara' ? '👑 Queen Tiara' : '👼 Halo & Angel Wings';
+        const row = document.createElement('section');
+        row.className = 'cat-row';
+        row.innerHTML = `
+          <div class="cat-row-head">
+            <div class="cat-name-group">
+              <span class="cat-name">${prof.name}</span>
+              <span class="badge ${badgeClass}">${badgeText}</span>
+              <span class="badge" style="background:#f3e7cf;">${prof.title}</span>
+            </div>
+            <div class="cat-desc">${prof.personality.summary}</div>
+          </div>
+          <div class="poses-grid" id="grid_${id}"></div>
+        `;
+        container.appendChild(row);
+      }
+    }
+
+    function renderSheets(animMode = 'sheet', t = 0) {
+      for (const id of CAT_ORDER) {
+        const grid = document.getElementById(`grid_${id}`);
+        if (!grid) continue;
+        const poses = SHEET_POSES[id];
+        grid.innerHTML = '';
+        poses.forEach((basePose, idx) => {
+          let pose = { ...basePose };
+          if (animMode === 'walk') {
+            pose = { ...pose, posture: 'quadruped', speed: 1.0, phase: t * 4.5 + idx * 1.1, speech: '' };
+          } else if (animMode === 'run') {
+            pose = { ...pose, posture: 'quadruped', speed: 2.3, phase: t * 8.0 + idx * 1.1, mood: 'playful', speech: '' };
+          } else if (animMode === 'sleep') {
+            pose = { ...pose, posture: 'sleep', phase: t * 1.4, speech: 'Zzz' };
+          } else if (animMode === 'signature') {
+            if (id === 'rani') pose = { ...pose, posture: 'sit', mood: idx % 2 === 0 ? 'meow' : 'swat', phase: t * 4, speech: idx % 2 === 0 ? 'MEOW!' : 'BAP!' };
+            if (id === 'raja') pose = { ...pose, posture: 'quadruped', mood: 'spook', phase: t * 5, speech: '!' };
+            if (id === 'billie') pose = { ...pose, posture: 'sit', mood: 'greet', phase: t * 2, speech: '♥' };
+          } else if (mode === 'interactive') {
+            // Gentle living idle motion in default interactive view
+            pose.phase = (basePose.phase || 0) + t * (pose.speed > 1.5 ? 6.5 : pose.speed > 0 ? 4.0 : 1.4);
+          }
+
+          const card = document.createElement('div');
+          card.className = 'pose-card';
+          const svg = renderCatSVG(id, { ...pose, width: 210, height: 182, uid: `${id}_${idx}` });
+          card.innerHTML = `
+            <div class="pose-stage">${svg}</div>
+            <div class="pose-label">${basePose.label}</div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+    }
+
+    function renderHouseStage(elId, t = 0) {
+      const host = document.getElementById(elId);
+      if (!host) return;
+      let html = `<img class="house-bg" src="./assets/master_background.png" alt="House Background"/>`;
+      for (const item of HOUSE_PLACEMENTS) {
+        const pose = {
+          ...item.pose,
+          phase: (item.pose.phase || 0) + (mode === 'interactive' ? t * (item.pose.speed ? 5.5 : 1.6) : 0),
+          width: item.size,
+          height: Math.round(item.size * (190 / 220)),
+          uid: `house_${elId}_${item.id}`,
+        };
+        html += `
+          <div class="house-cat" style="left:${item.left}px; top:${item.top}px;">
+            ${renderCatSVG(item.id, pose)}
+            <div class="house-name-tag">${item.tag}</div>
+          </div>
+        `;
+      }
+      host.innerHTML = html;
+    }
+
+    buildSheetsDOM();
+    let currentAnim = 'sheet';
+
+    if (mode === 'sheet') {
+      renderSheets('sheet', 0);
+    } else if (mode === 'house') {
+      renderHouseStage('housePreviewSolo', 0);
+    } else {
+      renderSheets('sheet', 0);
+      renderHouseStage('housePreviewInline', 0);
+      document.querySelectorAll('#controls button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#controls button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentAnim = btn.dataset.anim;
+        });
+      });
+      const start = performance.now();
+      function loop(now) {
+        const t = (now - start) / 1000;
+        renderSheets(currentAnim, t);
+        renderHouseStage('housePreviewInline', t);
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    }
+  </script>
+</body>
+</html>

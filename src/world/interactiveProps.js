@@ -1,0 +1,471 @@
+// Interactive room props, knockable cartoon physics objects, tossed toys/treats,
+// and living room overlays (TV flicker, PC keyboard cat-typing, Kitchen Disco neon glow,
+// swinging cat flap, clickable lamp, and comic particle effects!).
+
+(function (global) {
+const OUTLINE = global.BiddyBoo.OUTLINE;
+
+// Cel-shaded knockable cartoon objects placed naturally on perches
+const INITIAL_PROPS = [
+  {
+    id: 'coffee_mug',
+    name: 'Striped Tea Mug',
+    homeX: 842, homeY: 552,
+    floorY: 670,
+    knockDir: -1,
+    svg: `<svg viewBox="-18 -18 36 36" width="30" height="30">
+      <path d="M 8,-4 C 15,-4 15,6 8,6" fill="none" stroke="${OUTLINE}" stroke-width="2.6"/>
+      <rect x="-10" y="-10" width="18" height="20" rx="3" fill="#4aa3df" stroke="${OUTLINE}" stroke-width="2.5"/>
+      <rect x="-9" y="-2" width="16" height="4.5" fill="#fff7e8"/>
+      <ellipse cx="-1" cy="-9" rx="7.5" ry="2.5" fill="#6b3e22" stroke="${OUTLINE}" stroke-width="1.6"/>
+    </svg>`,
+  },
+  {
+    id: 'tv_remote',
+    name: 'Catnip Mouse',
+    homeX: 904, homeY: 564,
+    floorY: 678,
+    knockDir: 1,
+    svg: `<svg viewBox="-18 -14 36 28" width="32" height="24">
+      <path d="M 10,2 Q 16,-4 15,6" fill="none" stroke="#e88fa3" stroke-width="2.2" stroke-linecap="round"/>
+      <ellipse cx="-1" cy="2" rx="11" ry="7.5" fill="#9ea6b3" stroke="${OUTLINE}" stroke-width="2.3"/>
+      <circle cx="-8" cy="-4" r="4" fill="#b4bcc9" stroke="${OUTLINE}" stroke-width="2"/>
+      <circle cx="-8" cy="-4" r="2" fill="#f0a8b8"/>
+      <circle cx="-7" cy="1" r="1.4" fill="${OUTLINE}"/>
+      <circle cx="-12" cy="2.5" r="1.6" fill="#e87a90"/>
+    </svg>`,
+  },
+  {
+    id: 'kitchen_cup',
+    name: 'Kitchen Mug',
+    homeX: 364, homeY: 414,
+    floorY: 564,
+    knockDir: 1,
+    svg: `<svg viewBox="-18 -18 36 36" width="30" height="30">
+      <path d="M 8,-4 C 14,-4 14,5 8,5" fill="none" stroke="${OUTLINE}" stroke-width="2.5"/>
+      <rect x="-9" y="-9" width="17" height="18" rx="3" fill="#e05246" stroke="${OUTLINE}" stroke-width="2.4"/>
+      <rect x="-8" y="-2" width="15" height="4" fill="#ffe168"/>
+    </svg>`,
+  },
+  {
+    id: 'mini_trophy',
+    name: 'Mini Trophy',
+    homeX: 1076, homeY: 414,
+    floorY: 566,
+    knockDir: -1,
+    svg: `<svg viewBox="-18 -20 36 40" width="30" height="34">
+      <path d="M -8,-12 L 8,-12 L 6,2 Q 0,8 -6,2 Z" fill="#ffd548" stroke="${OUTLINE}" stroke-width="2.3"/>
+      <path d="M -8,-9 C -14,-9 -14,-1 -7,0 M 8,-9 C 14,-9 14,-1 7,0" fill="none" stroke="${OUTLINE}" stroke-width="2.2"/>
+      <rect x="-3" y="4" width="6" height="6" fill="#e0a219" stroke="${OUTLINE}" stroke-width="2"/>
+      <rect x="-8" y="10" width="16" height="5" rx="1.5" fill="#7c4b28" stroke="${OUTLINE}" stroke-width="2.2"/>
+    </svg>`,
+  },
+  {
+    id: 'desk_pen',
+    name: 'Desk Pencil Cup',
+    homeX: 1304, homeY: 534,
+    floorY: 682,
+    knockDir: -1,
+    svg: `<svg viewBox="-16 -18 32 36" width="28" height="32">
+      <line x1="-4" y1="-15" x2="-2" y2="-2" stroke="#f0c430" stroke-width="3.6" stroke-linecap="round"/>
+      <line x1="4" y1="-14" x2="2" y2="-2" stroke="#4da6ff" stroke-width="3.4" stroke-linecap="round"/>
+      <rect x="-8" y="-4" width="16" height="17" rx="3" fill="#52b788" stroke="${OUTLINE}" stroke-width="2.3"/>
+    </svg>`,
+  },
+];
+
+class RoomWorld {
+  constructor(stageEl, soundFx) {
+    this.stageEl = stageEl;
+    this.soundFx = soundFx;
+
+    this.props = new Map();
+    this.particles = [];
+    this.toys = []; // user-tossed yarn balls or treats!
+    this.tvOn = true;
+    this.lampOn = true;
+    this.flapSwing = 0;
+    this.monitorText = '';
+    this.monitorTimer = 0;
+    this.time = 0;
+
+    this._buildOverlayLayers();
+    this._initProps();
+  }
+
+  _buildOverlayLayers() {
+    // Living ambient overlays aligned pixel-for-pixel onto master_background.png (1376x768)
+    this.ambientLayer = document.createElement('div');
+    this.ambientLayer.className = 'layer-ambient';
+    this.ambientLayer.innerHTML = `
+      <!-- Glowing KITCHEN DISCO neon shimmer -->
+      <div class="kitchen-disco-glow" id="kitchenDiscoGlow"></div>
+
+      <!-- Animated TV screen under the stairs (clickable toggle!) -->
+      <div class="tv-screen-overlay" id="tvOverlay" title="Click to toggle TV">
+        <div class="tv-bars"></div>
+      </div>
+
+      <!-- PC Monitor overlay (shows funny cat-typed gibberish when a cat sits on the desk!) -->
+      <div class="pc-monitor-overlay" id="pcOverlay">
+        <div class="pc-screen-text" id="pcScreenText"></div>
+      </div>
+
+      <!-- Clickable warm sideboard lamp halo -->
+      <div class="lamp-glow-overlay" id="lampOverlay" title="Click to toggle lamp"></div>
+
+      <!-- Swinging kitchen cat flap -->
+      <div class="cat-flap-overlay" id="catFlapOverlay"></div>
+    `;
+    this.stageEl.appendChild(this.ambientLayer);
+
+    this.propsLayer = document.createElement('div');
+    this.propsLayer.className = 'layer-props';
+    this.stageEl.appendChild(this.propsLayer);
+
+    this.toysLayer = document.createElement('div');
+    this.toysLayer.className = 'layer-toys';
+    this.stageEl.appendChild(this.toysLayer);
+
+    this.particlesLayer = document.createElement('div');
+    this.particlesLayer.className = 'layer-particles';
+    this.stageEl.appendChild(this.particlesLayer);
+
+    // Interactive room toggles
+    const tvEl = this.ambientLayer.querySelector('#tvOverlay');
+    tvEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.tvOn = !this.tvOn;
+      tvEl.classList.toggle('tv-off', !this.tvOn);
+      this.spawnBurst(792, 378, this.tvOn ? 'CLICK!' : 'OFF', '#a9e2ff');
+    });
+
+    const lampEl = this.ambientLayer.querySelector('#lampOverlay');
+    lampEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.lampOn = !this.lampOn;
+      lampEl.classList.toggle('lamp-off', !this.lampOn);
+      this.spawnBurst(1106, 386, this.lampOn ? '✨' : 'click', '#ffe97d');
+    });
+  }
+
+  _initProps() {
+    for (const def of INITIAL_PROPS) {
+      const el = document.createElement('div');
+      el.className = 'knock-prop';
+      el.title = `${def.name} (click to tidy if knocked over!)`;
+      el.innerHTML = def.svg;
+      this.propsLayer.appendChild(el);
+
+      const prop = {
+        ...def,
+        el,
+        x: def.homeX,
+        y: def.homeY,
+        vx: 0,
+        vy: 0,
+        rot: 0,
+        vrot: 0,
+        state: 'standing', // 'standing' | 'falling' | 'fallen'
+        fallenTimer: 0,
+      };
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (prop.state === 'fallen') {
+          this.resetProp(prop.id);
+          this.spawnBurst(prop.homeX, prop.homeY - 16, 'TIDY!', '#c4f5c7');
+        }
+      });
+      this.props.set(def.id, prop);
+      this._renderProp(prop);
+    }
+  }
+
+  knockProp(propId, dir = null) {
+    const prop = this.props.get(propId);
+    if (!prop || prop.state !== 'standing') return false;
+    const d = dir || prop.knockDir || (Math.random() < 0.5 ? -1 : 1);
+    prop.state = 'falling';
+    prop.vx = d * (85 + Math.random() * 55);
+    prop.vy = -135 - Math.random() * 55;
+    prop.vrot = d * (240 + Math.random() * 140);
+    prop.fallenTimer = 0;
+    this.soundFx.playBap();
+    this.spawnBurst(prop.x, prop.y - 14, 'BONK!', '#ffdf4d');
+    return true;
+  }
+
+  resetProp(propId) {
+    const prop = this.props.get(propId);
+    if (!prop) return;
+    prop.x = prop.homeX;
+    prop.y = prop.homeY;
+    prop.vx = 0;
+    prop.vy = 0;
+    prop.rot = 0;
+    prop.vrot = 0;
+    prop.state = 'standing';
+    prop.fallenTimer = 0;
+    prop.el.classList.remove('is-fallen');
+    this._renderProp(prop);
+  }
+
+  resetAllProps() {
+    let count = 0;
+    for (const prop of this.props.values()) {
+      if (prop.state !== 'standing') {
+        this.resetProp(prop.id);
+        this.spawnBurst(prop.homeX, prop.homeY - 14, '✨', '#fff4a3');
+        count++;
+      }
+    }
+    return count;
+  }
+
+  getKnockedCount() {
+    let n = 0;
+    for (const p of this.props.values()) if (p.state !== 'standing') n++;
+    return n;
+  }
+
+  triggerCatFlap() {
+    this.flapSwing = 1.0;
+    this.soundFx.playFlap();
+  }
+
+  triggerKeyboardTyping() {
+    const msgs = [
+      'mrrrrrpp;;;asdfk',
+      'feed me NOW!!!!',
+      'jjjjjjjjjjjjjjj',
+      'rani wuz here 👑',
+      'wwwwwwwwwwwwwww',
+      'tuna.exe loaded',
+    ];
+    this.monitorText = msgs[Math.floor(Math.random() * msgs.length)];
+    this.monitorTimer = 6.5;
+    const el = this.ambientLayer.querySelector('#pcScreenText');
+    if (el) el.textContent = this.monitorText;
+  }
+
+  // Drop a playable cartoon yarn ball or cat treat onto the floor!
+  spawnToy(type, x, y) {
+    // Keep max 4 active toys/treats so the house stays tidy
+    if (this.toys.length >= 4) {
+      const oldest = this.toys.shift();
+      oldest.el.remove();
+    }
+    const clamped = global.BiddyBoo.ROOM.clampToWalkableFloor(x, y);
+    const el = document.createElement('div');
+    el.className = 'floor-toy';
+    if (type === 'yarn') {
+      const colors = ['#ec4e6e', '#3ba3e0', '#f4a236', '#9b5de5'];
+      const col = colors[Math.floor(Math.random() * colors.length)];
+      el.innerHTML = `<svg viewBox="-16 -16 32 32" width="30" height="30">
+        <circle cx="0" cy="0" r="12" fill="${col}" stroke="${OUTLINE}" stroke-width="2.4"/>
+        <path d="M -8,-7 Q 2,-1 9,-6 M -10,1 Q 0,6 10,0 M -6,9 Q 1,4 7,8" fill="none" stroke="${OUTLINE}" stroke-width="1.6" opacity="0.65"/>
+        <path d="M 10,6 Q 16,10 13,14" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>`;
+    } else {
+      el.innerHTML = `<svg viewBox="-16 -12 32 24" width="28" height="22">
+        <path d="M -10,0 C -8,-7 3,-7 7,0 C 3,7 -8,7 -10,0 Z" fill="#f09d46" stroke="${OUTLINE}" stroke-width="2.2"/>
+        <polygon points="6,0 13,-5 13,5" fill="#f09d46" stroke="${OUTLINE}" stroke-width="2.1" stroke-linejoin="round"/>
+        <circle cx="-4" cy="-1.5" r="1.4" fill="${OUTLINE}"/>
+      </svg>`;
+    }
+    this.toysLayer.appendChild(el);
+    const toy = {
+      id: `toy_${Date.now()}_${Math.random()}`,
+      type,
+      x: clamped.x,
+      y: clamped.y - 60,
+      floorY: clamped.y,
+      vx: (Math.random() - 0.5) * 140,
+      vy: -90,
+      rot: 0,
+      life: type === 'yarn' ? 24 : 18,
+      consumed: false,
+      el,
+    };
+    this.toys.push(toy);
+    this._renderToy(toy);
+    return toy;
+  }
+
+  batToy(toy, dir) {
+    if (!toy || toy.consumed) return;
+    toy.vx = dir * (160 + Math.random() * 110);
+    toy.vy = -120 - Math.random() * 60;
+    this.soundFx.playBap();
+  }
+
+  consumeToy(toy) {
+    if (!toy || toy.consumed) return;
+    toy.consumed = true;
+    toy.el.remove();
+    this.toys = this.toys.filter((t) => t !== toy);
+    this.spawnBurst(toy.x, toy.floorY - 18, 'YUM!', '#ffe57f');
+  }
+
+  spawnParticles(x, y, kind = 'dust', count = 5) {
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = `particle particle-${kind}`;
+      const size = kind === 'sand' ? 5 + Math.random() * 4 : (kind === 'drop' ? 6 : 9 + Math.random() * 6);
+      el.style.width = `${size}px`;
+      el.style.height = `${size}px`;
+      this.particlesLayer.appendChild(el);
+      this.particles.push({
+        el,
+        x: x + (Math.random() - 0.5) * 18,
+        y: y + (Math.random() - 0.5) * 8,
+        vx: (Math.random() - 0.5) * (kind === 'sand' ? 90 : 55),
+        vy: -35 - Math.random() * 65,
+        gravity: kind === 'note' ? -15 : 190,
+        life: 0.55 + Math.random() * 0.4,
+        maxLife: 0.9,
+      });
+    }
+  }
+
+  spawnBurst(x, y, text, bg = '#ffdf4d') {
+    const el = document.createElement('div');
+    el.className = 'comic-burst';
+    el.textContent = text;
+    el.style.background = bg;
+    el.style.left = `${x}px`;
+    el.style.top = `${y}px`;
+    this.particlesLayer.appendChild(el);
+    this.particles.push({
+      el,
+      isBurst: true,
+      x,
+      y,
+      vx: 0,
+      vy: -24,
+      gravity: 0,
+      life: 1.05,
+      maxLife: 1.05,
+    });
+  }
+
+  _renderProp(prop) {
+    prop.el.style.transform = `translate(${(prop.x - 16).toFixed(1)}px, ${(prop.y - 16).toFixed(1)}px) rotate(${prop.rot.toFixed(1)}deg)`;
+    prop.el.style.zIndex = Math.round(prop.y);
+  }
+
+  _renderToy(toy) {
+    toy.el.style.transform = `translate(${(toy.x - 15).toFixed(1)}px, ${(toy.y - 15).toFixed(1)}px) rotate(${toy.rot.toFixed(1)}deg)`;
+    toy.el.style.zIndex = Math.round(toy.floorY);
+  }
+
+  update(dt) {
+    this.time += dt;
+
+    // 1. Update knockable props physics
+    for (const prop of this.props.values()) {
+      if (prop.state === 'falling') {
+        prop.vy += 680 * dt;
+        prop.x += prop.vx * dt;
+        prop.y += prop.vy * dt;
+        prop.rot += prop.vrot * dt;
+
+        // Keep cleanly inside room
+        prop.x = Math.max(120, Math.min(1340, prop.x));
+
+        if (prop.y >= prop.floorY) {
+          prop.y = prop.floorY;
+          if (Math.abs(prop.vy) > 120) {
+            prop.vy = -prop.vy * 0.36;
+            prop.vx *= 0.62;
+            prop.vrot *= 0.5;
+            this.soundFx.playClink();
+            this.spawnParticles(prop.x, prop.y, 'dust', 4);
+          } else {
+            prop.vy = 0;
+            prop.vx = 0;
+            prop.vrot = 0;
+            prop.state = 'fallen';
+            prop.el.classList.add('is-fallen');
+          }
+        }
+        this._renderProp(prop);
+      } else if (prop.state === 'fallen') {
+        prop.fallenTimer += dt;
+        // Gently auto-tidy after 38 seconds so the room keeps producing new chaos!
+        if (prop.fallenTimer > 38) {
+          this.resetProp(prop.id);
+        }
+      }
+    }
+
+    // 2. Update floor toys / yarn balls
+    for (let i = this.toys.length - 1; i >= 0; i--) {
+      const toy = this.toys[i];
+      toy.life -= dt;
+      if (toy.life <= 0) {
+        toy.el.remove();
+        this.toys.splice(i, 1);
+        continue;
+      }
+      toy.vy += 620 * dt;
+      toy.x += toy.vx * dt;
+      toy.y += toy.vy * dt;
+      toy.rot += toy.vx * dt * 1.4;
+      if (toy.x < 120 || toy.x > 1230) {
+        toy.vx = -toy.vx * 0.7;
+        toy.x = Math.max(120, Math.min(1230, toy.x));
+      }
+      if (toy.y >= toy.floorY) {
+        toy.y = toy.floorY;
+        if (Math.abs(toy.vy) > 90) {
+          toy.vy = -toy.vy * 0.45;
+          toy.vx *= 0.82;
+        } else {
+          toy.vy = 0;
+          toy.vx *= Math.pow(0.18, dt);
+        }
+      }
+      this._renderToy(toy);
+    }
+
+    // 3. Update particles
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const pt = this.particles[i];
+      pt.life -= dt;
+      if (pt.life <= 0) {
+        pt.el.remove();
+        this.particles.splice(i, 1);
+        continue;
+      }
+      pt.vy += pt.gravity * dt;
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      const alpha = Math.min(1, pt.life / (pt.maxLife * 0.55));
+      pt.el.style.left = `${pt.x.toFixed(1)}px`;
+      pt.el.style.top = `${pt.y.toFixed(1)}px`;
+      pt.el.style.opacity = alpha.toFixed(2);
+    }
+
+    // 4. Cat flap swing decay
+    if (this.flapSwing > 0) {
+      this.flapSwing = Math.max(0, this.flapSwing - dt * 1.6);
+      const flapEl = this.ambientLayer.querySelector('#catFlapOverlay');
+      if (flapEl) {
+        const angle = Math.sin(this.flapSwing * Math.PI * 3) * 28 * this.flapSwing;
+        flapEl.style.transform = `perspective(120px) rotateX(${angle.toFixed(1)}deg)`;
+      }
+    }
+
+    // 5. PC Monitor cat-typing overlay timeout
+    if (this.monitorTimer > 0) {
+      this.monitorTimer -= dt;
+      const pcEl = this.ambientLayer.querySelector('#pcOverlay');
+      if (pcEl) pcEl.classList.toggle('active', this.monitorTimer > 0);
+    }
+  }
+}
+
+global.BiddyBoo = global.BiddyBoo || {};
+global.BiddyBoo.RoomWorld = RoomWorld;
+})(window);

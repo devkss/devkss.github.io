@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>biddyboo.co.uk — Rani, Raja &amp; Billie's House</title>
+  <meta name="description" content="Welcome to www.biddyboo.co.uk — a living Saturday-morning cartoon house where Rani, Raja, and Billie roam, nap, meow, and get up to cat mischief." />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffcf48' stroke='%232b1e15' stroke-width='4'/%3E%3Cpath d='M16 34 L14 16 L26 24 L38 24 L50 16 L48 34 C48 45 41 50 32 50 C23 50 16 45 16 34 Z' fill='%238c4c24' stroke='%232b1e15' stroke-width='3.5' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='35' r='3.5' fill='%23a4ca94'/%3E%3Ccircle cx='39' cy='35' r='3.5' fill='%23a4ca94'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles/main.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="brand-pill">
+        <span class="paw" aria-hidden="true">🐾</span>
+        <span>www.biddyboo.co.uk</span>
+      </div>
+      <nav class="hud-cats" id="hudCats" aria-label="Live cat activity"></nav>
+    </header>
+
+    <main class="stage-viewport" id="stageViewport">
+      <div class="house-stage" id="houseStage" role="region" aria-label="Animated cartoon house with Rani, Raja, and Billie">
+        <img
+          class="house-bg-img"
+          src="./assets/master_background.png"
+          alt="Cartoon cutaway of the downstairs kitchen and living room"
+          draggable="false"
+        />
+      </div>
+    </main>
+
+    <footer class="bottom-bar">
+      <div class="hint-text">
+        Click any cat to pet them · Click the floor to drop a treat · Click the TV, lamp, or fallen objects!
+      </div>
+      <div class="action-buttons">
+        <button type="button" class="btn" id="btnYarn">🧶 Toss Yarn</button>
+        <button type="button" class="btn" id="btnTreat">🐟 Drop Treat</button>
+        <button type="button" class="btn" id="btnTidy" disabled>
+          🧹 Tidy Up <span class="tidy-badge" id="tidyBadge"></span>
+        </button>
+        <button type="button" class="btn" id="btnSound" aria-pressed="false">🔇 Sound Off</button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Zero-dependency modular scripts (work identically on file://, GitHub Pages & custom domains!) -->
+  <script src="./src/cats/catProfiles.js"></script>
+  <script src="./src/cats/catSvgBuilder.js"></script>
+  <script src="./src/world/roomMap.js"></script>
+  <script src="./src/engine/soundFx.js"></script>
+  <script src="./src/world/interactiveProps.js"></script>
+  <script src="./src/engine/catAI.js"></script>
+  <script src="./src/main.js"></script>
+</body>
+</html>
