@@ -1,4 +1,5 @@
-/* www.biddyboo.co.uk — Saturday-Morning Cartoon Cat House Styles */
+/* www.biddyboo.co.uk — Saturday-Morning Cartoon Cat House Styles
+   Fully responsive across Desktop, iPad/Android Tablets, iPhone & Android Phones (Portrait & Landscape) */
 
 :root {
   --ink: #2b1e15;
@@ -14,6 +15,7 @@
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  -webkit-tap-highlight-color: transparent;
 }
 
 html, body {
@@ -21,19 +23,27 @@ html, body {
   height: 100%;
   overflow: hidden;
   background: radial-gradient(circle at 50% 35%, #34261d 0%, var(--backdrop) 78%);
-  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
   color: var(--ink);
   user-select: none;
   -webkit-user-select: none;
+  overscroll-behavior: none;
 }
 
 .app-shell {
-  width: 100vw;
+  width: 100%;
+  max-width: 100%;
   height: 100vh;
+  height: 100dvh;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  padding: 10px 14px 12px;
+  grid-template-rows: auto 1fr auto auto;
+  padding-top: max(10px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-left: max(14px, env(safe-area-inset-left));
+  padding-right: max(14px, env(safe-area-inset-right));
   gap: 8px;
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* ==================== TOP COMIC HUD ==================== */
@@ -41,28 +51,30 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
   z-index: 20;
 }
 
 .brand-pill {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   background: var(--gold);
-  border: 2.8px solid var(--ink);
+  border: 2.6px solid var(--ink);
   border-radius: 999px;
-  padding: 5px 16px 5px 12px;
+  padding: 5px 14px 5px 10px;
   box-shadow: 0 3px 0 var(--ink);
   font-weight: 900;
-  font-size: 16px;
-  letter-spacing: 0.3px;
+  font-size: 15px;
+  letter-spacing: 0.2px;
   color: var(--ink);
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 .brand-pill .paw {
-  font-size: 18px;
+  font-size: 17px;
   line-height: 1;
 }
 
@@ -70,7 +82,9 @@ html, body {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
+  min-width: 0;
+  overflow: hidden;
 }
 
 .cat-pill {
@@ -78,14 +92,16 @@ html, body {
   align-items: center;
   gap: 6px;
   background: var(--cream);
-  border: 2.4px solid var(--ink);
+  border: 2.3px solid var(--ink);
   border-radius: 999px;
-  padding: 4px 13px 4px 10px;
+  padding: 5px 12px 5px 9px;
   box-shadow: 0 3px 0 var(--ink);
   cursor: pointer;
   color: var(--ink);
   font-family: inherit;
   font-size: 12.5px;
+  touch-action: manipulation;
+  flex-shrink: 0;
   transition: transform 0.08s ease, background 0.15s ease;
 }
 
@@ -106,10 +122,16 @@ html, body {
 .cat-pill-status {
   color: #654b38;
   font-weight: 700;
-  max-width: 175px;
+  max-width: 170px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Portrait-only Pan/Fit toggle (hidden on wide desktop/landscape screens) */
+.btn.btn-view-mode {
+  display: none;
+  flex-shrink: 0;
 }
 
 /* ==================== MAIN HOUSE STAGE ==================== */
@@ -117,6 +139,7 @@ html, body {
   position: relative;
   width: 100%;
   height: 100%;
+  min-width: 0;
   min-height: 0;
   display: flex;
   align-items: center;
@@ -124,18 +147,51 @@ html, body {
   overflow: hidden;
 }
 
-.house-stage {
+/* In Portrait Pan mode on phones/narrow tablets: smooth horizontal swipe across Kitchen <-> Living Room! */
+.stage-viewport.is-pannable {
+  display: block;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-x;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 207, 72, 0.55) transparent;
+}
+
+.stage-viewport.is-pannable::-webkit-scrollbar {
+  height: 6px;
+}
+
+.stage-viewport.is-pannable::-webkit-scrollbar-thumb {
+  background: rgba(255, 207, 72, 0.55);
+  border-radius: 999px;
+}
+
+.stage-sizer {
   position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 3.5px solid var(--ink);
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 236, 198, 0.25);
+  background: #2b1e15;
+}
+
+.stage-viewport.is-pannable .stage-sizer {
+  margin: 0 auto;
+}
+
+.house-stage {
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 1376px;
   height: 768px;
-  flex-shrink: 0;
-  transform-origin: center center;
-  border-radius: 16px;
-  border: 4px solid var(--ink);
-  box-shadow: 0 14px 48px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 236, 198, 0.25);
+  transform-origin: top left;
   overflow: hidden;
   background: #2b1e15;
   cursor: pointer;
+  touch-action: pan-x;
 }
 
 .house-bg-img {
@@ -165,9 +221,59 @@ html, body {
 .layer-cats { z-index: 15; }
 .layer-particles { z-index: 950; }
 
-/* ==================== LIVING AMBIENT OVERLAYS ==================== */
+/* ==================== PORTRAIT MOBILE CAT DECK ==================== */
+.mobile-cat-deck {
+  display: none;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  min-width: 0;
+  z-index: 20;
+}
 
-/* Breathing neon glow over KITCHEN DISCO sign */
+.mobile-cat-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: var(--cream);
+  border: 2.2px solid var(--ink);
+  border-radius: 12px;
+  padding: 6px 8px;
+  box-shadow: 0 2.5px 0 var(--ink);
+  cursor: pointer;
+  text-align: left;
+  font-family: inherit;
+  color: var(--ink);
+  touch-action: manipulation;
+  min-width: 0;
+}
+
+.mobile-cat-card:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+  background: #ffe89e;
+}
+
+.mobile-cat-card-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 900;
+  font-size: 13px;
+  line-height: 1.1;
+}
+
+.mobile-cat-card-status {
+  font-size: 11px;
+  font-weight: 700;
+  color: #654b38;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==================== LIVING AMBIENT OVERLAYS ==================== */
 .kitchen-disco-glow {
   position: absolute;
   left: 162px;
@@ -185,7 +291,6 @@ html, body {
   50% { opacity: 0.92; transform: scale(1.06); }
 }
 
-/* Clickable animated TV screen under the stairs */
 .tv-screen-overlay {
   position: absolute;
   left: 761px;
@@ -197,6 +302,7 @@ html, body {
   overflow: hidden;
   pointer-events: auto;
   cursor: pointer;
+  touch-action: manipulation;
   background: linear-gradient(135deg, rgba(100, 195, 255, 0.52), rgba(165, 115, 255, 0.42), rgba(85, 230, 190, 0.45));
   background-size: 240% 240%;
   animation: tvGlow 6s ease-in-out infinite;
@@ -228,7 +334,6 @@ html, body {
   100% { background-position: 0% 50%; opacity: 0.52; }
 }
 
-/* PC Monitor cat-typing text overlay */
 .pc-monitor-overlay {
   position: absolute;
   left: 1258px;
@@ -260,7 +365,6 @@ html, body {
   line-height: 1.25;
 }
 
-/* Clickable warm sideboard lamp glow */
 .lamp-glow-overlay {
   position: absolute;
   left: 1072px;
@@ -270,6 +374,7 @@ html, body {
   border-radius: 50%;
   pointer-events: auto;
   cursor: pointer;
+  touch-action: manipulation;
   background: radial-gradient(circle, rgba(255, 224, 102, 0.44) 0%, rgba(255, 210, 90, 0) 70%);
   mix-blend-mode: screen;
   transition: opacity 0.25s ease;
@@ -279,7 +384,6 @@ html, body {
   opacity: 0;
 }
 
-/* Swinging cat flap shadow overlay */
 .cat-flap-overlay {
   position: absolute;
   left: 66px;
@@ -298,6 +402,7 @@ html, body {
   top: 0;
   pointer-events: auto;
   cursor: pointer;
+  touch-action: manipulation;
   will-change: transform;
   transition: opacity 0.22s ease;
 }
@@ -327,6 +432,7 @@ html, body {
   top: 0;
   pointer-events: auto;
   cursor: pointer;
+  touch-action: manipulation;
   will-change: transform;
 }
 
@@ -381,8 +487,8 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
   z-index: 20;
 }
 
@@ -390,30 +496,37 @@ html, body {
   color: #e6d5bc;
   font-size: 12.5px;
   font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .action-buttons {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .btn {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 5px;
   background: var(--cream);
   color: var(--ink);
-  border: 2.4px solid var(--ink);
+  border: 2.3px solid var(--ink);
   border-radius: 11px;
-  padding: 6px 13px;
+  padding: 6px 12px;
+  min-height: 36px;
   font-family: inherit;
   font-weight: 800;
   font-size: 13px;
   cursor: pointer;
+  touch-action: manipulation;
   box-shadow: 0 3px 0 var(--ink);
+  white-space: nowrap;
   transition: transform 0.08s ease, background 0.14s ease;
 }
 
@@ -432,7 +545,7 @@ html, body {
 }
 
 .btn:disabled {
-  opacity: 0.55;
+  opacity: 0.52;
   cursor: default;
 }
 
@@ -455,12 +568,86 @@ html, body {
   display: inline-flex;
 }
 
-@media (max-width: 900px) {
-  .app-shell { padding: 6px 8px 8px; gap: 6px; }
+/* ==================== TABLET & COMPACT LANDSCAPE ==================== */
+@media (max-width: 1024px) {
+  .cat-pill-status { max-width: 115px; }
+  .hint-text { font-size: 11.5px; }
+}
+
+/* Short Phone Landscape (iPhone / Android held sideways!) */
+@media (max-height: 500px) and (orientation: landscape) {
+  .app-shell {
+    padding-top: max(5px, env(safe-area-inset-top));
+    padding-bottom: max(6px, env(safe-area-inset-bottom));
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    gap: 5px;
+  }
+  .brand-pill { font-size: 13px; padding: 3px 10px; box-shadow: 0 2px 0 var(--ink); }
+  .cat-pill { padding: 3px 10px; font-size: 12px; box-shadow: 0 2px 0 var(--ink); }
   .cat-pill-status { display: none; }
   .hint-text { display: none; }
-  .brand-pill { font-size: 14px; padding: 4px 12px; }
-  .btn { font-size: 12px; padding: 5px 10px; }
+  .bottom-bar { justify-content: center; }
+  .btn { min-height: 32px; padding: 4px 11px; font-size: 12px; box-shadow: 0 2px 0 var(--ink); }
+  .stage-sizer { border-width: 2.5px; border-radius: 10px; }
+}
+
+/* ==================== PHONE & TABLET PORTRAIT ==================== */
+@media (orientation: portrait) and (max-width: 900px) {
+  .app-shell {
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
+    gap: 8px;
+  }
+
+  /* Move cat statuses to dedicated 3-column tap cards right below the house! */
+  .hud-cats { display: none; }
+  .btn.btn-view-mode { display: inline-flex; min-height: 34px; padding: 4px 11px; font-size: 12.5px; }
+  .mobile-cat-deck { display: grid; }
+
+  .hint-text {
+    display: block;
+    width: 100%;
+    text-align: center;
+    font-size: 11.5px;
+    white-space: normal;
+  }
+
+  .bottom-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+  }
+
+  .action-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    width: 100%;
+  }
+
+  .action-buttons .btn {
+    min-height: 40px;
+    padding: 6px 4px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+
+  .stage-sizer {
+    border-width: 3px;
+    border-radius: 12px;
+  }
+}
+
+/* Extra-narrow phones (320px–390px: iPhone SE / compact Android) */
+@media (max-width: 400px) and (orientation: portrait) {
+  .brand-pill { font-size: 13.5px; padding: 4px 11px 4px 8px; }
+  .action-buttons .btn { font-size: 11px; gap: 3px; padding: 5px 2px; }
+  .mobile-cat-card { padding: 5px 6px; }
+  .mobile-cat-card-head { font-size: 12px; }
+  .mobile-cat-card-status { font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
