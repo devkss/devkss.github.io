@@ -91,6 +91,7 @@ class RoomWorld {
 
     this._buildOverlayLayers();
     this._initProps();
+    this._initMiloItems();
   }
 
   _buildOverlayLayers() {
@@ -179,6 +180,77 @@ class RoomWorld {
       this.props.set(def.id, prop);
       this._renderProp(prop);
     }
+  }
+
+  _initMiloItems() {
+    // 1. Milo's flat cosy blue-plaid blanket resting on the wooden floorboards (1018, 718)
+    // Automatically tucks/hides smoothly whenever Milo burrows underneath it for his blanket nap!
+    this.miloBlanketEl = document.createElement('div');
+    this.miloBlanketEl.className = 'milo-blanket-prop';
+    this.miloBlanketEl.title = "Milo's cosy nap blanket";
+    this.miloBlanketEl.innerHTML = `<svg viewBox="0 0 130 56" width="118" height="50">
+      <ellipse cx="65" cy="40" rx="56" ry="13" fill="#2b1e15" opacity="0.2"/>
+      <path d="M 10,36 C 14,18 36,12 66,13 C 96,14 118,22 120,37 C 118,47 94,50 64,49 C 34,48 12,45 10,36 Z"
+            fill="#4f96c4" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M 32,14 L 26,46 M 62,13 L 60,48 M 92,16 L 94,47" stroke="#2e6b94" stroke-width="4.2" opacity="0.55"/>
+      <path d="M 16,28 Q 66,22 114,30 M 14,39 Q 65,35 116,40" fill="none" stroke="#90d0f0" stroke-width="3.2" opacity="0.65"/>
+      <path d="M 78,15 C 94,16 112,22 115,32 L 96,35 C 94,25 84,20 74,19 Z" fill="#90d0f0" stroke="${OUTLINE}" stroke-width="2.1"/>
+    </svg>`;
+    this.miloBlanketEl.style.left = '959px';
+    this.miloBlanketEl.style.top = '678px';
+    this.propsLayer.appendChild(this.miloBlanketEl);
+
+    // 2. Milo's own special lime-yellow tennis ball (cats aren't allowed to play with it!)
+    const ballEl = document.createElement('div');
+    ballEl.className = 'milo-ball';
+    ballEl.title = "Milo's special ball (click to bounce it for Milo!)";
+    ballEl.innerHTML = `<svg viewBox="-16 -16 32 32" width="28" height="28">
+      <circle cx="0" cy="0" r="11.5" fill="#d9f03d" stroke="${OUTLINE}" stroke-width="2.4"/>
+      <path d="M -8,-7 C -2,-2 -2,2 -8,7 M 8,-7 C 2,-2 2,2 8,7" fill="none" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round"/>
+      <circle cx="-3.5" cy="-4.5" r="2.2" fill="#f5ff9e" opacity="0.75"/>
+    </svg>`;
+    this.toysLayer.appendChild(ballEl);
+
+    this.miloBall = {
+      x: 922,
+      y: 716,
+      floorY: 716,
+      vx: 0,
+      vy: 0,
+      rot: 0,
+      el: ballEl,
+    };
+    ballEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      this.bounceMiloBall(dir);
+      this.spawnBurst(this.miloBall.x, this.miloBall.y - 22, 'SQUEAK!', '#e8ff7a');
+      if (global.BiddyBoo.app?.sim) {
+        global.BiddyBoo.app.sim.callMiloToBall();
+      }
+    });
+    this._renderMiloBall();
+  }
+
+  setMiloUnderBlanket(isUnder) {
+    if (this.miloBlanketEl) {
+      this.miloBlanketEl.style.opacity = isUnder ? '0' : '1';
+    }
+  }
+
+  bounceMiloBall(dir = 1) {
+    if (!this.miloBall) return;
+    this.miloBall.vx = dir * (150 + Math.random() * 110);
+    this.miloBall.vy = -145 - Math.random() * 55;
+    this.miloBall.floorY = 672 + Math.random() * 52;
+    this.soundFx.playSqueak();
+  }
+
+  _renderMiloBall() {
+    if (!this.miloBall) return;
+    const b = this.miloBall;
+    b.el.style.transform = `translate(${(b.x - 14).toFixed(1)}px, ${(b.y - 14).toFixed(1)}px) rotate(${b.rot.toFixed(1)}deg)`;
+    b.el.style.zIndex = Math.round(b.floorY + 2);
   }
 
   knockProp(propId, dir = null) {
@@ -427,6 +499,33 @@ class RoomWorld {
         }
       }
       this._renderToy(toy);
+    }
+
+    // 2B. Update Milo's special guarded ball physics (stays cleanly on living room floorboards!)
+    if (this.miloBall) {
+      const b = this.miloBall;
+      if (Math.abs(b.vx) > 0.5 || Math.abs(b.vy) > 0.5 || b.y < b.floorY) {
+        b.vy += 640 * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.rot += b.vx * dt * 1.9;
+        if (b.x < 540 || b.x > 1150) {
+          b.vx = -b.vx * 0.72;
+          b.x = Math.max(540, Math.min(1150, b.x));
+        }
+        if (b.y >= b.floorY) {
+          b.y = b.floorY;
+          if (Math.abs(b.vy) > 85) {
+            b.vy = -b.vy * 0.5;
+            b.vx *= 0.84;
+          } else {
+            b.vy = 0;
+            b.vx *= Math.pow(0.14, dt);
+            if (Math.abs(b.vx) < 3) b.vx = 0;
+          }
+        }
+        this._renderMiloBall();
+      }
     }
 
     // 3. Update particles

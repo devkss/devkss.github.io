@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BiddyBoo.co.uk — Rani, Raja &amp; Billie Character Showcase</title>
+  <title>BiddyBoo.co.uk — Rani, Raja, Billie &amp; Milo Character Showcase</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -193,7 +193,7 @@
 <body>
   <div class="studio-wrap">
     <div class="header">
-      <h1><span>BiddyBoo.co.uk</span> — Cast Model Sheets: Rani, Raja &amp; Billie</h1>
+      <h1><span>BiddyBoo.co.uk</span> — Cast Model Sheets: Rani, Raja, Billie &amp; Milo</h1>
       <div class="header-sub">Classic 90s Saturday-Morning Cel Rigs</div>
     </div>
 
@@ -220,6 +220,7 @@
   </div>
 
   <script src="./src/cats/catProfiles.js"></script>
+  <script src="./src/cats/miloSvgBuilder.js"></script>
   <script src="./src/cats/catSvgBuilder.js"></script>
   <script>
     const { CAT_PROFILES, CAT_ORDER, renderCatSVG } = window.BiddyBoo;
@@ -247,6 +248,12 @@
         { label: 'Calm Stroll', posture: 'quadruped', mood: 'stoic', speed: 0.9, phase: 0.75, facing: 1 },
         { label: 'Quiet Hello to Rani', posture: 'sit', mood: 'greet', phase: 0.3, facing: 1, speech: '♥' },
         { label: 'Peaceful Chill Nap', posture: 'sleep', mood: 'happy', phase: 0.5, facing: 1, speech: 'Zzz' },
+      ],
+      milo: [
+        { label: 'Bow-Tie Sit & Yap!', posture: 'sit', mood: 'yap', phase: 0.2, facing: 1, speech: 'YAP!' },
+        { label: 'Energetic Trot', posture: 'quadruped', mood: 'playful', speed: 1.6, phase: 0.7, facing: 1 },
+        { label: 'Party Trick! (2 Legs + Tongue)', posture: 'party_trick', mood: 'playful', phase: 0.4, facing: 1, speech: 'TA-DA!' },
+        { label: 'Napping Under His Blanket', posture: 'sleep', underBlanket: true, mood: 'happy', phase: 0.5, facing: 1, speech: 'Zzz' },
       ],
     };
 
@@ -287,8 +294,8 @@
       container.innerHTML = '';
       for (const id of CAT_ORDER) {
         const prof = CAT_PROFILES[id];
-        const badgeClass = prof.accessory === 'tiara' ? 'badge-queen' : 'badge-angel';
-        const badgeText = prof.accessory === 'tiara' ? '👑 Queen Tiara' : '👼 Halo & Angel Wings';
+        const badgeClass = prof.accessory === 'tiara' ? 'badge-queen' : (prof.accessory === 'bowtie' ? 'badge-queen' : 'badge-angel');
+        const badgeText = prof.accessory === 'tiara' ? '👑 Queen Tiara' : (prof.accessory === 'bowtie' ? '🎀 Bow Tie & Bell' : '👼 Halo & Angel Wings');
         const row = document.createElement('section');
         row.className = 'cat-row';
         row.innerHTML = `

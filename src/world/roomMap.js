@@ -307,6 +307,26 @@ const SPOTS = {
     label: 'Living Room Floor',
     actions: ['sit', 'stretch', 'sleep', 'groom'],
   },
+  milo_blanket: {
+    id: 'milo_blanket',
+    room: 'living',
+    x: 1018,
+    y: 718,
+    facing: 1,
+    elevated: false,
+    label: "Milo's Blanket",
+    actions: ['sleep', 'sit'],
+  },
+  under_sofa: {
+    id: 'under_sofa',
+    room: 'living',
+    x: 684,
+    y: 656,
+    facing: 1,
+    elevated: false,
+    label: 'Under the Sofa',
+    actions: ['sofa_hide'],
+  },
 };
 
 // Future Phase 3 clickable project portal spots (kept clean & inactive in Phase 2)

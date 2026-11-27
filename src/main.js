@@ -1,9 +1,9 @@
-// Main application bootstrapper for www.biddyboo.co.uk
+// Main application bootstrapper for www.biddyboo.co.uk (V1.3)
 // Drives the responsive 1376x768 living cartoon stage (Desktop, iPad/Android Tablet,
-// iPhone/Android Portrait Pan & Fit modes), 60 FPS animation loop, and touch/mouse controls.
+// iPhone/Android Portrait Pan & Fit modes), 60 FPS animation loop, About popup, and touch/mouse controls.
 
 (function (global) {
-const { ROOM, RoomWorld, CatHouseSimulation, soundFx, CAT_ORDER, CAT_PROFILES } = global.BiddyBoo;
+const { APP_VERSION, ROOM, RoomWorld, CatHouseSimulation, soundFx, CAT_ORDER, CAT_PROFILES } = global.BiddyBoo;
 
 function init() {
   const viewportEl = document.getElementById('stageViewport');
@@ -13,6 +13,10 @@ function init() {
   const mobileDeckEl = document.getElementById('mobileCatDeck');
   const hintTextEl = document.getElementById('hintText');
   const btnViewMode = document.getElementById('btnViewMode');
+  const btnAbout = document.getElementById('btnAbout');
+  const aboutModal = document.getElementById('aboutModal');
+  const btnAboutClose = document.getElementById('btnAboutClose');
+  const aboutVersionEl = document.getElementById('aboutVersion');
   const btnYarn = document.getElementById('btnYarn');
   const btnTreat = document.getElementById('btnTreat');
   const btnTidy = document.getElementById('btnTidy');
@@ -22,8 +26,36 @@ function init() {
   const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const urlParams = new URLSearchParams(window.location.search);
 
+  // Sync About popup version from single source of truth (APP_VERSION)
+  if (aboutVersionEl && APP_VERSION) {
+    aboutVersionEl.textContent = APP_VERSION;
+  }
+
+  function openAboutModal() {
+    if (!aboutModal) return;
+    aboutModal.hidden = false;
+    btnAboutClose?.focus();
+  }
+
+  function closeAboutModal() {
+    if (!aboutModal) return;
+    aboutModal.hidden = true;
+    btnAbout?.focus();
+  }
+
+  btnAbout?.addEventListener('click', openAboutModal);
+  btnAboutClose?.addEventListener('click', closeAboutModal);
+  aboutModal?.addEventListener('click', (e) => {
+    if (e.target === aboutModal) closeAboutModal();
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && aboutModal && !aboutModal.hidden) {
+      closeAboutModal();
+    }
+  });
+
   // Portrait mode defaults to 'pan' (zoomed-in crisp swipeable Kitchen <-> Living Room!)
-  // Visitor can toggle to 'fit' anytime with one tap on "Fit All / Swipe Pan".
+  // Visitor can toggle to 'fit' anytime with one tap on "Fit All / Zoom & Pan".
   let portraitViewMode = urlParams.get('view') === 'fit' ? 'fit' : 'pan';
   let stageScale = 1;
   let isCurrentlyPannable = false;
@@ -48,32 +80,40 @@ function init() {
     if (!hintTextEl) return;
     if (isPortraitCompact()) {
       hintTextEl.textContent = portraitViewMode === 'pan'
-        ? 'Swipe left & right to explore · Tap a cat or floor!'
-        : 'Tap any cat to pet · Tap the floor to drop treats · Rotate for big view!';
+        ? "Swipe left & right to explore · Tap any pet, Milo's ball, or floor!"
+        : "Tap any pet to play · Tap Milo's ball · Rotate for big view!";
     } else if (isTouchDevice) {
-      hintTextEl.textContent = 'Tap any cat to pet · Tap the floor to drop a treat · Tap TV, lamp, or fallen items!';
+      hintTextEl.textContent = "Tap any pet to interact · Tap Milo's ball · Tap floor for treats · Tap TV, lamp, or fallen items!";
     } else {
-      hintTextEl.textContent = 'Click any cat to pet them · Click the floor to drop a treat · Click the TV, lamp, or fallen objects!';
+      hintTextEl.textContent = "Click any pet to interact · Click Milo's ball to bounce it · Click the floor for treats · Click TV, lamp, or fallen items!";
     }
   }
 
-  // Exact aspect-ratio layout using stageSizer so the DOM box NEVER overflows narrow mobile screens!
+  // Exact aspect-ratio layout using stageSizer so the DOM box NEVER overflows narrow mobile screens
+  // and cleanly respects the desktop garden/street framing padding!
   function fitStage() {
     const rect = viewportEl.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return;
 
+    const cs = window.getComputedStyle(viewportEl);
+    const padL = parseFloat(cs.paddingLeft) || 0;
+    const padR = parseFloat(cs.paddingRight) || 0;
+    const padT = parseFloat(cs.paddingTop) || 0;
+    const padB = parseFloat(cs.paddingBottom) || 0;
+
+    const innerW = Math.max(100, rect.width - padL - padR);
+    const innerH = Math.max(100, rect.height - padT - padB);
+
     const portrait = isPortraitCompact();
-    const borderPx = 8; // account for stage-sizer border cleanly
-    const availW = Math.max(100, rect.width - borderPx);
-    const availH = Math.max(100, rect.height - borderPx);
+    const borderPx = 10; // account cleanly for stage-sizer comic border & outline
+    const availW = Math.max(100, innerW - borderPx);
+    const availH = Math.max(100, innerH - borderPx);
 
     if (portrait && portraitViewMode === 'pan') {
-      // Scale cleanly to fill the available vertical height (so cats are big & easy to tap!)
-      // Cap scale slightly so horizontal pan feels comfy (~2.2x phone width, super smooth swipe!)
       const fitScale = availW / ROOM.STAGE_W;
-      const heightScale = (availH - 8) / ROOM.STAGE_H; // leave 8px room for subtle scroll bar
+      const heightScale = (availH - 8) / ROOM.STAGE_H;
       stageScale = Math.min(heightScale, Math.max(fitScale * 2.15, fitScale));
-      isCurrentlyPannable = (ROOM.STAGE_W * stageScale) > (rect.width + 8);
+      isCurrentlyPannable = (ROOM.STAGE_W * stageScale) > (innerW + 8);
     } else {
       stageScale = Math.min(availW / ROOM.STAGE_W, availH / ROOM.STAGE_H);
       isCurrentlyPannable = false;
@@ -87,15 +127,14 @@ function init() {
     sizerEl.style.height = `${scaledH}px`;
     stageEl.style.transform = `scale(${stageScale.toFixed(5)})`;
 
-    // Vertically center the pannable house cleanly inside viewportEl if shorter than availH
     if (isCurrentlyPannable) {
-      const topPad = Math.max(0, Math.floor((rect.height - scaledH - 10) / 2));
+      const topPad = Math.max(0, Math.floor((innerH - scaledH - 10) / 2));
       sizerEl.style.marginTop = `${topPad}px`;
       if (!initialPanCentered) {
         initialPanCentered = true;
-        // Start panned near the lively center of the house (between kitchen doorway, sofa, coffee table & front door!)
-        const maxScroll = Math.max(0, scaledW - rect.width);
-        viewportEl.scrollLeft = Math.round(maxScroll * 0.56);
+        // Start panned near the lively living room & doorway center (Raja, Milo, sofa & KANDY door!)
+        const maxScroll = Math.max(0, scaledW - innerW);
+        viewportEl.scrollLeft = Math.round(maxScroll * 0.58);
       }
     } else {
       sizerEl.style.marginTop = '0px';
@@ -132,25 +171,25 @@ function init() {
     };
   }
 
-  // Build BOTH desktop top-bar pills AND portrait 3-column mobile cat cards!
+  // Build BOTH desktop top-bar pills AND portrait 2x2 / 4-col mobile pet cards!
   const statusEls = {};
   const mobileStatusEls = {};
 
-  function focusAndPetCat(id) {
-    const cat = sim.cats[id];
-    if (!cat) return;
-    if (isCurrentlyPannable && cat.visible) {
-      panToStageX(cat.x);
+  function focusAndPet(id) {
+    const pet = sim.cats[id];
+    if (!pet) return;
+    if (isCurrentlyPannable && pet.visible) {
+      panToStageX(pet.x);
     }
-    sim.handleCatClick(cat);
-    cat.el.classList.remove('cat-pulse');
-    void cat.el.offsetWidth;
-    cat.el.classList.add('cat-pulse');
+    sim.handlePetClick(pet);
+    pet.el.classList.remove('cat-pulse');
+    void pet.el.offsetWidth;
+    pet.el.classList.add('cat-pulse');
   }
 
   for (const id of CAT_ORDER) {
     const p = CAT_PROFILES[id];
-    const icon = p.accessory === 'tiara' ? '👑' : '👼';
+    const icon = p.badgeIcon || (p.accessory === 'tiara' ? '👑' : (p.accessory === 'bowtie' ? '🎀' : '👼'));
 
     // Desktop/Landscape pill
     const pill = document.createElement('button');
@@ -163,7 +202,7 @@ function init() {
     `;
     hudCatsEl.appendChild(pill);
     statusEls[id] = pill.querySelector(`#status_${id}`);
-    pill.addEventListener('click', () => focusAndPetCat(id));
+    pill.addEventListener('click', () => focusAndPet(id));
 
     // Mobile Portrait live card
     const card = document.createElement('button');
@@ -178,10 +217,10 @@ function init() {
     `;
     mobileDeckEl.appendChild(card);
     mobileStatusEls[id] = card.querySelector(`#mstatus_${id}`);
-    card.addEventListener('click', () => focusAndPetCat(id));
+    card.addEventListener('click', () => focusAndPet(id));
   }
 
-  // Initialize world & autonomous cat simulation
+  // Initialize world & autonomous 4-pet simulation
   const world = new RoomWorld(stageEl, soundFx);
   const sim = new CatHouseSimulation(stageEl, world, soundFx, (cats, knockedCount) => {
     for (const id of CAT_ORDER) {
@@ -210,7 +249,6 @@ function init() {
 
   btnYarn.addEventListener('click', () => {
     clickDropMode = 'yarn';
-    // In pannable mobile mode, toss yarn cleanly inside the currently visible horizontal slice!
     let x = 350 + Math.random() * 720;
     if (isCurrentlyPannable) {
       const rect = viewportEl.getBoundingClientRect();
@@ -238,7 +276,9 @@ function init() {
     const y = 645 + Math.random() * 75;
     const toy = world.spawnToy('treat', x, y);
     world.spawnBurst(toy.x, toy.floorY - 35, 'TREAT!', '#ffe792');
-    const awake = CAT_ORDER.map((id) => sim.cats[id]).filter((c) => c.visible && !c.inSocialScript && c.posture !== 'sleep');
+    const awake = CAT_ORDER.map((id) => sim.cats[id]).filter(
+      (c) => c.visible && !c.inSocialScript && c.posture !== 'sleep' && c.posture !== 'sofa_hide'
+    );
     if (awake.length > 0) {
       awake.sort((a, b) => Math.hypot(a.x - toy.x, a.y - toy.floorY) - Math.hypot(a.x - toy.x, a.y - toy.floorY));
       awake[0].chaseToy(toy);
@@ -272,7 +312,6 @@ function init() {
       const moveDist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
       if (moveDist > 12) wasDragged = true;
     }
-    // Fast mouse/finger swoosh near skittish Raja can startle him!
     const pt = clientToStage(e.clientX, e.clientY);
     sim.handleMouseMove(pt.x, pt.y);
   }, { passive: true });
@@ -285,7 +324,9 @@ function init() {
     const pt = clientToStage(e.clientX, e.clientY);
     if (pt.y >= 555 && pt.x >= 100 && pt.x <= 1255) {
       const toy = world.spawnToy(clickDropMode, pt.x, pt.y);
-      const awake = CAT_ORDER.map((id) => sim.cats[id]).filter((c) => c.visible && !c.inSocialScript);
+      const awake = CAT_ORDER.map((id) => sim.cats[id]).filter(
+        (c) => c.visible && !c.inSocialScript && c.posture !== 'sofa_hide'
+      );
       if (awake.length > 0) {
         awake.sort((a, b) => Math.hypot(a.x - toy.x, a.y - toy.floorY) - Math.hypot(a.x - toy.x, a.y - toy.floorY));
         if (awake[0].posture !== 'sleep' || clickDropMode === 'treat') {
@@ -295,25 +336,75 @@ function init() {
     }
   });
 
-  global.BiddyBoo.app = { world, sim, panToStageX };
+  global.BiddyBoo.app = { world, sim, panToStageX, openAboutModal, closeAboutModal };
 
-  // Optional screenshot/demo preview helper (?demo=chaos)
-  if (urlParams.get('demo') === 'chaos') {
+  // Optional screenshot / showcase demo modes for quick inspection!
+  const demoMode = urlParams.get('demo');
+  if (demoMode === 'v13' || demoMode === 'chaos') {
     world.knockProp('coffee_mug', -1);
     world.spawnToy('yarn', 610, 705);
     world.triggerKeyboardTyping();
+
     sim.cats.rani.x = 1292; sim.cats.rani.y = 542; sim.cats.rani.scale = 0.90; sim.cats.rani.claimSpot('pc_desk');
     sim.cats.rani.facing = -1; sim.cats.rani.posture = 'sleep'; sim.cats.rani.setSpeech('Zzz');
     sim.cats.rani.setStatus('Napping on PC Desk');
+
     sim.cats.raja.x = 882; sim.cats.raja.y = 562; sim.cats.raja.scale = 0.91; sim.cats.raja.claimSpot('coffee_table');
     sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit'; sim.cats.raja.mood = 'swat'; sim.cats.raja.setSpeech('BAP!');
     sim.cats.raja.setStatus('Knocked over Mug!');
+
     sim.cats.billie.x = 244; sim.cats.billie.y = 676; sim.cats.billie.scale = 1.04; sim.cats.billie.claimSpot('bowl_food_1');
     sim.cats.billie.facing = 1; sim.cats.billie.posture = 'quadruped'; sim.cats.billie.mood = 'eat'; sim.cats.billie.setSpeech('NOM');
     sim.cats.billie.setStatus('Eating from bowl');
+
+    sim.cats.milo.x = 830; sim.cats.milo.y = 708; sim.cats.milo.scale = ROOM.depthScale(708) * sim.cats.milo.profile.scale;
+    sim.cats.milo.facing = -1; sim.cats.milo.posture = 'party_trick'; sim.cats.milo.mood = 'playful';
+    sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'party_trick'; sim.cats.milo.stateTimer = 8;
+    sim.cats.milo.setSpeech('TA-DA!'); sim.cats.milo.setStatus('Party trick! 2 legs!');
+
     for (let i = 0; i < 60; i++) world.update(0.02);
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.cats, world.getKnockedCount());
+  } else if (demoMode === 'sofa') {
+    // Showcase Rani scaring Milo under the sofa + Billie guarding the cat bowl!
+    sim.cats.rani.x = 820; sim.cats.rani.y = 696; sim.cats.rani.scale = ROOM.depthScale(696) * sim.cats.rani.profile.scale;
+    sim.cats.rani.facing = -1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'meow';
+    sim.cats.rani.state = 'action'; sim.cats.rani.activeAction = 'sit'; sim.cats.rani.stateTimer = 8;
+    sim.cats.rani.setSpeech('MEOW!!!'); sim.cats.rani.setStatus('Loudly telling Milo off!!');
+
+    sim.cats.milo.x = ROOM.SPOTS.under_sofa.x; sim.cats.milo.y = ROOM.SPOTS.under_sofa.y;
+    sim.cats.milo.scale = ROOM.depthScale(sim.cats.milo.y) * sim.cats.milo.profile.scale;
+    sim.cats.milo.claimSpot('under_sofa');
+    sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sofa_hide'; sim.cats.milo.mood = 'scared';
+    sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'sofa_hide'; sim.cats.milo.stateTimer = 8;
+    sim.cats.milo.setSpeech('is she gone?!'); sim.cats.milo.setStatus('Hiding under sofa from Rani!');
+
+    sim.cats.raja.x = 1082; sim.cats.raja.y = 638; sim.cats.raja.scale = ROOM.depthScale(638) * sim.cats.raja.profile.scale;
+    sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit'; sim.cats.raja.mood = 'playful';
+    sim.cats.raja.state = 'action'; sim.cats.raja.activeAction = 'sit'; sim.cats.raja.stateTimer = 8;
+    sim.cats.raja.setSpeech('uh oh!'); sim.cats.raja.setStatus('Watching the drama');
+
+    sim.cats.billie.x = 310; sim.cats.billie.y = 668; sim.cats.billie.scale = ROOM.depthScale(668) * sim.cats.billie.profile.scale;
+    sim.cats.billie.facing = 1; sim.cats.billie.posture = 'sit'; sim.cats.billie.mood = 'stoic';
+    sim.cats.billie.state = 'action'; sim.cats.billie.activeAction = 'sit'; sim.cats.billie.stateTimer = 8;
+    sim.cats.billie.setSpeech('HMPH.'); sim.cats.billie.setStatus('Guarding the cat bowls');
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.cats, world.getKnockedCount());
+  } else if (demoMode === 'blanket') {
+    // Showcase Milo napping snugly underneath his blue plaid blanket!
+    sim.cats.milo.x = ROOM.SPOTS.milo_blanket.x; sim.cats.milo.y = ROOM.SPOTS.milo_blanket.y;
+    sim.cats.milo.scale = ROOM.depthScale(sim.cats.milo.y) * sim.cats.milo.profile.scale;
+    sim.cats.milo.claimSpot('milo_blanket');
+    sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sleep'; sim.cats.milo.mood = 'happy';
+    sim.cats.milo.setUnderBlanket(true);
+    sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'sleep'; sim.cats.milo.stateTimer = 8;
+    sim.cats.milo.setSpeech('Zzz'); sim.cats.milo.setStatus('Snuggled under his blanket');
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.cats, world.getKnockedCount());
+  } else if (demoMode === 'about') {
+    openAboutModal();
   }
 
   // Silky 60 FPS loop

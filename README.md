@@ -1,44 +1,48 @@
-# www.biddyboo.co.uk 🐾
+# www.biddyboo.co.uk 🐾 (`V1.3`)
 
-A fun, living Saturday-morning cartoon homepage built around a cutaway illustration of home—starring **Rani** 👑, **Raja** 👼, and **Billie** 👼 roaming, napping, meowing, and getting up to authentic cat mischief.
+Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
 ## Cast & Personalities
-- **Rani** *(Queen of the House — Golden Tiara)*: Fluffy tortoiseshell with her signature creamy-blonde front paw. Refuses to use the cat flap (loudly meows at the **KANDY** front door and kitchen back door for royal service!), naps on the PC desk keyboard, ignores Raja's play attempts before swatting him away, and accepts quiet hellos from Billie.
-- **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, tries to play with Rani, and sleeps on the sofa back with a tiny pink blep.
-- **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill on the armchair or kitchen counter, and sneaks out the cat flap on calm patrols.
+- **Rani** *(Queen of the House — Golden Tiara)*: Fluffy tortoiseshell with her signature creamy-blonde front paw. Refuses to use the cat flap (loudly meows at the **KANDY** front door and kitchen back door for royal service!), naps on the PC desk keyboard, ignores Raja's play attempts before swatting him away, accepts quiet hellos from Billie, and scares Milo under the sofa with a single loud `MEOW!!!`.
+- **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
+- **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
+- **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.3
+- Added **Milo the Chihuahua** with bespoke articulated cel-cartoon rig, props (nap blanket & guarded ball), yapping/squeak SFX, and 5 coordinated multi-pet social scripts.
+- Added the **Cartoon Outdoor Backdrop** (`assets/outdoor_backdrop.svg`) featuring the back garden on the left, front street view on the right, and pitched slate roof & patio merging seamlessly behind the untouched house cutaway.
+- Added the top **About** button and popup modal featuring *"Created by BiddyBoo Software"*, logo (`assets/biddyboo_logo.png`), and version number (`V1.3`).
+- Smoothed movement velocity easing, added elastic jump squash-and-stretch springs, and updated mobile/tablet layouts for all 4 pets.
 
 ## Running Locally
 Zero build step required! Just double-click `index.html` in any modern browser (Chrome, Edge, Firefox, Safari) — or serve the folder with any static server.
 
 - `index.html` — Main living animated homepage
-- `avatar-showcase.html` — Interactive character model sheet & pose tester
+- `avatar-showcase.html` — Interactive 4-pet character model sheet & pose tester
 
 ## Project Structure
 ```text
-├── index.html                    # Main homepage
+├── index.html                    # Main homepage + About V1.3 modal
 ├── avatar-showcase.html          # Character model sheet & pose tester
 ├── assets/
-│   └── master_background.png     # Locked-in 1376x768 Saturday-morning cel house cutaway
+│   ├── master_background.png     # Locked-in 1376x768 Saturday-morning cel house cutaway
+│   ├── outdoor_backdrop.svg      # Cartoon back garden (left) + front street (right) panorama
+│   └── biddyboo_logo.png         # BiddyBoo Software logo
 ├── styles/
-│   └── main.css                  # Responsive stage scaling, ambient overlays & HUD styles
+│   └── main.css                  # Outdoor framing, responsive 4-pet HUD, About modal & mobile layouts
 └── src/
-    ├── main.js                   # App bootstrapper, responsive stage & 60 FPS game loop
+    ├── main.js                   # App bootstrapper, responsive stage, About modal & 60 FPS loop
     ├── cats/
-    │   ├── catProfiles.js        # Coat palettes, silhouettes, accessories & traits
-    │   └── catSvgBuilder.js      # Articulated 2D cel-cartoon SVG character rig renderer
+    │   ├── catProfiles.js        # APP_VERSION ('V1.3'), coat palettes, silhouettes & traits
+    │   ├── miloSvgBuilder.js     # Articulated cel-cartoon Chihuahua rig (sit, trot, party trick, blanket, sofa hide)
+    │   └── catSvgBuilder.js      # Articulated 2D cel-cartoon cat rig renderer & dispatcher
     ├── world/
-    │   ├── roomMap.js            # Walkable zones, perches, depth scaling & Phase 3 portal map
-    │   └── interactiveProps.js   # Knockable physics props, yarn/treats & living room overlays
+    │   ├── roomMap.js            # Walkable zones, perches, Milo's blanket/under-sofa spots & portals
+    │   └── interactiveProps.js   # Knockable physics props, Milo's blanket & ball, yarn/treats & overlays
     └── engine/
-        ├── catAI.js              # Autonomous behavior AI & multi-cat social scripts
-        └── soundFx.js            # Optional Web Audio API cartoon SFX synthesizer
+        ├── catAI.js              # Autonomous 4-pet behavior AI & 5 multi-pet social scripts
+        └── soundFx.js            # Optional Web Audio API cartoon SFX (meows, purrs, yaps, squeaks)
 ```
 
-## Deploying to `www.biddyboo.co.uk` (GitHub Pages + Porkbun)
-1. Push this folder to a GitHub repository.
-2. In GitHub **Settings → Pages**, enable deployment from the `main` branch (`/ (root)`).
-3. Add `www.biddyboo.co.uk` as the Custom Domain in GitHub Pages (which creates a `CNAME` file).
-4. In **Porkbun DNS**, point `www` (`CNAME`) to `<your-github-username>.github.io` and add GitHub Pages `A` records (or ALIAS/URL forward) for the apex domain `biddyboo.co.uk`.
-
-## Phase 3 Roadmap
-`src/world/roomMap.js` already pre-maps the **Trading Card Display Rack** and **Holiday Photo Collage Wall** in `FUTURE_PORTALS` so clickable links to sub-projects can be turned on whenever ready.
+## Deploying to `www.biddyboo.co.uk`
+Commit and push changes to the `main` branch on GitHub (`devkss/BiddyBooCoUK`) via GitHub Desktop — GitHub Pages automatically publishes updates live to `https://www.biddyboo.co.uk`.

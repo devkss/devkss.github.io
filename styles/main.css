@@ -1,5 +1,6 @@
-/* www.biddyboo.co.uk — Saturday-Morning Cartoon Cat House Styles
-   Fully responsive across Desktop, iPad/Android Tablets, iPhone & Android Phones (Portrait & Landscape) */
+/* www.biddyboo.co.uk — Saturday-Morning Cartoon Pet House Styles (V1.3)
+   Cartoon outdoor garden & street backdrop, About popup modal, and full responsiveness
+   across Desktop, iPad/Android Tablets, iPhone & Android Phones (Portrait & Landscape). */
 
 :root {
   --ink: #2b1e15;
@@ -7,8 +8,8 @@
   --cream-warm: #f5e6c8;
   --gold: #ffcf48;
   --coral: #e55b3c;
-  --sky: #d6ecff;
-  --backdrop: #1e1611;
+  --sky: #58aee6;
+  --teal: #34c2b5;
 }
 
 * {
@@ -22,7 +23,11 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: radial-gradient(circle at 50% 35%, #34261d 0%, var(--backdrop) 78%);
+  background-color: var(--sky);
+  background-image: url('../assets/outdoor_backdrop.svg');
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
   font-family: 'Trebuchet MS', 'Segoe UI', system-ui, -apple-system, sans-serif;
   color: var(--ink);
   user-select: none;
@@ -81,27 +86,30 @@ html, body {
 .hud-cats {
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: center;
+  gap: 7px;
   flex-wrap: nowrap;
   min-width: 0;
+  flex: 1 1 auto;
   overflow: hidden;
 }
 
 .cat-pill {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background: var(--cream);
+  gap: 5px;
+  background: rgba(255, 249, 236, 0.96);
   border: 2.3px solid var(--ink);
   border-radius: 999px;
-  padding: 5px 12px 5px 9px;
+  padding: 5px 11px 5px 8px;
   box-shadow: 0 3px 0 var(--ink);
   cursor: pointer;
   color: var(--ink);
   font-family: inherit;
   font-size: 12.5px;
   touch-action: manipulation;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
   transition: transform 0.08s ease, background 0.15s ease;
 }
 
@@ -117,21 +125,37 @@ html, body {
 
 .cat-pill-name {
   font-weight: 900;
+  flex-shrink: 0;
 }
 
 .cat-pill-status {
   color: #654b38;
   font-weight: 700;
-  max-width: 170px;
+  max-width: 138px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
 }
 
 /* Portrait-only Pan/Fit toggle (hidden on wide desktop/landscape screens) */
 .btn.btn-view-mode {
   display: none;
   flex-shrink: 0;
+}
+
+.btn.btn-about {
+  background: #fff9ec;
+  border-radius: 999px;
+  padding: 5px 13px;
+  min-height: 34px;
+  font-size: 13px;
 }
 
 /* ==================== MAIN HOUSE STAGE ==================== */
@@ -145,6 +169,9 @@ html, body {
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  /* Frame the house cleanly on desktop so the back garden (left), roof (top),
+     front street (right) and patio (bottom) surround the cutaway house! */
+  padding: 40px clamp(110px, 14.5vw, 295px) 32px;
 }
 
 /* In Portrait Pan mode on phones/narrow tablets: smooth horizontal swipe across Kitchen <-> Living Room! */
@@ -155,7 +182,7 @@ html, body {
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
   scrollbar-width: thin;
-  scrollbar-color: rgba(255, 207, 72, 0.55) transparent;
+  scrollbar-color: rgba(255, 207, 72, 0.7) transparent;
 }
 
 .stage-viewport.is-pannable::-webkit-scrollbar {
@@ -163,7 +190,7 @@ html, body {
 }
 
 .stage-viewport.is-pannable::-webkit-scrollbar-thumb {
-  background: rgba(255, 207, 72, 0.55);
+  background: rgba(255, 207, 72, 0.72);
   border-radius: 999px;
 }
 
@@ -172,8 +199,11 @@ html, body {
   flex-shrink: 0;
   overflow: hidden;
   border-radius: 16px;
-  border: 3.5px solid var(--ink);
-  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.55), 0 0 0 2px rgba(255, 236, 198, 0.25);
+  border: 4px solid var(--ink);
+  box-shadow:
+    0 16px 38px rgba(43, 30, 21, 0.42),
+    0 4px 0 rgba(43, 30, 21, 0.55),
+    0 0 0 2.5px rgba(255, 249, 236, 0.78);
   background: #2b1e15;
 }
 
@@ -221,10 +251,10 @@ html, body {
 .layer-cats { z-index: 15; }
 .layer-particles { z-index: 950; }
 
-/* ==================== PORTRAIT MOBILE CAT DECK ==================== */
+/* ==================== PORTRAIT MOBILE PET DECK ==================== */
 .mobile-cat-deck {
   display: none;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 6px;
   min-width: 0;
   z-index: 20;
@@ -235,10 +265,10 @@ html, body {
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
-  background: var(--cream);
+  background: rgba(255, 249, 236, 0.96);
   border: 2.2px solid var(--ink);
   border-radius: 12px;
-  padding: 6px 8px;
+  padding: 5px 8px;
   box-shadow: 0 2.5px 0 var(--ink);
   cursor: pointer;
   text-align: left;
@@ -395,7 +425,7 @@ html, body {
   background: rgba(43, 30, 21, 0.12);
 }
 
-/* ==================== CATS, PROPS & PARTICLES ==================== */
+/* ==================== PETS, PROPS, MILO ITEMS & PARTICLES ==================== */
 .cat-actor {
   position: absolute;
   left: 0;
@@ -408,7 +438,7 @@ html, body {
 }
 
 .cat-actor:hover {
-  filter: drop-shadow(0 0 6px rgba(255, 232, 130, 0.7));
+  filter: drop-shadow(0 0 6px rgba(255, 232, 130, 0.75));
 }
 
 .cat-svg-wrap {
@@ -438,6 +468,28 @@ html, body {
 
 .knock-prop.is-fallen:hover {
   filter: drop-shadow(0 0 6px rgba(154, 240, 165, 0.95));
+}
+
+.milo-blanket-prop {
+  position: absolute;
+  pointer-events: none;
+  z-index: 6;
+  transition: opacity 0.24s ease;
+}
+
+.milo-ball {
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  will-change: transform;
+  transition: filter 0.14s ease;
+}
+
+.milo-ball:hover {
+  filter: drop-shadow(0 0 7px rgba(217, 240, 61, 0.95));
 }
 
 .floor-toy {
@@ -493,9 +545,14 @@ html, body {
 }
 
 .hint-text {
-  color: #e6d5bc;
+  background: rgba(43, 30, 21, 0.82);
+  color: #fff6df;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 5px 14px;
+  box-shadow: 0 2px 0 rgba(43, 30, 21, 0.38);
   font-size: 12.5px;
-  font-weight: 600;
+  font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -514,7 +571,7 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  background: var(--cream);
+  background: rgba(255, 249, 236, 0.96);
   color: var(--ink);
   border: 2.3px solid var(--ink);
   border-radius: 11px;
@@ -545,7 +602,7 @@ html, body {
 }
 
 .btn:disabled {
-  opacity: 0.52;
+  opacity: 0.56;
   cursor: default;
 }
 
@@ -568,10 +625,157 @@ html, body {
   display: inline-flex;
 }
 
+/* ==================== ABOUT BIDDYBOO SOFTWARE MODAL ==================== */
+.about-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(24, 18, 14, 0.62);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: modalFadeIn 0.16s ease-out;
+}
+
+.about-modal-backdrop[hidden] {
+  display: none;
+}
+
+@keyframes modalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.about-modal-card {
+  position: relative;
+  width: 100%;
+  max-width: 390px;
+  background: linear-gradient(180deg, #fffdf6 0%, #faedd4 100%);
+  border: 4px solid var(--ink);
+  border-radius: 22px;
+  padding: 26px 24px 22px;
+  box-shadow: 0 10px 0 var(--ink), 0 24px 48px rgba(0, 0, 0, 0.45);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  animation: modalPopIn 0.2s cubic-bezier(0.22, 1.32, 0.36, 1);
+}
+
+@keyframes modalPopIn {
+  from { opacity: 0; transform: scale(0.9) translateY(10px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.about-close-btn {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffe066;
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.08s ease, background 0.14s ease;
+}
+
+.about-close-btn:hover {
+  background: #ffcf48;
+  transform: scale(1.06);
+}
+
+.about-close-btn:active {
+  transform: translateY(2px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.about-kicker {
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  text-transform: uppercase;
+  color: #8c5228;
+  background: #ffefc2;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px 12px;
+}
+
+.about-title {
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--ink);
+  line-height: 1.2;
+}
+
+.about-logo-wrap {
+  width: 210px;
+  max-width: 72%;
+  padding: 10px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 227, 130, 0.55) 0%, rgba(255, 227, 130, 0) 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.about-logo {
+  width: 100%;
+  height: auto;
+  display: block;
+  filter: drop-shadow(0 5px 10px rgba(43, 30, 21, 0.24));
+}
+
+.about-version {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold);
+  color: var(--ink);
+  border: 2.6px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 20px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+}
+
+.about-cast {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #624633;
+  margin-top: 2px;
+}
+
 /* ==================== TABLET & COMPACT LANDSCAPE ==================== */
-@media (max-width: 1024px) {
-  .cat-pill-status { max-width: 115px; }
+@media (max-width: 1180px) {
+  .stage-viewport {
+    padding: 14px 36px 10px;
+  }
+  .cat-pill-status { max-width: 82px; }
   .hint-text { font-size: 11.5px; }
+}
+
+@media (max-width: 960px) {
+  .stage-viewport {
+    padding: 6px 14px;
+  }
+  .cat-pill-status { display: none; }
 }
 
 /* Short Phone Landscape (iPhone / Android held sideways!) */
@@ -583,13 +787,18 @@ html, body {
     padding-right: max(10px, env(safe-area-inset-right));
     gap: 5px;
   }
+  .stage-viewport { padding: 0 18px; }
   .brand-pill { font-size: 13px; padding: 3px 10px; box-shadow: 0 2px 0 var(--ink); }
-  .cat-pill { padding: 3px 10px; font-size: 12px; box-shadow: 0 2px 0 var(--ink); }
+  .cat-pill { padding: 3px 9px; font-size: 12px; box-shadow: 0 2px 0 var(--ink); }
   .cat-pill-status { display: none; }
   .hint-text { display: none; }
   .bottom-bar { justify-content: center; }
-  .btn { min-height: 32px; padding: 4px 11px; font-size: 12px; box-shadow: 0 2px 0 var(--ink); }
+  .btn { min-height: 30px; padding: 3px 10px; font-size: 12px; box-shadow: 0 2px 0 var(--ink); }
+  .btn.btn-about { min-height: 30px; padding: 3px 10px; font-size: 12px; }
   .stage-sizer { border-width: 2.5px; border-radius: 10px; }
+  .about-modal-card { max-width: 340px; padding: 14px 18px 14px; gap: 6px; }
+  .about-logo-wrap { width: 115px; padding: 4px; }
+  .about-title { font-size: 17px; }
 }
 
 /* ==================== PHONE & TABLET PORTRAIT ==================== */
@@ -599,19 +808,25 @@ html, body {
     padding-bottom: max(10px, env(safe-area-inset-bottom));
     padding-left: max(10px, env(safe-area-inset-left));
     padding-right: max(10px, env(safe-area-inset-right));
-    gap: 8px;
+    gap: 7px;
   }
 
-  /* Move cat statuses to dedicated 3-column tap cards right below the house! */
+  .stage-viewport {
+    padding: 0;
+  }
+
+  /* Move pet statuses to dedicated tap cards right below the house! */
   .hud-cats { display: none; }
-  .btn.btn-view-mode { display: inline-flex; min-height: 34px; padding: 4px 11px; font-size: 12.5px; }
+  .btn.btn-view-mode { display: inline-flex; min-height: 34px; padding: 4px 10px; font-size: 12px; }
+  .btn.btn-about { min-height: 34px; padding: 4px 10px; font-size: 12px; }
   .mobile-cat-deck { display: grid; }
 
   .hint-text {
     display: block;
     width: 100%;
     text-align: center;
-    font-size: 11.5px;
+    font-size: 11px;
+    padding: 4px 10px;
     white-space: normal;
   }
 
@@ -629,8 +844,8 @@ html, body {
   }
 
   .action-buttons .btn {
-    min-height: 40px;
-    padding: 6px 4px;
+    min-height: 38px;
+    padding: 5px 4px;
     font-size: 12px;
     border-radius: 10px;
   }
@@ -641,15 +856,24 @@ html, body {
   }
 }
 
-/* Extra-narrow phones (320px–390px: iPhone SE / compact Android) */
+/* Portrait Tablets (641px–900px): crisp 4-column pet row! */
+@media (orientation: portrait) and (min-width: 641px) and (max-width: 900px) {
+  .mobile-cat-deck {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Extra-narrow phones (320px–400px: iPhone SE / compact Android) */
 @media (max-width: 400px) and (orientation: portrait) {
-  .brand-pill { font-size: 13.5px; padding: 4px 11px 4px 8px; }
+  .brand-pill { font-size: 13px; padding: 4px 10px 4px 8px; }
+  .btn.btn-view-mode { padding: 4px 8px; font-size: 11px; }
+  .btn.btn-about { padding: 4px 8px; font-size: 11px; }
   .action-buttons .btn { font-size: 11px; gap: 3px; padding: 5px 2px; }
-  .mobile-cat-card { padding: 5px 6px; }
+  .mobile-cat-card { padding: 4px 7px; }
   .mobile-cat-card-head { font-size: 12px; }
   .mobile-cat-card-status { font-size: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kitchen-disco-glow, .tv-screen-overlay { animation: none; }
+  .kitchen-disco-glow, .tv-screen-overlay, .about-modal-backdrop, .about-modal-card { animation: none; }
 }

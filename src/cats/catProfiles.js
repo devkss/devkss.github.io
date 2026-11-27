@@ -2,13 +2,16 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
+const APP_VERSION = 'V1.3';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {
   rani: {
     id: 'rani',
+    species: 'cat',
     name: 'Rani',
     title: 'Queen of the House',
+    badgeIcon: '👑',
     gender: 'female',
     coatType: 'fluffy-tortie',
     accessory: 'tiara',
@@ -50,8 +53,10 @@ const CAT_PROFILES = {
 
   raja: {
     id: 'raja',
+    species: 'cat',
     name: 'Raja',
     title: 'The Playful Joker',
+    badgeIcon: '👼',
     gender: 'male',
     coatType: 'sleek-tabby',
     accessory: 'angel',
@@ -93,8 +98,10 @@ const CAT_PROFILES = {
 
   billie: {
     id: 'billie',
+    species: 'cat',
     name: 'Billie',
     title: 'Strong Silent Guardian',
+    badgeIcon: '👼',
     gender: 'male',
     coatType: 'chunky-black',
     accessory: 'angel',
@@ -124,16 +131,62 @@ const CAT_PROFILES = {
     },
     defaultMood: 'stoic',
     personality: {
-      summary: 'Old gruff stray with a heart of gold and a notched ear. Strong silent type who walks over to give Rani a quiet hello before strolling off to chill peacefully on his own.',
+      summary: 'Old gruff stray with a heart of gold and a notched ear. Strong silent type who walks over to give Rani a quiet hello before strolling off to chill peacefully on his own, and guards the cat bowls from Milo.',
       favoriteSpots: ['kitchen_counter', 'armchair', 'kitchen_corner', 'stairs'],
+      blepOnSleep: false,
+    },
+  },
+
+  milo: {
+    id: 'milo',
+    species: 'dog',
+    name: 'Milo',
+    title: 'Yappy Bow-Tie Chihuahua',
+    badgeIcon: '🎀',
+    gender: 'male',
+    coatType: 'blue-merle-tan',
+    accessory: 'bowtie',
+    scale: 0.86,
+    build: {
+      bodyWidth: 0.96,
+      bodyHeight: 0.88,
+      headScale: 1.04,
+      earSize: 1.38,          // Huge iconic Chihuahua radar ears!
+      legThick: 0.78,         // Slender nimble Chihuahua legs
+    },
+    palette: {
+      merleBase: '#9097a2',   // cool silver-blue merle coat
+      merleLight: '#bbc2cc',  // light silvery merle dapple
+      merleDark: '#3f4550',   // dark charcoal merle spots & ear tips
+      tan: '#d4ab7c',         // warm sandy-tan legs, cheeks & eyebrows
+      tanDark: '#aa8055',     // shaded tan far legs / cel shadow
+      whiteChest: '#f6f2ea',  // crisp white throat & chest patch
+      earInner: '#d8a898',    // soft fawn-pink inner ear
+      eye: '#241914',         // big glossy dark espresso Chihuahua eyes
+      nose: '#1e1918',
+      tongue: '#f0748c',      // happy pink lolling dog tongue
+      collar: '#1f9ea8',      // bright turquoise collar
+      bowtie: '#36c2cc',      // jaunty turquoise/teal bow tie
+      bowtieDark: '#1c7c85',
+      bowtieKnot: '#ec6d88',  // cute tiny pink/coral plaid accent
+      bell: '#32b85c',        // tiny glossy green collar bell (from photos!)
+      blanketMain: '#4f96c4', // Milo's cosy sky-blue plaid nap blanket
+      blanketStripe: '#2e6b94',
+      blanketAccent: '#90d0f0',
+    },
+    defaultMood: 'happy',
+    personality: {
+      summary: 'Energetic little blue-merle Chihuahua in a bow tie who loves yapping, doing his two-leg waving party trick, playing with Raja, guarding his own ball, sneaking cat food (until Billie wards him off!), hiding under the sofa from Rani, and napping under his blanket.',
+      favoriteSpots: ['milo_blanket', 'sunny_floor_center', 'sofa_seat'],
       blepOnSleep: false,
     },
   },
 };
 
-const CAT_ORDER = ['rani', 'raja', 'billie'];
+const CAT_ORDER = ['rani', 'raja', 'billie', 'milo'];
 
 global.BiddyBoo = global.BiddyBoo || {};
+global.BiddyBoo.APP_VERSION = APP_VERSION;
 global.BiddyBoo.OUTLINE = OUTLINE;
 global.BiddyBoo.CAT_PROFILES = CAT_PROFILES;
 global.BiddyBoo.CAT_ORDER = CAT_ORDER;

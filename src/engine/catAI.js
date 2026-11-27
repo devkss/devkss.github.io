@@ -1,7 +1,7 @@
-// Autonomous Personality & Multi-Cat Social Behavior Engine for Rani, Raja & Billie.
-// Handles smooth 60 FPS locomotion, parabolic jumping onto furniture perches,
-// door-service meows, litter-tray digs, knocking objects down, cat-flap trips,
-// Rani-vs-Raja play-swats, Billie's quiet hello to Rani, and user interactions!
+// Autonomous Personality & Multi-Pet Social Behavior Engine (V1.3)
+// Starring Rani (Queen), Raja (Joker), Billie (Strong Silent Guardian) & Milo (Bow-Tie Chihuahua)!
+// Smooth 60 FPS motion with velocity easing, elastic jump squash-and-stretch,
+// parabolic furniture jumping, knockable props, and 5 rich multi-pet social scripts!
 
 (function (global) {
 const { CAT_PROFILES, CAT_ORDER, renderCatSVG, ROOM } = global.BiddyBoo;
@@ -22,16 +22,22 @@ function pickWeighted(items) {
   return items[items.length - 1];
 }
 
-class CatActor {
+class PetActor {
   constructor(id, sim, startX, startY) {
     this.id = id;
     this.profile = CAT_PROFILES[id];
+    this.isDog = this.profile.species === 'dog';
     this.sim = sim;
 
     this.x = startX;
     this.y = startY;
-    this.facing = id === 'billie' ? 1 : (id === 'raja' ? -1 : 1);
+    this.facing = id === 'billie' ? 1 : (id === 'raja' ? -1 : (id === 'milo' ? -1 : 1));
     this.scale = ROOM.depthScale(startY) * this.profile.scale;
+
+    // Smooth locomotion & elastic squash-and-stretch spring
+    this.currentVel = 0;
+    this.squash = 0;       // positive = wide/flat landing squash; negative = tall takeoff stretch
+    this.squashVel = 0;
 
     // Visual rig state
     this.posture = 'sit';
@@ -40,6 +46,7 @@ class CatActor {
     this.phase = Math.random() * 10;
     this.speech = '';
     this.jumpTilt = 0;
+    this.underBlanket = false;
     this.visible = true;
     this.blink = 0;
     this.blinkTimer = rand(2.2, 5.5);
@@ -58,25 +65,25 @@ class CatActor {
     // Jump arc kinematics
     this.jumpData = null;
 
-    // Internal needs / personality timers
+    // Internal needs / personality cooldowns
     this.hunger = rand(0.2, 0.6);
     this.energy = rand(0.4, 0.9);
-    this.socialCooldown = rand(6, 14);
+    this.socialCooldown = rand(5, 12);
     this.spookCooldown = 0;
     this.knockCooldown = rand(4, 10);
     this.flapCooldown = rand(14, 28);
+    this.scareCooldown = 0;
     this.inSocialScript = false;
 
-    // Render throttling (~22 FPS cel animation on twos!)
+    // Cel animation render throttle (~22 FPS twos!)
     this._renderAccum = 0;
     this._dirtyPose = true;
-    this._lastPoseKey = '';
 
     // DOM Element
     this.el = document.createElement('div');
     this.el.className = `cat-actor cat-${id}`;
     this.el.dataset.cat = id;
-    this.el.title = `${this.profile.name} — ${this.profile.title} (click to pet!)`;
+    this.el.title = `${this.profile.name} — ${this.profile.title} (click to interact!)`;
 
     this.svgWrap = document.createElement('div');
     this.svgWrap.className = 'cat-svg-wrap';
@@ -84,7 +91,7 @@ class CatActor {
 
     this.el.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.sim.handleCatClick(this);
+      this.sim.handlePetClick(this);
     });
 
     this.sim.catsLayer.appendChild(this.el);
@@ -103,7 +110,22 @@ class CatActor {
     }
   }
 
-  // Reserve a spot cleanly so two cats don't sit on top of each other
+  // Subtle cartoon squash-and-stretch impulse (e.g. +0.16 on landing, -0.14 on leap!)
+  pulseSquash(amount) {
+    this.squash = amount;
+    this.squashVel = 0;
+  }
+
+  setUnderBlanket(val) {
+    if (this.underBlanket !== val) {
+      this.underBlanket = val;
+      if (this.id === 'milo') {
+        this.sim.world.setMiloUnderBlanket(val);
+      }
+      this._dirtyPose = true;
+    }
+  }
+
   claimSpot(spotId) {
     this.releaseSpot();
     this.currentSpot = spotId;
@@ -111,6 +133,7 @@ class CatActor {
   }
 
   releaseSpot() {
+    if (this.underBlanket) this.setUnderBlanket(false);
     if (this.currentSpot && this.sim.occupiedSpots.get(this.currentSpot) === this.id) {
       this.sim.occupiedSpots.delete(this.currentSpot);
     }
@@ -122,13 +145,15 @@ class CatActor {
     return !owner || owner === this.id;
   }
 
-  // Start walking along floor waypoints toward (tx, ty)
   walkToFloor(tx, ty, speedMode = 'walk', onArrive = null) {
+    if (this.underBlanket) this.setUnderBlanket(false);
     const clamped = ROOM.clampToWalkableFloor(tx, ty);
     this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
     this.onArrive = onArrive;
     this.speedMode = speedMode;
-    this.moveSpeed = speedMode === 'run' ? (this.id === 'raja' ? 235 : 195) : (this.id === 'billie' ? 82 : 108);
+    this.moveSpeed = speedMode === 'run'
+      ? (this.id === 'raja' ? 240 : (this.id === 'milo' ? 225 : 195))
+      : (this.id === 'billie' ? 84 : (this.id === 'milo' ? 132 : 110));
     this.state = 'walking';
     this.posture = 'quadruped';
     this.speed = speedMode === 'run' ? 2.2 : 1.0;
@@ -137,15 +162,17 @@ class CatActor {
     this._dirtyPose = true;
   }
 
-  // Parabolic arc jump from current (x, y) to (tx, ty)
   jumpTo(tx, ty, targetScale, duration = 0.56, onLand = null) {
+    if (this.underBlanket) this.setUnderBlanket(false);
     this.state = 'jumping';
     this.posture = 'jump';
     this.speed = 2.0;
+    this.currentVel = 0;
     this.facing = tx >= this.x ? 1 : -1;
     this.setSpeech('');
+    this.pulseSquash(-0.14); // upward launch stretch!
     const dist = Math.hypot(tx - this.x, ty - this.y);
-    const arcHeight = Math.max(48, Math.min(135, dist * 0.32 + Math.abs(ty - this.y) * 0.35));
+    const arcHeight = Math.max(46, Math.min(135, dist * 0.32 + Math.abs(ty - this.y) * 0.35));
     this.jumpData = {
       sx: this.x, sy: this.y, sScale: this.scale,
       tx, ty, tScale: targetScale,
@@ -157,13 +184,14 @@ class CatActor {
     this._dirtyPose = true;
   }
 
-  // Leave elevated perch first if currently elevated, then run callback on floor!
   ensureOnFloor(thenCallback) {
+    if (this.underBlanket) this.setUnderBlanket(false);
     if (this.currentSpot && ROOM.SPOTS[this.currentSpot]?.elevated) {
       const sp = ROOM.SPOTS[this.currentSpot];
       const jf = sp.jumpFrom || ROOM.clampToWalkableFloor(this.x, 665);
       this.releaseSpot();
       this.jumpTo(jf.x, jf.y, ROOM.depthScale(jf.y) * this.profile.scale, 0.50, () => {
+        this.pulseSquash(0.15);
         this.sim.world.spawnParticles(this.x, this.y, 'dust', 3);
         thenCallback();
       });
@@ -173,7 +201,6 @@ class CatActor {
     }
   }
 
-  // Travel cleanly to any named Spot (handling jump-down -> floor walk -> jump-up!)
   goToSpot(spotId, actionAfter, speedMode = 'walk') {
     const sp = ROOM.SPOTS[spotId];
     if (!sp) return;
@@ -185,11 +212,11 @@ class CatActor {
         const jf = sp.jumpFrom;
         this.setStatus(`Heading to ${sp.label}`);
         this.walkToFloor(jf.x, jf.y, speedMode, () => {
-          // Brief focus crouch before jumping up
           this.facing = sp.x >= this.x ? 1 : -1;
           this.claimSpot(spotId);
           this.jumpTo(sp.x, sp.y, (sp.scale || 0.9) * this.profile.scale, 0.58, () => {
             this.facing = sp.facing ?? this.facing;
+            this.pulseSquash(0.15);
             this.sim.world.spawnParticles(this.x, this.y, 'dust', 3);
             this.startSpotAction(sp, actionAfter);
           });
@@ -205,8 +232,12 @@ class CatActor {
     });
   }
 
-  // Trigger a hilarious cartoon vertical spook-jump (Raja's signature move!)
   triggerSpook(fleeFromX = null) {
+    if (this.isDog) {
+      // Milo's scared reaction is bolting under the sofa!
+      this.sim.triggerMiloScaredToSofa();
+      return;
+    }
     if (this.inSocialScript && this.state === 'spooked') return;
     if (!this.visible) return;
     this.spookCooldown = 5.5;
@@ -218,6 +249,7 @@ class CatActor {
     this.mood = 'spook';
     this.speed = 0;
     this.stateTimer = 0.95;
+    this.pulseSquash(-0.18);
     this.setSpeech(Math.random() < 0.5 ? '!' : 'EEK!');
     this.setStatus('Spooked! BOING!');
     this.sim.soundFx.playBoing();
@@ -226,22 +258,22 @@ class CatActor {
     this._dirtyPose = true;
   }
 
-  // Execute the chosen action once arrived at a spot
   startSpotAction(spot, action) {
     this.state = 'action';
     this.activeAction = action;
     this.subStep = 0;
     this._actionTick = 0;
+    this.currentVel = 0;
 
     switch (action) {
       case 'eat':
         this.posture = 'quadruped';
         this.mood = 'eat';
         this.speed = 0;
-        this.stateTimer = rand(4.5, 7.5);
+        this.stateTimer = rand(4.5, 7.2);
         this.hunger = Math.max(0, this.hunger - 0.6);
-        this.setSpeech(this.id === 'rani' ? 'MEOW!' : 'NOM');
-        this.setStatus('Eating from bowl');
+        this.setSpeech(this.id === 'rani' ? 'MEOW!' : (this.isDog ? 'hehe NOM' : 'NOM'));
+        this.setStatus(this.isDog ? 'Sneaking cat food!' : 'Eating from bowl');
         if (this.id === 'rani') this.sim.soundFx.playMeow(690);
         break;
 
@@ -249,7 +281,7 @@ class CatActor {
         this.posture = 'quadruped';
         this.mood = 'eat';
         this.speed = 0;
-        this.stateTimer = rand(3.5, 5.5);
+        this.stateTimer = rand(3.5, 5.2);
         this.hunger = Math.max(0, this.hunger - 0.25);
         this.setSpeech('slurp');
         this.setStatus('Drinking water');
@@ -265,7 +297,6 @@ class CatActor {
         break;
 
       case 'door_meow':
-        // Rani's iconic door-service demand!
         this.posture = 'sit';
         this.mood = 'meow';
         this.speed = 0;
@@ -275,8 +306,41 @@ class CatActor {
         this.sim.soundFx.playMeow(680);
         break;
 
+      case 'yap':
+        // Milo's energetic Chihuahua yapping!
+        this.posture = 'sit';
+        this.mood = 'yap';
+        this.speed = 0;
+        this.stateTimer = rand(3.5, 5.5);
+        this.pulseSquash(-0.08);
+        this.setSpeech('YAP!');
+        this.setStatus('Yapping energetically!');
+        this.sim.soundFx.playYap();
+        break;
+
+      case 'party_trick':
+        // Milo's signature party trick: rising up on 2 hind legs, waving front paws, pink tongue out!!
+        this.posture = 'party_trick';
+        this.mood = 'playful';
+        this.speed = 0;
+        this.stateTimer = rand(4.2, 6.2);
+        this.pulseSquash(-0.12);
+        this.setSpeech('TA-DA!');
+        this.setStatus('Party trick! (2 legs + tongue!)');
+        this.sim.soundFx.playYap();
+        break;
+
+      case 'sofa_hide':
+        // Milo terrified of Queen Rani — tucked low under the navy sofa peeking nervously out!
+        this.posture = 'sofa_hide';
+        this.mood = 'scared';
+        this.speed = 0;
+        this.stateTimer = rand(4.5, 6.5);
+        this.setSpeech('is she gone?!');
+        this.setStatus('Hiding under the sofa from Rani!');
+        break;
+
       case 'use_flap':
-        // Raja or Billie popping out through the kitchen cat flap!
         this.posture = 'quadruped';
         this.mood = 'playful';
         this.speed = 1.0;
@@ -290,7 +354,6 @@ class CatActor {
         break;
 
       case 'knock': {
-        // Check if this perch's prop is still standing!
         const candidateIds = [spot.propId, spot.altPropId].filter(Boolean);
         const standingId = candidateIds.find((pid) => this.sim.world.props.get(pid)?.state === 'standing');
         if (standingId) {
@@ -300,7 +363,7 @@ class CatActor {
           this.state = 'knocking_prop';
           this.knockTargetId = standingId;
           this.subStep = 0;
-          this.stateTimer = 1.25;
+          this.stateTimer = 1.2;
           this.knockCooldown = rand(9, 18);
           this.setSpeech('hehe...');
           this.setStatus(`Eyeing the ${this.sim.world.props.get(standingId).name}...`);
@@ -320,15 +383,18 @@ class CatActor {
         this.sim.world.triggerKeyboardTyping();
         break;
 
-      case 'sleep':
+      case 'sleep': {
         this.posture = 'sleep';
         this.mood = 'happy';
         this.speed = 0;
-        this.stateTimer = rand(7.5, 13.5);
+        this.stateTimer = rand(7.5, 13.0);
         this.energy = Math.min(1, this.energy + 0.55);
+        const onBlanket = this.id === 'milo' && spot.id === 'milo_blanket';
+        this.setUnderBlanket(onBlanket);
         this.setSpeech('Zzz');
-        this.setStatus(`Napping on ${spot.label}`);
+        this.setStatus(onBlanket ? 'Snuggled under his blanket' : `Napping on ${spot.label}`);
         break;
+      }
 
       case 'stretch':
         this.posture = 'stretch';
@@ -343,7 +409,7 @@ class CatActor {
         this.posture = 'sit';
         this.mood = 'groom';
         this.speed = 0;
-        this.stateTimer = rand(3.5, 5.8);
+        this.stateTimer = rand(3.5, 5.6);
         this.setSpeech('');
         this.setStatus('Grooming fur');
         break;
@@ -352,7 +418,7 @@ class CatActor {
         this.posture = 'sit';
         this.mood = this.profile.defaultMood;
         this.speed = 0;
-        this.stateTimer = rand(4.5, 7.5);
+        this.stateTimer = rand(4.5, 7.2);
         this.setSpeech('');
         this.setStatus('Watching the telly');
         break;
@@ -361,16 +427,16 @@ class CatActor {
         this.posture = 'sit';
         this.mood = 'playful';
         this.speed = 0;
-        this.stateTimer = rand(4.0, 6.8);
+        this.stateTimer = rand(4.0, 6.5);
         this.setSpeech('ek-ek-ek');
         this.setStatus('Birdwatching out the window');
         break;
 
-      default: // 'sit'
+      default:
         this.posture = 'sit';
         this.mood = this.profile.defaultMood;
         this.speed = 0;
-        this.stateTimer = rand(3.8, 7.0);
+        this.stateTimer = rand(3.5, 6.5);
         this.setSpeech('');
         this.setStatus(`Chilling at ${spot.label}`);
         break;
@@ -378,45 +444,51 @@ class CatActor {
     this._dirtyPose = true;
   }
 
-  // Decide next autonomous personality-driven behavior!
   pickNextBehavior() {
     if (this.inSocialScript) return;
 
-    // 1. Check for user-tossed floor toys/treats first!
+    // 1. User-tossed floor toys/treats (Milo loves treats too; cats never steal Milo's own special ball!)
     const toys = this.sim.world.toys.filter((t) => !t.consumed);
-    if (toys.length > 0 && (this.id === 'raja' || Math.random() < 0.55)) {
-      const toy = toys[0];
-      this.chaseToy(toy);
+    if (toys.length > 0 && (this.id === 'raja' || this.id === 'milo' || Math.random() < 0.5)) {
+      this.chaseToy(toys[0]);
       return;
     }
 
-    // 2. Coordinated Social Scripts!
+    // 2. Coordinated Multi-Pet Social Scripts!
     if (this.socialCooldown <= 0 && !this.sim.activeSocialScript) {
-      // Raja loves trying to play with Queen Rani!
-      if (this.id === 'raja' && Math.random() < 0.42) {
-        if (this.sim.tryStartRajaBothersRani()) return;
+      if (this.id === 'raja') {
+        const roll = Math.random();
+        if (roll < 0.28 && this.sim.tryStartRajaBothersRani()) return;
+        if (roll >= 0.28 && roll < 0.56 && this.sim.tryStartMiloPlaysWithRaja()) return;
       }
-      // Billie strolls over to give Rani a quiet respectful hello!
-      if (this.id === 'billie' && Math.random() < 0.36) {
+      if (this.id === 'billie' && Math.random() < 0.34) {
         if (this.sim.tryStartBillieGreetsRani()) return;
+      }
+      if (this.id === 'milo') {
+        const roll = Math.random();
+        if (roll < 0.26 && this.sim.tryStartMiloPlaysWithRaja()) return;
+        if (roll >= 0.26 && roll < 0.50 && this.sim.tryStartMiloBowlBillieWards()) return;
+        if (roll >= 0.50 && roll < 0.72 && this.sim.tryStartMiloScaredByRani()) return;
       }
     }
 
-    // 3. Build personality-weighted menu of random actions!
+    // 3. Dedicated Behavior Menu for MILO THE CHIHUAHUA!
+    if (this.id === 'milo') {
+      this._pickMiloBehavior();
+      return;
+    }
+
+    // 4. Cat Behavior Menu (Rani, Raja, Billie)
     const choices = [];
 
-    // Shared eating / drinking
     if (this.hunger > 0.42 || Math.random() < 0.25) {
       choices.push({ w: this.id === 'rani' ? 14 : 11, fn: () => this._pickBowl('eat') });
       choices.push({ w: 6, fn: () => this.goToSpot('bowl_water', 'drink') });
     }
-
-    // Litter tray (only if free!)
     if (this.isSpotFree('litter_tray')) {
       choices.push({ w: 7, fn: () => this.goToSpot('litter_tray', 'litter') });
     }
 
-    // Knocking props off surfaces! (Raja's favourite pastime, Rani occasionally!)
     if (this.knockCooldown <= 0) {
       const knockSpots = ['coffee_table', 'kitchen_counter', 'sideboard_top', 'pc_desk'].filter((sid) => {
         if (!this.isSpotFree(sid)) return false;
@@ -424,7 +496,7 @@ class CatActor {
         return [sp.propId, sp.altPropId].some((pid) => pid && this.sim.world.props.get(pid)?.state === 'standing');
       });
       if (knockSpots.length > 0) {
-        const knockW = this.id === 'raja' ? 26 : (this.id === 'rani' ? 7 : 2);
+        const knockW = this.id === 'raja' ? 24 : (this.id === 'rani' ? 7 : 2);
         choices.push({
           w: knockW,
           fn: () => {
@@ -435,75 +507,35 @@ class CatActor {
       }
     }
 
-    // RANI-SPECIFIC ROYAL BEHAVIORS
     if (this.id === 'rani') {
-      // Refuses cat flap -> loudly demands front door or back door be opened!
-      if (this.isSpotFree('front_door_mat')) {
-        choices.push({ w: 20, fn: () => this.goToSpot('front_door_mat', 'door_meow') });
-      }
-      if (this.isSpotFree('back_door')) {
-        choices.push({ w: 16, fn: () => this.goToSpot('back_door', 'door_meow') });
-      }
-      // Keyboard throne & desk naps!
-      if (this.isSpotFree('pc_desk')) {
-        choices.push({ w: 16, fn: () => this.goToSpot('pc_desk', Math.random() < 0.55 ? 'sleep' : 'type_keyboard') });
-      }
-      if (this.isSpotFree('sofa_seat')) {
-        choices.push({ w: 12, fn: () => this.goToSpot('sofa_seat', Math.random() < 0.65 ? 'sleep' : 'groom') });
-      }
-      if (this.isSpotFree('fridge_top')) {
-        choices.push({ w: 8, fn: () => this.goToSpot('fridge_top', 'sit') });
-      }
-      if (this.isSpotFree('office_chair')) {
-        choices.push({ w: 9, fn: () => this.goToSpot('office_chair', 'sleep') });
-      }
+      if (this.isSpotFree('front_door_mat')) choices.push({ w: 20, fn: () => this.goToSpot('front_door_mat', 'door_meow') });
+      if (this.isSpotFree('back_door')) choices.push({ w: 15, fn: () => this.goToSpot('back_door', 'door_meow') });
+      if (this.isSpotFree('pc_desk')) choices.push({ w: 16, fn: () => this.goToSpot('pc_desk', Math.random() < 0.55 ? 'sleep' : 'type_keyboard') });
+      if (this.isSpotFree('sofa_seat')) choices.push({ w: 12, fn: () => this.goToSpot('sofa_seat', Math.random() < 0.65 ? 'sleep' : 'groom') });
+      if (this.isSpotFree('fridge_top')) choices.push({ w: 8, fn: () => this.goToSpot('fridge_top', 'sit') });
+      if (this.isSpotFree('office_chair')) choices.push({ w: 8, fn: () => this.goToSpot('office_chair', 'sleep') });
     }
 
-    // RAJA-SPECIFIC JOKER BEHAVIORS
     if (this.id === 'raja') {
-      // Sudden playful zoomies across the house!
-      choices.push({ w: 20, fn: () => this.startZoomies() });
-      // Iconic sofa-top sleeping blep!
-      if (this.isSpotFree('sofa_top')) {
-        choices.push({ w: 15, fn: () => this.goToSpot('sofa_top', 'sleep') });
-      }
-      if (this.isSpotFree('fridge_top')) {
-        choices.push({ w: 10, fn: () => this.goToSpot('fridge_top', 'sit', 'run') });
-      }
-      if (this.isSpotFree('kitchen_stool')) {
-        choices.push({ w: 9, fn: () => this.goToSpot('kitchen_stool', 'watch_window', 'run') });
-      }
-      if (this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) {
-        choices.push({ w: 10, fn: () => this.goToSpot('cat_flap', 'use_flap', 'run') });
-      }
+      choices.push({ w: 18, fn: () => this.startZoomies() });
+      if (this.isSpotFree('sofa_top')) choices.push({ w: 15, fn: () => this.goToSpot('sofa_top', 'sleep') });
+      if (this.isSpotFree('fridge_top')) choices.push({ w: 9, fn: () => this.goToSpot('fridge_top', 'sit', 'run') });
+      if (this.isSpotFree('kitchen_stool')) choices.push({ w: 9, fn: () => this.goToSpot('kitchen_stool', 'watch_window', 'run') });
+      if (this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) choices.push({ w: 9, fn: () => this.goToSpot('cat_flap', 'use_flap', 'run') });
     }
 
-    // BILLIE-SPECIFIC STRONG SILENT GUARDIAN BEHAVIORS
     if (this.id === 'billie') {
-      if (this.isSpotFree('armchair')) {
-        choices.push({ w: 20, fn: () => this.goToSpot('armchair', Math.random() < 0.6 ? 'sleep' : 'sit') });
-      }
-      if (this.isSpotFree('kitchen_counter')) {
-        choices.push({ w: 14, fn: () => this.goToSpot('kitchen_counter', Math.random() < 0.5 ? 'sit' : 'sleep') });
-      }
-      if (this.isSpotFree('stairs_step')) {
-        choices.push({ w: 13, fn: () => this.goToSpot('stairs_step', 'sit') });
-      }
-      if (this.isSpotFree('kitchen_floor')) {
-        choices.push({ w: 12, fn: () => this.goToSpot('kitchen_floor', Math.random() < 0.5 ? 'sit' : 'sleep') });
-      }
-      if (this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) {
-        choices.push({ w: 11, fn: () => this.goToSpot('cat_flap', 'use_flap', 'walk') });
-      }
+      if (this.isSpotFree('armchair')) choices.push({ w: 20, fn: () => this.goToSpot('armchair', Math.random() < 0.6 ? 'sleep' : 'sit') });
+      if (this.isSpotFree('kitchen_counter')) choices.push({ w: 14, fn: () => this.goToSpot('kitchen_counter', Math.random() < 0.5 ? 'sit' : 'sleep') });
+      if (this.isSpotFree('stairs_step')) choices.push({ w: 13, fn: () => this.goToSpot('stairs_step', 'sit') });
+      if (this.isSpotFree('kitchen_floor')) choices.push({ w: 12, fn: () => this.goToSpot('kitchen_floor', Math.random() < 0.5 ? 'sit' : 'sleep') });
+      if (this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) choices.push({ w: 10, fn: () => this.goToSpot('cat_flap', 'use_flap', 'walk') });
     }
 
-    // General roaming, TV watching, stretches, sunny floor naps
     choices.push({
       w: 11,
       fn: () => {
-        const rx = rand(180, 1140);
-        const ry = rand(600, 725);
-        const pt = ROOM.clampToWalkableFloor(rx, ry);
+        const pt = ROOM.clampToWalkableFloor(rand(180, 1140), rand(600, 725));
         this.ensureOnFloor(() => {
           this.setStatus('Wandering around the house');
           this.walkToFloor(pt.x, pt.y, 'walk', () => {
@@ -513,15 +545,95 @@ class CatActor {
         });
       },
     });
-    if (this.isSpotFree('tv_watch') && this.sim.world.tvOn) {
-      choices.push({ w: 9, fn: () => this.goToSpot('tv_watch', 'watch_tv') });
-    }
-    if (this.isSpotFree('sunny_floor_center')) {
-      choices.push({ w: 8, fn: () => this.goToSpot('sunny_floor_center', Math.random() < 0.5 ? 'sleep' : 'stretch') });
+    if (this.isSpotFree('tv_watch') && this.sim.world.tvOn) choices.push({ w: 8, fn: () => this.goToSpot('tv_watch', 'watch_tv') });
+    if (this.isSpotFree('sunny_floor_center')) choices.push({ w: 7, fn: () => this.goToSpot('sunny_floor_center', Math.random() < 0.5 ? 'sleep' : 'stretch') });
+
+    pickWeighted(choices).fn();
+  }
+
+  _pickMiloBehavior() {
+    const choices = [];
+
+    // 1. Milo's signature 2-leg waving party trick!
+    choices.push({
+      w: 19,
+      fn: () => {
+        const pt = ROOM.clampToWalkableFloor(rand(620, 1080), rand(668, 725));
+        this.ensureOnFloor(() => {
+          this.walkToFloor(pt.x, pt.y, 'run', () => {
+            this.startSpotAction({ label: 'Living Room' }, 'party_trick');
+          });
+        });
+      },
+    });
+
+    // 2. Play with & guard his own special lime-yellow ball!
+    choices.push({ w: 22, fn: () => this.playWithMiloBall() });
+
+    // 3. Snuggle UNDER his cosy sky-blue plaid blanket for a nap!
+    if (this.isSpotFree('milo_blanket')) {
+      choices.push({ w: this.energy < 0.55 ? 24 : 15, fn: () => this.goToSpot('milo_blanket', 'sleep', 'walk') });
     }
 
-    const picked = pickWeighted(choices);
-    picked.fn();
+    // 4. Energetic yapping around the living room!
+    choices.push({
+      w: 18,
+      fn: () => {
+        const pt = ROOM.clampToWalkableFloor(rand(560, 1140), rand(650, 728));
+        this.ensureOnFloor(() => {
+          this.setStatus('Trotting around happily');
+          this.walkToFloor(pt.x, pt.y, Math.random() < 0.5 ? 'run' : 'walk', () => {
+            this.startSpotAction({ label: 'Living Room' }, 'yap');
+          });
+        });
+      },
+    });
+
+    // 5. Sneak into the kitchen to eat from the cat bowl (and possibly trigger Billie!)
+    if (this.isSpotFree('bowl_food_1')) {
+      choices.push({
+        w: 11,
+        fn: () => {
+          if (!this.sim.activeSocialScript && Math.random() < 0.65 && this.sim.tryStartMiloBowlBillieWards()) return;
+          this.goToSpot('bowl_food_1', 'eat', 'walk');
+        },
+      });
+    }
+
+    // 6. Hop onto low navy sofa seat (only if Queen Rani isn't already there!)
+    if (this.isSpotFree('sofa_seat') && this.sim.cats.rani.currentSpot !== 'sofa_seat') {
+      choices.push({ w: 8, fn: () => this.goToSpot('sofa_seat', Math.random() < 0.5 ? 'yap' : 'sit', 'run') });
+    }
+
+    // 7. Energetic little Chihuahua zoomies!
+    choices.push({ w: 12, fn: () => this.startZoomies() });
+
+    pickWeighted(choices).fn();
+  }
+
+  playWithMiloBall() {
+    const ball = this.sim.world.miloBall;
+    if (!ball) {
+      this.startSpotAction({ label: 'Living Room' }, 'yap');
+      return;
+    }
+    this.ensureOnFloor(() => {
+      this.setStatus('Chasing his special ball!');
+      this.walkToFloor(ball.x - (this.x < ball.x ? 26 : -26), ball.floorY, 'run', () => {
+        this.facing = ball.x >= this.x ? 1 : -1;
+        this.posture = 'sit';
+        this.mood = 'yap';
+        this.speed = 0;
+        this.state = 'action';
+        this.activeAction = 'yap';
+        this.stateTimer = 1.1;
+        this.pulseSquash(-0.1);
+        this.setSpeech(Math.random() < 0.5 ? 'MY BALL!' : 'YAP!');
+        this.setStatus('Playing with his ball!');
+        this.sim.world.bounceMiloBall(this.facing);
+        this._dirtyPose = true;
+      });
+    });
   }
 
   _pickBowl(mode) {
@@ -531,18 +643,19 @@ class CatActor {
 
   startZoomies() {
     this.ensureOnFloor(() => {
-      const p1 = ROOM.clampToWalkableFloor(rand(190, 440), rand(610, 710));
-      const p2 = ROOM.clampToWalkableFloor(rand(680, 1120), rand(650, 725));
-      const p3 = ROOM.clampToWalkableFloor(rand(520, 980), rand(660, 720));
-      const first = this.x < 550 ? p2 : p1;
-      const second = this.x < 550 ? p1 : p2;
-      this.setStatus('ZOOMIES!!');
+      const p1 = ROOM.clampToWalkableFloor(rand(this.isDog ? 540 : 190, this.isDog ? 760 : 440), rand(640, 720));
+      const p2 = ROOM.clampToWalkableFloor(rand(760, 1130), rand(655, 728));
+      const p3 = ROOM.clampToWalkableFloor(rand(560, 1020), rand(665, 725));
+      const first = this.x < 720 ? p2 : p1;
+      const second = this.x < 720 ? p1 : p2;
+      this.setStatus(this.isDog ? 'Yappy Chihuahua Zoomies!!' : 'ZOOMIES!!');
+      if (this.isDog) this.sim.soundFx.playYap();
       this.walkToFloor(first.x, first.y, 'run', () => {
         this.sim.world.spawnParticles(this.x, this.y, 'dust', 5);
         this.walkToFloor(second.x, second.y, 'run', () => {
           this.sim.world.spawnParticles(this.x, this.y, 'dust', 5);
           this.walkToFloor(p3.x, p3.y, 'run', () => {
-            this.startSpotAction({ label: 'the Floor' }, 'stretch');
+            this.startSpotAction({ label: 'the Floor' }, this.isDog ? 'party_trick' : 'stretch');
           });
         });
       });
@@ -566,16 +679,16 @@ class CatActor {
           this.stateTimer = 2.0;
           this.setSpeech('YUM!');
           this.sim.world.consumeToy(toy);
-          this.sim.soundFx.playPurr();
+          if (this.isDog) this.sim.soundFx.playYap();
+          else this.sim.soundFx.playPurr();
         } else {
-          // Bat the yarn ball across the room!
           this.posture = 'sit';
-          this.mood = 'swat';
+          this.mood = this.isDog ? 'yap' : 'swat';
           this.speed = 0;
           this.state = 'action';
           this.activeAction = 'sit';
           this.stateTimer = 0.7;
-          this.setSpeech('BAP!');
+          this.setSpeech(this.isDog ? 'YAP!' : 'BAP!');
           this.sim.world.batToy(toy, this.facing);
         }
         this._dirtyPose = true;
@@ -590,6 +703,19 @@ class CatActor {
     if (this.spookCooldown > 0) this.spookCooldown -= dt;
     if (this.knockCooldown > 0) this.knockCooldown -= dt;
     if (this.flapCooldown > 0) this.flapCooldown -= dt;
+    if (this.scareCooldown > 0) this.scareCooldown -= dt;
+
+    // Damped spring decay for smooth elastic squash-and-stretch!
+    if (Math.abs(this.squash) > 0.001 || Math.abs(this.squashVel) > 0.001) {
+      const k = 150, damp = 14;
+      const acc = -k * this.squash - damp * this.squashVel;
+      this.squashVel += acc * dt;
+      this.squash += this.squashVel * dt;
+      if (Math.abs(this.squash) < 0.003 && Math.abs(this.squashVel) < 0.02) {
+        this.squash = 0;
+        this.squashVel = 0;
+      }
+    }
 
     // Natural blinking
     this.blinkTimer -= dt;
@@ -604,11 +730,9 @@ class CatActor {
       }
     }
 
-    // Advance animation clock
-    const clockSpeed = this.speed > 1.5 ? 9.5 : (this.speed > 0.1 ? 5.8 : 2.1);
+    const clockSpeed = this.speed > 1.5 ? 9.6 : (this.speed > 0.1 ? 6.0 : 2.2);
     this.phase += dt * clockSpeed;
 
-    // State updates
     if (this.state === 'walking') {
       this._updateWalking(dt);
     } else if (this.state === 'jumping') {
@@ -634,12 +758,10 @@ class CatActor {
       if (this.stateTimer <= 0) this.pickNextBehavior();
     }
 
-    // Update GPU transform every frame (60 FPS)
     this._applyTransform();
 
-    // Update cel-cartoon SVG pose at ~22 FPS (crisp Saturday-morning twos!)
     this._renderAccum += dt;
-    if (this._dirtyPose || this._renderAccum >= 0.045) {
+    if (this._dirtyPose || this._renderAccum >= 0.044) {
       this._renderAccum = 0;
       this._dirtyPose = false;
       this._renderSvgNow();
@@ -649,6 +771,7 @@ class CatActor {
   _updateWalking(dt) {
     if (this.waypoints.length === 0) {
       this.speed = 0;
+      this.currentVel = 0;
       const cb = this.onArrive;
       this.onArrive = null;
       if (cb) cb();
@@ -662,20 +785,26 @@ class CatActor {
     const dx = wp.x - this.x;
     const dy = wp.y - this.y;
     const dist = Math.hypot(dx, dy);
-    if (Math.abs(dx) > 3) this.facing = dx >= 0 ? 1 : -1;
+    if (Math.abs(dx) > 4) this.facing = dx >= 0 ? 1 : -1;
 
-    if (dist <= this.moveSpeed * dt + 2) {
+    // Smooth ease-in / ease-out velocity ramping so movement looks buttery smooth!
+    const targetVel = (this.waypoints.length === 1 && dist < 42)
+      ? Math.max(45, this.moveSpeed * (dist / 42))
+      : this.moveSpeed;
+    this.currentVel += (targetVel - this.currentVel) * Math.min(1, dt * 11);
+
+    const step = this.currentVel * dt;
+    if (dist <= step + 2) {
       this.x = wp.x;
       this.y = wp.y;
       this.waypoints.shift();
     } else {
-      this.x += (dx / dist) * this.moveSpeed * dt;
-      this.y += (dy / dist) * this.moveSpeed * dt;
+      this.x += (dx / dist) * step;
+      this.y += (dy / dist) * step;
     }
     this.scale = ROOM.depthScale(this.y) * this.profile.scale;
 
-    // Occasional cartoon dust puffs when zooming!
-    if (this.speedMode === 'run' && Math.random() < dt * 7) {
+    if (this.speedMode === 'run' && Math.random() < dt * 7.5) {
       this.sim.world.spawnParticles(this.x, this.y, 'dust', 1);
     }
   }
@@ -685,14 +814,15 @@ class CatActor {
     if (!j) return;
     j.t += dt / j.dur;
     const u = Math.min(1, j.t);
-    const linearX = j.sx + (j.tx - j.sx) * u;
+    // Smooth ease-in-out horizontal interpolation
+    const easeU = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+    const linearX = j.sx + (j.tx - j.sx) * easeU;
     const linearY = j.sy + (j.ty - j.sy) * u;
     const arcOffset = 4 * j.arcHeight * u * (1 - u);
     this.x = linearX;
     this.y = linearY - arcOffset;
     this.scale = j.sScale + (j.tScale - j.sScale) * u;
-    // Tilt upward while rising, downward while landing!
-    this.jumpTilt = -24 + u * 44;
+    this.jumpTilt = -22 + u * 42;
 
     if (u >= 1) {
       this.x = j.tx;
@@ -708,17 +838,16 @@ class CatActor {
   _updateKnockingProp(dt) {
     this.stateTimer -= dt;
     if (this.subStep === 0 && this.stateTimer <= 0) {
-      // Swipe the object right off the edge!
       this.subStep = 1;
       this.posture = 'sit';
       this.mood = 'swat';
+      this.pulseSquash(0.1);
       this.setSpeech('BAP!');
       this.setStatus('Knocked it right off!!');
       this.sim.world.knockProp(this.knockTargetId, this.facing);
       this.stateTimer = 1.0;
       this._dirtyPose = true;
     } else if (this.subStep === 1 && this.stateTimer <= 0) {
-      // Innocent look down at the mess!
       this.subStep = 2;
       this.posture = 'sit';
       this.mood = this.profile.defaultMood;
@@ -734,14 +863,12 @@ class CatActor {
   _updateCatFlapTrip(dt) {
     this.stateTimer -= dt;
     if (this.subStep === 0 && this.stateTimer <= 0) {
-      // Pop outside into the garden!
       this.subStep = 1;
       this.visible = false;
       this.el.style.opacity = '0';
       this.stateTimer = rand(5.0, 8.5);
-      this.setStatus('Exploring the garden outside');
+      this.setStatus('Exploring the back garden');
     } else if (this.subStep === 1 && this.stateTimer <= 0) {
-      // Pop back in through the swinging cat flap!
       this.subStep = 2;
       this.visible = true;
       this.el.style.opacity = '1';
@@ -768,12 +895,25 @@ class CatActor {
     this.stateTimer -= dt;
     this._actionTick += dt;
 
-    // Action-specific periodic charm & particles!
     if (this.activeAction === 'door_meow' && this._actionTick >= 1.9) {
       this._actionTick = 0;
       const lines = ['MEOW!', 'OPEN!', 'Hooman?!', 'MEOW!!'];
       this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
       this.sim.soundFx.playMeow(660 + Math.random() * 80);
+    } else if (this.activeAction === 'yap' && this._actionTick >= 1.55) {
+      this._actionTick = 0;
+      const barks = ['YAP!', 'ARF!', 'YIP YIP!', 'WOOF!'];
+      this.setSpeech(barks[Math.floor(Math.random() * barks.length)]);
+      this.pulseSquash(-0.07);
+      this.sim.soundFx.playYap();
+    } else if (this.activeAction === 'party_trick' && this._actionTick >= 1.8) {
+      this._actionTick = 0;
+      const lines = ['TA-DA!', 'YIP YIP!', 'LOOK AT ME!'];
+      this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
+      this.sim.soundFx.playYap();
+    } else if (this.activeAction === 'sofa_hide' && this._actionTick >= 2.0) {
+      this._actionTick = 0;
+      this.setSpeech(Math.random() < 0.5 ? 'is she gone?!' : 'gulp...');
     } else if (this.activeAction === 'drink' && this._actionTick >= 0.7) {
       this._actionTick = 0;
       this.sim.world.spawnParticles(this.x + this.facing * 26, this.y - 6, 'drop', 2);
@@ -801,9 +941,14 @@ class CatActor {
 
     if (this.stateTimer <= 0) {
       const wasLitter = this.activeAction === 'litter';
+      const wasSofaHide = this.activeAction === 'sofa_hide';
+      if (this.underBlanket) this.setUnderBlanket(false);
       this.setSpeech('');
-      // Classic post-litter zoomies!
-      if (wasLitter && (this.id === 'raja' || Math.random() < 0.45)) {
+      if (wasSofaHide) {
+        // Cautiously creep out from under the sofa!
+        this.releaseSpot();
+        this.walkToFloor(rand(760, 960), 705, 'walk', () => this.pickNextBehavior());
+      } else if (wasLitter && (this.id === 'raja' || Math.random() < 0.45)) {
         this.startZoomies();
       } else {
         this.pickNextBehavior();
@@ -812,15 +957,17 @@ class CatActor {
   }
 
   _applyTransform() {
-    // Anchor SVG bottom-center paws (110, 166) directly at (this.x, this.y)!
     const w = 152 * this.scale;
     const h = w * (190 / 220);
     const left = this.x - w * 0.5;
     const top = this.y - h * (166 / 190);
+    const sx = 1 + this.squash;
+    const sy = 1 - this.squash * 0.85;
     this.el.style.width = `${w.toFixed(1)}px`;
     this.el.style.height = `${h.toFixed(1)}px`;
-    this.el.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
-    // Natural Y-depth sorting (elevated high perches sort cleanly above wall/furniture)
+    this.el.style.transformOrigin = '50% 87%';
+    this.el.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`;
+    // When Milo hides under the sofa, keep him cleanly at floor-skirt depth!
     this.el.style.zIndex = Math.round(this.jumpData ? 900 : (this.currentSpot === 'fridge_top' ? 350 : this.y + 10));
   }
 
@@ -835,13 +982,13 @@ class CatActor {
       blink: this.blink,
       speech: this.speech,
       jumpTilt: this.jumpTilt,
+      underBlanket: this.underBlanket,
       width: '100%',
       height: '100%',
     });
   }
 }
 
-// Orchestrates all 3 cats + coordinated multi-cat personality scripts!
 class CatHouseSimulation {
   constructor(stageEl, world, soundFx, onHudUpdate) {
     this.stageEl = stageEl;
@@ -857,57 +1004,83 @@ class CatHouseSimulation {
     this.activeSocialScript = null;
     this.cats = {};
 
-    // Spawn all three in signature starting spots so the homepage opens immediately full of charm!
-    this.cats.rani = new CatActor('rani', this, 1118, 592);
-    this.cats.raja = new CatActor('raja', this, 835, 686);
-    this.cats.billie = new CatActor('billie', this, 280, 622);
+    // Spawn all 4 protagonists in lively, signature starting positions!
+    this.cats.rani = new PetActor('rani', this, 1118, 592);
+    this.cats.raja = new PetActor('raja', this, 780, 686);
+    this.cats.billie = new PetActor('billie', this, 280, 622);
+    this.cats.milo = new PetActor('milo', this, 945, 708);
 
-    // Kick off lively opening actions right away!
     this.cats.rani.claimSpot('front_door_mat');
     this.cats.rani.facing = 1;
     this.cats.rani.startSpotAction(ROOM.SPOTS.front_door_mat, 'door_meow');
 
-    this.cats.raja.stateTimer = 1.2;
+    this.cats.raja.stateTimer = 1.4;
     this.cats.raja.setStatus('Looking for mischief!');
 
     this.cats.billie.facing = 1;
     this.cats.billie.startSpotAction(ROOM.SPOTS.kitchen_floor, 'sit');
     this.cats.billie.stateTimer = 3.2;
 
+    this.cats.milo.facing = -1;
+    this.cats.milo.startSpotAction({ label: 'Living Room' }, 'yap');
+    this.cats.milo.stateTimer = 2.6;
+
     this._hudTimer = 0;
+    this._proximityTimer = 0;
     this._lastMouse = { x: 0, y: 0, t: 0 };
     if (this.onHudUpdate) this.onHudUpdate(this.cats, this.world.getKnockedCount());
   }
 
-  // Triggered when visitor clicks directly on a cat!
-  handleCatClick(cat) {
-    if (cat.inSocialScript) return;
-    if (cat.id === 'raja') {
-      // Skittish Raja has a 55% chance to spook-jump if clicked suddenly!
-      if (cat.spookCooldown <= 0 && Math.random() < 0.55) {
-        cat.triggerSpook(cat.x - 20);
-      } else {
-        cat.setSpeech('chirp!');
-        cat.setStatus('Happy chirps!');
-        this.soundFx.playPurr();
-        this.world.spawnBurst(cat.x, cat.y - 95, '♥', '#ffd6e5');
+  handlePetClick(pet) {
+    if (pet.inSocialScript) return;
+    if (pet.id === 'milo') {
+      // Clicking Milo makes him show off his 2-leg party trick or yap excitedly!
+      if (pet.posture === 'sofa_hide') {
+        pet.setSpeech('is she gone?!');
+        return;
       }
-    } else if (cat.id === 'rani') {
-      cat.setSpeech(Math.random() < 0.5 ? 'purr~' : 'MEOW!');
-      cat.setStatus('Accepting royal pets');
+      pet.ensureOnFloor(() => {
+        if (Math.random() < 0.65) {
+          pet.startSpotAction({ label: 'Living Room' }, 'party_trick');
+        } else {
+          pet.startSpotAction({ label: 'Living Room' }, 'yap');
+        }
+        this.world.spawnBurst(pet.x, pet.y - 88, '🎀', '#d7f7ff');
+      });
+    } else if (pet.id === 'raja') {
+      if (pet.spookCooldown <= 0 && Math.random() < 0.55) {
+        pet.triggerSpook(pet.x - 20);
+      } else {
+        pet.setSpeech('chirp!');
+        pet.setStatus('Happy chirps!');
+        this.soundFx.playPurr();
+        this.world.spawnBurst(pet.x, pet.y - 95, '♥', '#ffd6e5');
+      }
+    } else if (pet.id === 'rani') {
+      pet.setSpeech(Math.random() < 0.5 ? 'purr~' : 'MEOW!');
+      pet.setStatus('Accepting royal pets');
       this.soundFx.playMeow(710);
-      this.world.spawnBurst(cat.x, cat.y - 98, '👑', '#ffe57f');
+      this.world.spawnBurst(pet.x, pet.y - 98, '👑', '#ffe57f');
     } else {
-      // Billie: rare warm stoic affection!
-      cat.mood = 'greet';
-      cat.setSpeech('♥');
-      cat.setStatus('Quietly purring');
-      cat._dirtyPose = true;
+      pet.mood = 'greet';
+      pet.setSpeech('♥');
+      pet.setStatus('Quietly purring');
+      pet._dirtyPose = true;
       this.soundFx.playPurr();
     }
   }
 
-  // Fast cursor swoosh near Raja triggers his skittish nature!
+  // Backward compatibility alias
+  handleCatClick(pet) {
+    this.handlePetClick(pet);
+  }
+
+  callMiloToBall() {
+    const milo = this.cats.milo;
+    if (!milo || !milo.visible || milo.inSocialScript || milo.posture === 'sofa_hide') return;
+    milo.playWithMiloBall();
+  }
+
   handleMouseMove(stageX, stageY) {
     const now = performance.now();
     const dt = (now - this._lastMouse.t) / 1000;
@@ -916,37 +1089,26 @@ class CatHouseSimulation {
       const raja = this.cats.raja;
       if (speed > 1350 && raja.visible && !raja.inSocialScript && raja.spookCooldown <= 0 && raja.posture !== 'sleep') {
         const dist = Math.hypot(stageX - raja.x, stageY - (raja.y - 45));
-        if (dist < 78) {
-          raja.triggerSpook(stageX);
-        }
+        if (dist < 78) raja.triggerSpook(stageX);
       }
     }
     this._lastMouse = { x: stageX, y: stageY, t: now };
   }
 
-  // SOCIAL SCRIPT 1: Raja trots over to resting Rani to play -> Rani ignores him -> Rani SWATS & shoos him away!
+  // =========================================================================
+  // SOCIAL SCRIPT 1: Raja tries to play with Rani -> ignored -> SWATTED away!
+  // =========================================================================
   tryStartRajaBothersRani() {
-    const rani = this.cats.rani;
-    const raja = this.cats.raja;
-    // Trigger when Rani is relaxing on the floor or sofa/armchair
+    const rani = this.cats.rani, raja = this.cats.raja;
     if (!rani.visible || rani.inSocialScript || raja.inSocialScript) return false;
     if (rani.state === 'jumping' || rani.state === 'walking') return false;
     if (rani.currentSpot && ['fridge_top', 'kitchen_counter', 'sideboard_top', 'pc_desk', 'litter_tray'].includes(rani.currentSpot)) return false;
 
-    const spotX = rani.x + (rani.x > 650 ? -96 : 96);
-    const spotY = Math.max(615, Math.min(725, rani.y + 8));
-    const meetPt = ROOM.clampToWalkableFloor(spotX, spotY);
+    const meetPt = ROOM.clampToWalkableFloor(rani.x + (rani.x > 650 ? -96 : 96), Math.max(615, Math.min(725, rani.y + 8)));
+    rani.inSocialScript = true; raja.inSocialScript = true;
+    rani.socialCooldown = 26; raja.socialCooldown = 22;
 
-    rani.inSocialScript = true;
-    raja.inSocialScript = true;
-    rani.socialCooldown = 26;
-    raja.socialCooldown = 24;
-
-    const script = {
-      name: 'raja_bothers_rani',
-      stage: 'approaching',
-      timer: 0,
-    };
+    const script = { name: 'raja_bothers_rani', stage: 'approaching', timer: 0 };
     this.activeSocialScript = script;
 
     raja.ensureOnFloor(() => {
@@ -955,44 +1117,29 @@ class CatHouseSimulation {
         script.stage = 'ignoring';
         script.timer = 2.4;
         raja.facing = rani.x >= raja.x ? 1 : -1;
-        raja.posture = 'quadruped';
-        raja.mood = 'playful';
-        raja.speed = 0;
-        raja.setSpeech('PLAY?');
-        raja.setStatus('Trying to play with Rani!');
-
-        // Rani pointedly ignores him at first!
-        rani.mood = 'regal';
-        rani.setSpeech('...');
-        rani.setStatus('Ignoring Raja...');
+        raja.posture = 'quadruped'; raja.mood = 'playful'; raja.speed = 0;
+        raja.setSpeech('PLAY?'); raja.setStatus('Trying to play with Rani!');
+        rani.mood = 'regal'; rani.setSpeech('...'); rani.setStatus('Ignoring Raja...');
         rani._dirtyPose = true;
       });
     });
     return true;
   }
 
-  // SOCIAL SCRIPT 2: Old gruff Billie calmly strolls over to Rani, gives a quiet hello, then walks off to chill solo!
+  // =========================================================================
+  // SOCIAL SCRIPT 2: Billie calmly strolls over to give Rani a quiet hello!
+  // =========================================================================
   tryStartBillieGreetsRani() {
-    const rani = this.cats.rani;
-    const billie = this.cats.billie;
+    const rani = this.cats.rani, billie = this.cats.billie;
     if (!rani.visible || rani.inSocialScript || billie.inSocialScript) return false;
     if (rani.state === 'jumping' || rani.state === 'walking') return false;
     if (rani.currentSpot && ['fridge_top', 'kitchen_counter', 'sideboard_top', 'pc_desk', 'litter_tray'].includes(rani.currentSpot)) return false;
 
-    const spotX = rani.x + (rani.x > 650 ? -92 : 92);
-    const spotY = Math.max(615, Math.min(725, rani.y + 6));
-    const meetPt = ROOM.clampToWalkableFloor(spotX, spotY);
+    const meetPt = ROOM.clampToWalkableFloor(rani.x + (rani.x > 650 ? -92 : 92), Math.max(615, Math.min(725, rani.y + 6)));
+    rani.inSocialScript = true; billie.inSocialScript = true;
+    rani.socialCooldown = 24; billie.socialCooldown = 28;
 
-    rani.inSocialScript = true;
-    billie.inSocialScript = true;
-    rani.socialCooldown = 24;
-    billie.socialCooldown = 30;
-
-    const script = {
-      name: 'billie_greets_rani',
-      stage: 'approaching',
-      timer: 0,
-    };
+    const script = { name: 'billie_greets_rani', stage: 'approaching', timer: 0 };
     this.activeSocialScript = script;
 
     billie.ensureOnFloor(() => {
@@ -1001,16 +1148,10 @@ class CatHouseSimulation {
         script.stage = 'greeting';
         script.timer = 2.8;
         billie.facing = rani.x >= billie.x ? 1 : -1;
-        billie.posture = 'sit';
-        billie.mood = 'greet';
-        billie.speed = 0;
-        billie.setSpeech('♥');
-        billie.setStatus('Giving Rani a quiet hello');
-
+        billie.posture = 'sit'; billie.mood = 'greet'; billie.speed = 0;
+        billie.setSpeech('♥'); billie.setStatus('Giving Rani a quiet hello');
         rani.facing = billie.x >= rani.x ? 1 : -1;
-        rani.mood = 'happy';
-        rani.setSpeech('♥');
-        rani.setStatus('Accepting Billie\'s hello');
+        rani.mood = 'happy'; rani.setSpeech('♥'); rani.setStatus("Accepting Billie's hello");
         this.soundFx.playPurr();
         rani._dirtyPose = true;
       });
@@ -1018,40 +1159,188 @@ class CatHouseSimulation {
     return true;
   }
 
+  // =========================================================================
+  // SOCIAL SCRIPT 3: Milo & Raja are best buds and play/chase together!
+  // =========================================================================
+  tryStartMiloPlaysWithRaja() {
+    const milo = this.cats.milo, raja = this.cats.raja;
+    if (!milo.visible || !raja.visible || milo.inSocialScript || raja.inSocialScript) return false;
+    if (milo.posture === 'sleep' || milo.posture === 'sofa_hide') return false;
+
+    const meetX = rand(650, 940), meetY = rand(675, 720);
+    milo.inSocialScript = true; raja.inSocialScript = true;
+    milo.socialCooldown = 24; raja.socialCooldown = 22;
+
+    const script = { name: 'milo_plays_with_raja', stage: 'meeting', timer: 0, arrived: 0 };
+    this.activeSocialScript = script;
+
+    const onBothMet = () => {
+      script.arrived++;
+      if (script.arrived < 2) return;
+      script.stage = 'play_hop';
+      script.timer = 2.2;
+      milo.facing = 1; raja.facing = -1;
+      milo.posture = 'party_trick'; milo.mood = 'playful'; milo.setSpeech('YAP! PLAY!');
+      milo.setStatus('Playing with buddy Raja!');
+      raja.posture = 'quadruped'; raja.mood = 'playful'; raja.speed = 0; raja.setSpeech('ZOOM!');
+      raja.setStatus('Playing with buddy Milo!');
+      this.soundFx.playYap();
+      milo._dirtyPose = true; raja._dirtyPose = true;
+    };
+
+    milo.ensureOnFloor(() => {
+      milo.setStatus('Running to play with Raja!');
+      milo.walkToFloor(meetX - 48, meetY, 'run', onBothMet);
+    });
+    raja.ensureOnFloor(() => {
+      raja.setStatus('Running to play with Milo!');
+      raja.walkToFloor(meetX + 48, meetY, 'run', onBothMet);
+    });
+    return true;
+  }
+
+  // =========================================================================
+  // SOCIAL SCRIPT 4: Milo sneaks cat food -> Billie calmly wards him off!
+  // =========================================================================
+  tryStartMiloBowlBillieWards() {
+    const milo = this.cats.milo, billie = this.cats.billie;
+    if (!milo.visible || !billie.visible || milo.inSocialScript || billie.inSocialScript) return false;
+    if (milo.posture === 'sofa_hide') return false;
+
+    milo.inSocialScript = true; billie.inSocialScript = true;
+    milo.socialCooldown = 28; billie.socialCooldown = 26;
+
+    const script = { name: 'milo_bowl_billie_wards', stage: 'milo_sneaking', timer: 0 };
+    this.activeSocialScript = script;
+
+    milo.ensureOnFloor(() => {
+      milo.setStatus('Sneaking over to the cat bowl...');
+      milo.walkToFloor(244, 676, 'walk', () => {
+        script.stage = 'milo_eating';
+        script.timer = 1.6;
+        milo.claimSpot('bowl_food_1');
+        milo.facing = 1;
+        milo.posture = 'quadruped'; milo.mood = 'eat'; milo.speed = 0;
+        milo.setSpeech('hehe NOM');
+        milo.setStatus('Eating from the cat bowl!');
+        milo._dirtyPose = true;
+
+        // Billie spots Milo sneaking cat food and marches over stoically!
+        billie.ensureOnFloor(() => {
+          billie.setStatus('Spotted Milo at the cat bowl!');
+          billie.walkToFloor(332, 668, 'walk', () => {
+            script.stage = 'billie_glare';
+            script.timer = 1.9;
+            billie.facing = -1;
+            billie.posture = 'sit'; billie.mood = 'stoic'; billie.speed = 0;
+            billie.setSpeech('HMPH.');
+            billie.setStatus('Warding Milo off the cat bowl');
+            billie._dirtyPose = true;
+
+            // Wary Milo freezes & backs off nervously!
+            milo.facing = 1;
+            milo.posture = 'quadruped'; milo.mood = 'wary'; milo.speed = 0;
+            milo.setSpeech('ulp! sorry!');
+            milo.setStatus('Wary of Billie — backing off!');
+            milo._dirtyPose = true;
+          });
+        });
+      });
+    });
+    return true;
+  }
+
+  // =========================================================================
+  // SOCIAL SCRIPT 5: Milo gets near Rani -> Loud MEOW! -> Milo hides under sofa!
+  // =========================================================================
+  tryStartMiloScaredByRani() {
+    const rani = this.cats.rani, milo = this.cats.milo;
+    if (!rani.visible || !milo.visible || rani.inSocialScript || milo.inSocialScript) return false;
+    if (milo.scareCooldown > 0 || milo.posture === 'sofa_hide') return false;
+    if (rani.state === 'jumping' || rani.posture === 'sleep') return false;
+    if (rani.currentSpot && ['fridge_top', 'kitchen_counter', 'sideboard_top', 'pc_desk', 'litter_tray'].includes(rani.currentSpot)) return false;
+
+    const nearX = rani.x + (rani.x > 650 ? -98 : 98);
+    const meetPt = ROOM.clampToWalkableFloor(nearX, Math.max(615, Math.min(725, rani.y + 8)));
+
+    rani.inSocialScript = true; milo.inSocialScript = true;
+    rani.socialCooldown = 24; milo.socialCooldown = 24; milo.scareCooldown = 22;
+
+    const script = { name: 'milo_scared_by_rani', stage: 'approaching', timer: 0 };
+    this.activeSocialScript = script;
+
+    milo.ensureOnFloor(() => {
+      milo.setStatus('Oops — wandered too close to Rani!');
+      milo.walkToFloor(meetPt.x, meetPt.y, 'walk', () => {
+        this._triggerRaniLoudMeowScare(script);
+      });
+    });
+    return true;
+  }
+
+  // Immediate scare trigger (used both by Social Script 5 AND real-time proximity when Milo wanders too close to Rani!)
+  _triggerRaniLoudMeowScare(script) {
+    const rani = this.cats.rani, milo = this.cats.milo;
+    script.stage = 'rani_roar';
+    script.timer = 1.35;
+    rani.facing = milo.x >= rani.x ? 1 : -1;
+    rani.posture = 'sit'; rani.mood = 'meow'; rani.speed = 0;
+    rani.setSpeech('MEOW!!!');
+    rani.setStatus('Loudly telling Milo off!!');
+    this.soundFx.playMeow(760);
+    this.world.spawnBurst(rani.x, rani.y - 95, 'MEOW!!!', '#ffdf4d');
+    rani._dirtyPose = true;
+
+    milo.facing = rani.x >= milo.x ? 1 : -1;
+    milo.posture = 'quadruped'; milo.mood = 'scared'; milo.speed = 0;
+    milo.pulseSquash(-0.18);
+    milo.setSpeech('YIPE!!');
+    milo.setStatus('Terrified of Rani!!');
+    this.soundFx.playYap();
+    milo._dirtyPose = true;
+  }
+
+  triggerMiloScaredToSofa() {
+    const milo = this.cats.milo;
+    if (!milo || !milo.visible || milo.posture === 'sofa_hide') return;
+    milo.scareCooldown = 14;
+    milo.releaseSpot();
+    milo.waypoints = [];
+    milo.jumpData = null;
+    milo.ensureOnFloor(() => {
+      milo.setStatus('Bolting under the sofa!!');
+      milo.walkToFloor(ROOM.SPOTS.under_sofa.x, ROOM.SPOTS.under_sofa.y, 'run', () => {
+        milo.claimSpot('under_sofa');
+        milo.startSpotAction(ROOM.SPOTS.under_sofa, 'sofa_hide');
+      });
+      milo.mood = 'scared';
+      milo.setSpeech('YIPE!!');
+    });
+  }
+
   _updateSocialScript(dt) {
     const sc = this.activeSocialScript;
     if (!sc) return;
 
     if (sc.name === 'raja_bothers_rani') {
-      const rani = this.cats.rani;
-      const raja = this.cats.raja;
+      const rani = this.cats.rani, raja = this.cats.raja;
       if (sc.stage === 'ignoring') {
         sc.timer -= dt;
         if (sc.timer <= 0) {
-          sc.stage = 'poking';
-          sc.timer = 1.4;
-          raja.posture = 'sit';
-          raja.mood = 'swat';
-          raja.setSpeech('boop!');
-          raja.setStatus('Poking Rani playfully...');
-          raja._dirtyPose = true;
+          sc.stage = 'poking'; sc.timer = 1.4;
+          raja.posture = 'sit'; raja.mood = 'swat'; raja.setSpeech('boop!');
+          raja.setStatus('Poking Rani playfully...'); raja._dirtyPose = true;
         }
       } else if (sc.stage === 'poking') {
         sc.timer -= dt;
         if (sc.timer <= 0) {
-          // Rani snaps and SWATS Raja away!
-          sc.stage = 'swatting';
-          sc.timer = 1.25;
+          sc.stage = 'swatting'; sc.timer = 1.25;
           rani.facing = raja.x >= rani.x ? 1 : -1;
-          rani.posture = 'sit';
-          rani.mood = 'swat';
-          rani.setSpeech('BAP!');
+          rani.posture = 'sit'; rani.mood = 'swat'; rani.setSpeech('BAP!');
           rani.setStatus('Shooing Raja away!');
           this.soundFx.playBap();
           this.world.spawnBurst((rani.x + raja.x) / 2, Math.min(rani.y, raja.y) - 65, 'BAP!', '#ffdf4d');
           rani._dirtyPose = true;
-
-          // Raja spook-jumps and prepares to bolt!
           raja.inSocialScript = false;
           raja.triggerSpook(rani.x);
         }
@@ -1059,35 +1348,124 @@ class CatHouseSimulation {
         sc.timer -= dt;
         if (sc.timer <= 0) {
           rani.inSocialScript = false;
-          rani.mood = 'regal';
-          rani.setSpeech('hmph');
-          rani.setStatus('Back to being Queen');
-          rani.state = 'action';
-          rani.activeAction = 'sit';
-          rani.stateTimer = 2.5;
+          rani.mood = 'regal'; rani.setSpeech('hmph'); rani.setStatus('Back to being Queen');
+          rani.state = 'action'; rani.activeAction = 'sit'; rani.stateTimer = 2.5;
           rani._dirtyPose = true;
           this.activeSocialScript = null;
         }
       }
     } else if (sc.name === 'billie_greets_rani') {
-      const rani = this.cats.rani;
-      const billie = this.cats.billie;
+      const rani = this.cats.rani, billie = this.cats.billie;
       if (sc.stage === 'greeting') {
         sc.timer -= dt;
         if (sc.timer <= 0) {
-          // Finish warmly — Billie heads off to chill solo!
-          rani.inSocialScript = false;
-          billie.inSocialScript = false;
-          rani.setSpeech('');
-          rani.mood = 'regal';
-          rani.state = 'idle';
-          rani.stateTimer = 2.0;
-
+          rani.inSocialScript = false; billie.inSocialScript = false;
+          rani.setSpeech(''); rani.mood = 'regal'; rani.state = 'idle'; rani.stateTimer = 2.0;
           billie.setSpeech('');
-          const soloSpot = billie.isSpotFree('armchair') ? 'armchair' : 'kitchen_floor';
-          billie.goToSpot(soloSpot, 'sit', 'walk');
+          billie.goToSpot(billie.isSpotFree('armchair') ? 'armchair' : 'kitchen_floor', 'sit', 'walk');
           billie.setStatus('Heading off to chill solo');
           this.activeSocialScript = null;
+        }
+      }
+    } else if (sc.name === 'milo_plays_with_raja') {
+      const milo = this.cats.milo, raja = this.cats.raja;
+      if (sc.stage === 'play_hop') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          sc.stage = 'chasing';
+          const chaseX = milo.x > 800 ? 595 : 1040;
+          const chaseY = rand(675, 720);
+          milo.setStatus('Chasing Raja around!');
+          raja.setStatus('Zooming with Milo!');
+          raja.walkToFloor(chaseX, chaseY, 'run', () => {
+            raja.inSocialScript = false;
+            raja.startSpotAction({ label: 'Living Room' }, 'stretch');
+          });
+          milo.walkToFloor(chaseX + (chaseX > 800 ? -60 : 60), chaseY + 6, 'run', () => {
+            milo.inSocialScript = false;
+            milo.startSpotAction({ label: 'Living Room' }, 'yap');
+            this.activeSocialScript = null;
+          });
+        }
+      }
+    } else if (sc.name === 'milo_bowl_billie_wards') {
+      const milo = this.cats.milo, billie = this.cats.billie;
+      if (sc.stage === 'billie_glare') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          // Milo retreats sheepishly back to the living room while Billie stoically guards!
+          milo.releaseSpot();
+          milo.inSocialScript = false;
+          milo.walkToFloor(rand(700, 960), 705, 'run', () => {
+            milo.startSpotAction({ label: 'Living Room' }, 'sit');
+          });
+          milo.mood = 'wary';
+          milo.setStatus('Retreating from Billie!');
+
+          billie.inSocialScript = false;
+          billie.setSpeech('');
+          billie.state = 'action'; billie.activeAction = 'sit'; billie.stateTimer = 3.2;
+          billie.setStatus('Guarding the cat bowls');
+          this.activeSocialScript = null;
+        }
+      }
+    } else if (sc.name === 'milo_scared_by_rani') {
+      const rani = this.cats.rani, milo = this.cats.milo;
+      if (sc.stage === 'rani_roar') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          rani.inSocialScript = false;
+          rani.mood = 'regal'; rani.setSpeech('hmph'); rani.setStatus('Queen stays undefeated');
+          rani.state = 'action'; rani.activeAction = 'sit'; rani.stateTimer = 2.8;
+          rani._dirtyPose = true;
+
+          // Terrified Milo bolts straight underneath the navy sofa!
+          milo.inSocialScript = false;
+          this.activeSocialScript = null;
+          this.triggerMiloScaredToSofa();
+        }
+      }
+    }
+  }
+
+  // Real-time proximity instincts:
+  // 1. If Milo gets too close to awake Rani -> Rani meows loudly & Milo runs under sofa!
+  // 2. If any cat gets close to Milo's special ball -> Milo dashes over yapping "MY BALL!"
+  _checkProximityInstincts(dt) {
+    this._proximityTimer += dt;
+    if (this._proximityTimer < 0.65) return;
+    this._proximityTimer = 0;
+
+    if (this.activeSocialScript) return;
+    const milo = this.cats.milo;
+    const rani = this.cats.rani;
+    if (!milo || !milo.visible || milo.inSocialScript || milo.posture === 'sleep' || milo.posture === 'sofa_hide') return;
+
+    // A. Milo accidentally walks right next to awake Queen Rani!
+    if (rani.visible && !rani.inSocialScript && rani.posture !== 'sleep' && milo.scareCooldown <= 0 && !rani.currentSpot?.includes('top') && rani.currentSpot !== 'pc_desk') {
+      const dRani = Math.hypot(milo.x - rani.x, milo.y - rani.y);
+      if (dRani < 105) {
+        rani.inSocialScript = true; milo.inSocialScript = true;
+        milo.scareCooldown = 22; rani.socialCooldown = 18;
+        const script = { name: 'milo_scared_by_rani', stage: 'rani_roar', timer: 0 };
+        this.activeSocialScript = script;
+        milo.waypoints = [];
+        this._triggerRaniLoudMeowScare(script);
+        return;
+      }
+    }
+
+    // B. Guarding Milo's ball! If Raja (or any cat) walks near Milo's special ball, Milo rushes over yapping!
+    const ball = this.world.miloBall;
+    if (ball && milo.state !== 'walking' && milo.activeAction !== 'party_trick') {
+      for (const cid of ['raja', 'billie', 'rani']) {
+        const cat = this.cats[cid];
+        if (!cat.visible || cat.id === 'rani') continue; // Milo won't dare confront Rani!
+        const dBall = Math.hypot(cat.x - ball.x, cat.y - ball.floorY);
+        if (dBall < 68 && Math.hypot(milo.x - ball.x, milo.y - ball.floorY) > 65) {
+          milo.setSpeech('MY BALL!');
+          milo.playWithMiloBall();
+          return;
         }
       }
     }
@@ -1095,6 +1473,7 @@ class CatHouseSimulation {
 
   update(dt) {
     this._updateSocialScript(dt);
+    this._checkProximityInstincts(dt);
     for (const id of CAT_ORDER) {
       this.cats[id].update(dt);
     }

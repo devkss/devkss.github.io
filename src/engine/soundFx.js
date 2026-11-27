@@ -136,6 +136,47 @@ class SoundFx {
     osc.start(now);
     osc.stop(now + 0.15);
   }
+
+  playYap() {
+    if (!this.enabled) return;
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    // Cute double Chihuahua yip-yap!
+    [0, 0.15].forEach((offset, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sawtooth';
+      const base = idx === 0 ? 780 : 880;
+      osc.frequency.setValueAtTime(base * 0.72, now + offset);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.16, now + offset + 0.045);
+      osc.frequency.exponentialRampToValueAtTime(base * 0.58, now + offset + 0.11);
+      gain.gain.setValueAtTime(0.001, now + offset);
+      gain.gain.linearRampToValueAtTime(0.075, now + offset + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.12);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now + offset);
+      osc.stop(now + offset + 0.13);
+    });
+  }
+
+  playSqueak() {
+    if (!this.enabled) return;
+    const ctx = this._ensureCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1250, now);
+    osc.frequency.exponentialRampToValueAtTime(1920, now + 0.06);
+    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.13);
+    gain.gain.setValueAtTime(0.07, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

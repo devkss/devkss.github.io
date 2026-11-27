@@ -568,6 +568,9 @@ function renderSpeechBubble(text, x, y) {
 }
 
 function renderCatSVG(catId, opts = {}) {
+  if (catId === 'milo' && global.BiddyBoo.renderMiloSVG) {
+    return global.BiddyBoo.renderMiloSVG(opts);
+  }
   const profile = CAT_PROFILES[catId];
   if (!profile) throw new Error(`Unknown catId: ${catId}`);
 
