@@ -240,6 +240,7 @@ html, body {
 
 /* Layer stacking */
 .layer-ambient,
+.layer-portals,
 .layer-props,
 .layer-toys,
 .layer-cats,
@@ -250,6 +251,7 @@ html, body {
 }
 
 .layer-ambient { z-index: 5; }
+.layer-portals { z-index: 9; }
 .layer-props { z-index: 10; }
 .layer-toys { z-index: 12; }
 .layer-cats { z-index: 15; }
@@ -498,6 +500,97 @@ html, body {
 @keyframes raniDoorBounce {
   0%, 100% { transform: translateY(0); }
   50% { transform: translateY(-6px); }
+}
+
+/* ==================== INTERACTIVE WALL PORTAL HOTSPOTS (V1.8) ==================== */
+.wall-portal {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  border-radius: 5px;
+  border: 2.5px solid transparent;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.16s ease;
+  outline: none;
+}
+
+.wall-portal-sheen {
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Subtle periodic holographic gleam so visitors naturally discover the Trading Card wall! */
+.wall-portal-holo .wall-portal-sheen::after {
+  content: '';
+  position: absolute;
+  top: -30%;
+  left: -130%;
+  width: 75%;
+  height: 160%;
+  transform: rotate(24deg);
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0) 0%,
+    rgba(255, 118, 198, 0.22) 32%,
+    rgba(255, 245, 165, 0.55) 50%,
+    rgba(92, 225, 230, 0.24) 68%,
+    rgba(255, 255, 255, 0) 100%
+  );
+  animation: portalHoloSweep 5.4s ease-in-out infinite;
+}
+
+@keyframes portalHoloSweep {
+  0%, 64% { left: -130%; opacity: 0; }
+  70% { opacity: 1; }
+  94% { left: 155%; opacity: 0.9; }
+  100% { left: 155%; opacity: 0; }
+}
+
+.wall-portal:hover,
+.wall-portal:focus-visible,
+.wall-portal.is-armed {
+  border-color: #ffe156;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 18px rgba(255, 225, 86, 0.85),
+    0 0 30px rgba(105, 215, 255, 0.55);
+  background: linear-gradient(135deg, rgba(255, 110, 196, 0.14), rgba(255, 228, 92, 0.14), rgba(92, 225, 230, 0.14));
+}
+
+.wall-portal.is-opening {
+  transform: scale(1.05);
+  box-shadow: 0 0 28px rgba(255, 230, 100, 1);
+}
+
+.wall-portal-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 9px);
+  transform: translateX(-50%) translateY(5px);
+  background: linear-gradient(180deg, #fffdf4 0%, #ffefc2 100%);
+  color: var(--ink);
+  border: 2.4px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 11px;
+  box-shadow: 0 3px 0 var(--ink);
+  font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 30;
+}
+
+.wall-portal:hover .wall-portal-tip,
+.wall-portal:focus-visible .wall-portal-tip,
+.wall-portal.is-armed .wall-portal-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
 }
 
 /* ==================== PETS, PROPS, MILO ITEMS & PARTICLES ==================== */
@@ -1009,5 +1102,5 @@ html, body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kitchen-disco-glow, .tv-screen-overlay, .about-modal-backdrop, .about-modal-card { animation: none; }
+  .kitchen-disco-glow, .tv-screen-overlay, .about-modal-backdrop, .about-modal-card, .wall-portal-holo .wall-portal-sheen::after { animation: none; }
 }

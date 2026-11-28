@@ -408,23 +408,34 @@ const STAIRS_PATH = {
   ceilingY: 136,
 };
 
-// Future Phase 3 clickable project portal spots (kept clean & inactive in Phase 2)
-const FUTURE_PORTALS = [
+// Interactive Wall Portals (reusable hotspot registry for linking sub-projects from the house!)
+const PORTALS = [
   {
     id: 'trading_cards',
-    label: 'Trading Card Collection',
-    x: 660, y: 292, w: 94, h: 118,
-    href: null,
-    enabled: false,
+    label: "Kandy & Hope's Marvel Card Vault",
+    shortHint: 'Marvel Card Vault · Double-click to open! ✨',
+    touchHint: 'Marvel Card Vault · Tap again to open! ✨',
+    x: 660, y: 291, w: 94, h: 118,
+    href: '/kandy-and-hope-marvel-vault/',
+    fallbackHref: 'https://www.biddyboo.co.uk/kandy-and-hope-marvel-vault/',
+    accent: 'holo',
+    enabled: true,
   },
   {
     id: 'holiday_photos',
     label: 'Holiday With Friends',
+    shortHint: 'Coming soon!',
+    touchHint: 'Coming soon!',
     x: 1014, y: 254, w: 102, h: 102,
     href: null,
+    fallbackHref: null,
+    accent: 'warm',
     enabled: false,
   },
 ];
+
+// Backward-compatibility alias
+const FUTURE_PORTALS = PORTALS;
 
 // Helper to compute clean room-to-room waypoints (avoids walking straight through cutaway partition!)
 function buildFloorPath(fromX, fromY, toX, toY) {
@@ -460,6 +471,7 @@ global.BiddyBoo.ROOM = {
   SPOTS,
   KANDY_SPOTS,
   STAIRS_PATH,
+  PORTALS,
   FUTURE_PORTALS,
 };
 })(window);

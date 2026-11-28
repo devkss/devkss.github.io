@@ -90,6 +90,7 @@ class RoomWorld {
     this.time = 0;
 
     this._buildOverlayLayers();
+    this._initPortals();
     this._initProps();
     this._initMiloItems();
   }
@@ -158,6 +159,10 @@ class RoomWorld {
     `;
     this.stageEl.appendChild(this.ambientLayer);
 
+    this.portalsLayer = document.createElement('div');
+    this.portalsLayer.className = 'layer-portals';
+    this.stageEl.appendChild(this.portalsLayer);
+
     this.propsLayer = document.createElement('div');
     this.propsLayer.className = 'layer-props';
     this.stageEl.appendChild(this.propsLayer);
@@ -186,6 +191,90 @@ class RoomWorld {
       lampEl.classList.toggle('lamp-off', !this.lampOn);
       this.spawnBurst(1106, 386, this.lampOn ? '✨' : 'click', '#ffe97d');
     });
+  }
+
+  _initPortals() {
+    this.portals = new Map();
+    const list = global.BiddyBoo.ROOM?.PORTALS || [];
+    const isTouch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+
+    for (const def of list) {
+      if (!def.enabled || !def.href) continue;
+      const el = document.createElement('div');
+      el.className = `wall-portal wall-portal-${def.accent || 'holo'}`;
+      el.dataset.portal = def.id;
+      el.setAttribute('role', 'link');
+      el.setAttribute('tabindex', '0');
+      el.setAttribute('aria-label', `${def.label} — double-click to open`);
+      el.title = def.shortHint || def.label;
+      el.style.left = `${def.x}px`;
+      el.style.top = `${def.y}px`;
+      el.style.width = `${def.w}px`;
+      el.style.height = `${def.h}px`;
+
+      el.innerHTML = `
+        <div class="wall-portal-sheen" aria-hidden="true"></div>
+        <div class="wall-portal-tip" aria-hidden="true">${isTouch ? (def.touchHint || def.shortHint) : def.shortHint}</div>
+      `;
+
+      const openPortal = () => {
+        const targetUrl = window.location.protocol === 'file:'
+          ? (def.fallbackHref || def.href)
+          : def.href;
+        if (this.soundFx.playPortalOpen) this.soundFx.playPortalOpen({ forced: true });
+        this.spawnBurst(def.x + def.w * 0.5, def.y - 10, 'OPENING VAULT! ✨', '#ffe77a');
+        el.classList.add('is-opening');
+        setTimeout(() => {
+          window.location.assign(targetUrl);
+        }, 160);
+      };
+
+      // Reliable double-click (desktop) AND double-tap (iPhone/iPad/Android) without page zoom!
+      let lastTapTime = 0;
+      let disarmTimer = null;
+
+      el.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+      });
+
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const now = performance.now();
+        if (now - lastTapTime <= 440) {
+          lastTapTime = 0;
+          clearTimeout(disarmTimer);
+          openPortal();
+          return;
+        }
+        lastTapTime = now;
+        el.classList.add('is-armed');
+        this.spawnBurst(def.x + def.w * 0.5, def.y - 12, isTouch ? 'Tap again! ✨' : 'Double-click! ✨', '#fff2b2');
+        clearTimeout(disarmTimer);
+        disarmTimer = setTimeout(() => {
+          el.classList.remove('is-armed');
+        }, 2200);
+      });
+
+      // Native desktop dblclick safeguard (in case OS double-click speed > 440ms)
+      el.addEventListener('dblclick', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        lastTapTime = 0;
+        clearTimeout(disarmTimer);
+        openPortal();
+      });
+
+      // Accessible keyboard activation
+      el.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openPortal();
+        }
+      });
+
+      this.portalsLayer.appendChild(el);
+      this.portals.set(def.id, { ...def, el, openPortal });
+    }
   }
 
   _initProps() {

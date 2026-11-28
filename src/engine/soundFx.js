@@ -1168,6 +1168,26 @@ class SoundFx {
       nSrc.stop(now + off + 0.03);
     });
   }
+
+  // Cheerful holographic sparkle chime when double-clicking a wall portal (e.g. Marvel Card Vault!)
+  playPortalOpen(opts = {}) {
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [1046.5, 1318.5, 1568.0].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + i * 0.045);
+      gain.gain.setValueAtTime(0.001, now + i * 0.045);
+      gain.gain.linearRampToValueAtTime(0.085, now + i * 0.045 + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.045 + 0.24);
+      osc.connect(gain).connect(bus.input);
+      osc.start(now + i * 0.045);
+      osc.stop(now + i * 0.045 + 0.26);
+    });
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

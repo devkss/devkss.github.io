@@ -80,12 +80,12 @@ function init() {
     if (!hintTextEl) return;
     if (isPortraitCompact()) {
       hintTextEl.textContent = portraitViewMode === 'pan'
-        ? "Swipe left & right to explore · Tap any pet, Milo's ball, or floor!"
-        : "Tap any pet to play · Tap Milo's ball · Rotate for big view!";
+        ? "Swipe to explore · Double-tap Trading Cards for Marvel Vault · Tap any pet!"
+        : "Double-tap Trading Cards for Marvel Vault · Tap any pet · Rotate for big view!";
     } else if (isTouchDevice) {
-      hintTextEl.textContent = "Tap any pet to interact · Tap Milo's ball · Tap floor for treats · Tap TV, lamp, or fallen items!";
+      hintTextEl.textContent = "Tap any pet or Kandy · Double-tap Trading Cards for Marvel Vault · Tap Milo's ball, floor, TV, or lamp!";
     } else {
-      hintTextEl.textContent = "Click any pet to interact · Click Milo's ball to bounce it · Click the floor for treats · Click TV, lamp, or fallen items!";
+      hintTextEl.textContent = "Click any pet or Kandy · Double-click the Trading Cards for Marvel Vault · Click Milo's ball, floor, TV, or lamp!";
     }
   }
 
@@ -452,6 +452,13 @@ function init() {
     sim.kandy.setSpeech('Popping upstairs!'); sim.kandy.setStatus('Going up the stairs');
     sim.cats.rani.visible = false; sim.cats.rani.el.style.opacity = '0';
     sim.cats.rani.setStatus('Meowing outside Back Door!');
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'portal') {
+    // Showcase the Trading Card Display wall hotspot glowing & armed with tooltip!
+    sim._introDoorTimer = 0;
+    const cardPortal = world.portals?.get('trading_cards');
+    if (cardPortal?.el) cardPortal.el.classList.add('is-armed');
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
   } else if (demoMode === 'kandy_tv') {
