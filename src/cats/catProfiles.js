@@ -2,7 +2,7 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
-const APP_VERSION = 'V1.8';
+const APP_VERSION = 'V1.10';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {
@@ -215,10 +215,29 @@ const CAT_PROFILES = {
       blepOnSleep: false,
     },
   },
+
+  hope: {
+    id: 'hope',
+    species: 'visitor',
+    name: 'Hope',
+    title: "Kandy's 10-Year-Old Goddaughter",
+    badgeIcon: '🦋',
+    gender: 'female',
+    coatType: 'butterfly-sweater-jeans',
+    accessory: 'butterfly',
+    scale: 0.78, // Age-appropriate 10-year-old child height next to Kandy!
+    defaultMood: 'excited',
+    personality: {
+      summary: 'Fun, energetic 10-year-old goddaughter who rings the doorbell so she and Kandy jump up and down excited, opens trading card packs and plays VR headset with Kandy, gets smothered with love by Raja & Billie, while Rani & Milo keep their distance!',
+      favoriteSpots: ['living_center', 'trading_cards'],
+      blepOnSleep: false,
+    },
+  },
 };
 
 const CAT_ORDER = ['rani', 'raja', 'billie', 'milo'];
 const CAST_ORDER = ['rani', 'raja', 'billie', 'milo', 'kandy'];
+const VISITOR_ORDER = ['hope'];
 
 global.BiddyBoo = global.BiddyBoo || {};
 global.BiddyBoo.APP_VERSION = APP_VERSION;
@@ -226,4 +245,5 @@ global.BiddyBoo.OUTLINE = OUTLINE;
 global.BiddyBoo.CAT_PROFILES = CAT_PROFILES;
 global.BiddyBoo.CAT_ORDER = CAT_ORDER;
 global.BiddyBoo.CAST_ORDER = CAST_ORDER;
+global.BiddyBoo.VISITOR_ORDER = VISITOR_ORDER;
 })(window);

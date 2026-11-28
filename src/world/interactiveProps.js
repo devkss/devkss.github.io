@@ -156,6 +156,14 @@ class RoomWorld {
       <div class="rani-door-wait rani-wait-front" id="frontDoorRaniWait" aria-hidden="true">
         <div class="rani-wait-bubble">MEOW! OPEN UP! 👑</div>
       </div>
+
+      <!-- Visitor Doorbell Ringing Bubble at the KANDY Front Door (reusable for Hope & future visitors!) -->
+      <div class="visitor-doorbell-wait" id="frontDoorbellWait" aria-hidden="true">
+        <div class="visitor-doorbell-bubble" id="frontDoorbellText">DING-DONG! 🦋</div>
+      </div>
+
+      <!-- Clickable Front Doorbell trigger (click the KANDY door anytime to invite the next visitor!) -->
+      <div class="front-door-bell-hit" id="frontDoorBellHit" title="Ring doorbell to invite a visitor! 🔔"></div>
     `;
     this.stageEl.appendChild(this.ambientLayer);
 
@@ -190,6 +198,14 @@ class RoomWorld {
       this.lampOn = !this.lampOn;
       lampEl.classList.toggle('lamp-off', !this.lampOn);
       this.spawnBurst(1106, 386, this.lampOn ? '✨' : 'click', '#ffe97d');
+    });
+
+    const bellHit = this.ambientLayer.querySelector('#frontDoorBellHit');
+    bellHit?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (global.BiddyBoo.app?.sim?.visitorManager) {
+        global.BiddyBoo.app.sim.visitorManager.triggerNextVisitNow();
+      }
     });
   }
 
@@ -480,6 +496,13 @@ class RoomWorld {
     if (el) el.classList.toggle('is-waiting', Boolean(waiting));
   }
 
+  setVisitorDoorbell(active, label = 'DING-DONG! 🔔') {
+    const el = this.ambientLayer.querySelector('#frontDoorbellWait');
+    const txt = this.ambientLayer.querySelector('#frontDoorbellText');
+    if (txt && label) txt.textContent = label;
+    if (el) el.classList.toggle('is-ringing', Boolean(active));
+  }
+
   // Drop a playable cartoon yarn ball or cat treat onto the floor!
   spawnToy(type, x, y) {
     // Keep max 4 active toys/treats so the house stays tidy
@@ -543,8 +566,12 @@ class RoomWorld {
     for (let i = 0; i < count; i++) {
       const el = document.createElement('div');
       el.className = `particle particle-${kind}`;
-      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'smoke' || kind === 'heart';
+      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'smoke' || kind === 'heart' || kind === 'confetti';
       if (kind === 'heart') el.textContent = '♥';
+      if (kind === 'confetti') {
+        const colors = ['#ff6ba8', '#ffe156', '#46e8ff', '#a56eff', '#68e37b'];
+        el.style.background = colors[Math.floor(Math.random() * colors.length)];
+      }
       const size = kind === 'sand' ? 5 + Math.random() * 4
         : (kind === 'drop' ? 6
         : (kind === 'bubble' ? 7 + Math.random() * 7

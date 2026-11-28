@@ -22,6 +22,10 @@ function init() {
   const btnTidy = document.getElementById('btnTidy');
   const btnSound = document.getElementById('btnSound');
   const tidyBadge = document.getElementById('tidyBadge');
+  const visitorPill = document.getElementById('visitorPill');
+  const visitorPillIcon = document.getElementById('visitorPillIcon');
+  const visitorPillName = document.getElementById('visitorPillName');
+  const visitorPillStatus = document.getElementById('visitorPillStatus');
 
   const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const urlParams = new URLSearchParams(window.location.search);
@@ -225,19 +229,37 @@ function init() {
     card.addEventListener('click', () => focusAndPet(id));
   }
 
-  // Initialize world & autonomous 5-cast simulation
+  // Initialize world & autonomous 5-cast + Visitor simulation
   const world = new RoomWorld(stageEl, soundFx);
-  const sim = new CatHouseSimulation(stageEl, world, soundFx, (actors, knockedCount) => {
+  const sim = new CatHouseSimulation(stageEl, world, soundFx, (actors, knockedCount, visitorBanner) => {
     for (const id of castIds) {
       const txt = actors[id]?.statusText || '';
       if (statusEls[id]) statusEls[id].textContent = txt;
       if (mobileStatusEls[id]) mobileStatusEls[id].textContent = txt;
+    }
+    if (visitorPill) {
+      if (visitorBanner) {
+        visitorPill.hidden = false;
+        if (visitorPillIcon) visitorPillIcon.textContent = visitorBanner.icon;
+        if (visitorPillName) visitorPillName.textContent = `Visiting: ${visitorBanner.name}`;
+        if (visitorPillStatus) visitorPillStatus.textContent = visitorBanner.status;
+      } else {
+        visitorPill.hidden = true;
+      }
     }
     if (tidyBadge) {
       tidyBadge.textContent = knockedCount > 0 ? String(knockedCount) : '';
       tidyBadge.classList.toggle('visible', knockedCount > 0);
     }
     btnTidy.disabled = knockedCount === 0;
+  });
+
+  visitorPill?.addEventListener('click', () => {
+    const v = sim.visitorManager?.activeVisitor;
+    if (v) {
+      if (isCurrentlyPannable && v.visible) panToStageX(v.x);
+      v.handleClick();
+    }
   });
 
   // Portrait Pan / Fit All toggle
@@ -454,6 +476,70 @@ function init() {
     sim.cats.rani.setStatus('Meowing outside Back Door!');
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'hope_jump' || demoMode === 'hope_cards' || demoMode === 'hope_vr' || demoMode === 'hope_love') {
+    // Showcase Hope visiting Kandy (excited jump, opening cards, VR co-op, or Raja & Billie cuddle pile!)
+    sim._introDoorTimer = 0;
+    const vm = sim.visitorManager;
+    const VisitorActor = global.BiddyBoo.VisitorActor;
+    vm.activeId = 'hope';
+    vm.nextVisitCooldown = 999;
+
+    // Rani & Milo clearly keeping their distance in the kitchen!
+    sim.cats.rani.x = 600; sim.cats.rani.y = 294; sim.cats.rani.scale = 0.84; sim.cats.rani.claimSpot('fridge_top');
+    sim.cats.rani.facing = 1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'regal';
+    sim.cats.rani.setSpeech('Too bouncy! 👑'); sim.cats.rani.setStatus('Keeping away from Hope');
+    sim.cats.milo.x = 310; sim.cats.milo.y = 635; sim.cats.milo.scale = ROOM.depthScale(635) * sim.cats.milo.profile.scale;
+    sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit'; sim.cats.milo.mood = 'wary';
+    sim.cats.milo.setSpeech('ulp!'); sim.cats.milo.setStatus('Keeping away from Hope!');
+
+    if (demoMode === 'hope_jump') {
+      vm.phase = 'jump_greet'; vm.phaseTimer = 20;
+      vm.activeVisitor = new VisitorActor('hope', sim, 1062, 668);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'jump_excited'; vm.activeVisitor.phase = 0.38;
+      vm.activeVisitor.setSpeech('YAY!! UNCLE KANDY!! ✨'); vm.activeVisitor.setStatus('Jumping excited with Kandy!');
+      sim.kandy.x = 950; sim.kandy.y = 668; sim.kandy.scale = ROOM.depthScale(668);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'jump_excited'; sim.kandy.phase = 0.38;
+      sim.kandy.setSpeech('HOPE IS HERE!! 🎉'); sim.kandy.setStatus('Jumping excited with Hope!');
+      world.spawnParticles(1006, 528, 'confetti', 12);
+    } else if (demoMode === 'hope_cards') {
+      vm.phase = 'open_cards'; vm.phaseTimer = 15;
+      vm.activeVisitor = new VisitorActor('hope', sim, 886, 696);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'open_cards'; vm.activeVisitor.cardStage = 'reveal'; vm.activeVisitor.phase = 0.5;
+      vm.activeVisitor.setSpeech('OMG RAINBOW HOLO!! 🌈'); vm.activeVisitor.setStatus('Opening trading cards with Kandy!');
+      sim.kandy.x = 744; sim.kandy.y = 696; sim.kandy.scale = ROOM.depthScale(696);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'open_cards'; sim.kandy.cardStage = 'reveal'; sim.kandy.phase = 0.5;
+      sim.kandy.setSpeech('ACE 10 PULL!! ✨'); sim.kandy.setStatus('Opening trading cards with Hope!');
+      world.spawnParticles(815, 555, 'confetti', 12);
+    } else if (demoMode === 'hope_vr') {
+      vm.phase = 'vr_play'; vm.phaseTimer = 20;
+      vm.activeVisitor = new VisitorActor('hope', sim, 882, 704);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'vr_play'; vm.activeVisitor.phase = 0.45;
+      vm.activeVisitor.setSpeech('WHOA!! DUCK!! 🥽'); vm.activeVisitor.setStatus('Playing VR headset with Kandy!');
+      sim.kandy.x = 746; sim.kandy.y = 704; sim.kandy.scale = ROOM.depthScale(704);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'vr_play'; sim.kandy.phase = 0.45;
+      sim.kandy.setSpeech('VR CO-OP!! 🥽✨'); sim.kandy.setStatus('Playing VR headset with Hope!');
+    } else {
+      // hope_love: Raja & Billie smothering Hope with hearts!
+      vm.phase = 'cuddle_pile'; vm.phaseTimer = 20;
+      vm.activeVisitor = new VisitorActor('hope', sim, 894, 696);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'pet_love'; vm.activeVisitor.phase = 0.4;
+      vm.activeVisitor.setSpeech('Aww Raja & Billie!! ♥'); vm.activeVisitor.setStatus('Smothered with love by Raja & Billie!');
+      sim.kandy.x = 736; sim.kandy.y = 698; sim.kandy.scale = ROOM.depthScale(698);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'stand'; sim.kandy.holding = 'thumbsup';
+      sim.kandy.setSpeech('They adore you, Hope! ♥'); sim.kandy.setStatus('Watching Raja & Billie love Hope');
+
+      sim.cats.raja.x = 824; sim.cats.raja.y = 708; sim.cats.raja.scale = ROOM.depthScale(708) * sim.cats.raja.profile.scale;
+      sim.cats.raja.state = 'being_petted'; sim.cats.raja.facing = 1; sim.cats.raja.posture = 'sit'; sim.cats.raja.mood = 'happy';
+      sim.cats.raja.setSpeech('prrr-ip ♥♥'); sim.cats.raja.setStatus('Smothering Hope with love! ♥');
+      sim.cats.billie.x = 964; sim.cats.billie.y = 708; sim.cats.billie.scale = ROOM.depthScale(708) * sim.cats.billie.profile.scale;
+      sim.cats.billie.state = 'being_petted'; sim.cats.billie.facing = -1; sim.cats.billie.posture = 'sit'; sim.cats.billie.mood = 'greet';
+      sim.cats.billie.setSpeech('mrow ♥♥♥'); sim.cats.billie.setStatus('Purring all over Hope! ♥');
+      world.spawnParticles(824, 646, 'heart', 4);
+      world.spawnParticles(964, 646, 'heart', 4);
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
   } else if (demoMode === 'portal') {
     // Showcase the Trading Card Display wall hotspot glowing & armed with tooltip!
     sim._introDoorTimer = 0;

@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.8`)
+# www.biddyboo.co.uk 🐾 (`V1.10`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,20 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.10
+- **Rock-Solid Door & Visitor State Machines**: Fixed Kandy's waypoint arrival callback during visitor hosting so Hope and Kandy never stall at the front door or while opening trading cards, and serialized Rani's Royal Door Service vs. Hope's front doorbell so simultaneous requests never collide or deadlock.
+- **Upgraded 15-Second Flagship Hope Interactions**: Opening trading cards (`15s`) and VR headset co-op (`15s`) now run synchronized multi-beat choreography (pack rip → rainbow holo reveal → bonus pack rip → vault finale; VR launch → dodging/flying → boss victory!) with glowing cyan VR controller arcs and watchdog safeguards across every phase.
+- **Max 1-Minute Outdoor Guarantee**: Fixed a social-script race that could interrupt a cat leaving through the cat flap, and enforced a hard **60-second maximum outdoor ceiling** for Rani, Raja, and Billie so every pet always returns cleanly inside.
+
+## What's New in V1.9
+- Built the reusable **One-at-a-Time Visitor System** (`visitorManager.js`) so friends and family can pop round without crowding the main 5 crew or cluttering the HUD (displays a temporary floating visitor status pill only while a guest is visiting; click the **KANDY Front Door** anytime to ring the doorbell and summon a guest!).
+- Added our first special visitor: **Hope** 🦋 (*Kandy's 10-year-old goddaughter*, `hopeSvgBuilder.js`)—modeled from her cartoon portrait at age-appropriate child height (ponytail with lavender tie, rainbow butterfly navy sweater, blue jeans, pink canvas sneakers).
+- Choreographed Hope's full visit with Kandy & all 4 pets:
+  - Rings the doorbell (`DING-DONG!`) → Kandy opens the KANDY Front Door → **both jump up & down excitedly** with confetti!
+  - **Opening Trading Cards Together**: Kandy & Hope excitedly rip booster packs (`playCardRip`) and cheer over gleaming rainbow holo pulls.
+  - **VR Headset Co-Op**: Both slip on glowing cyan-visor VR headsets and wave VR controllers (`playVrWhoosh`).
+  - **Authentic Pet Reactions**: **Raja & Billie** smother Hope with love, purrs & floating pink hearts, while **Rani & Milo** keep their distance!
 
 ## What's New in V1.8
 - Activated the reusable **Wall Portal Hotspot** system (`ROOM.PORTALS`), wiring the **Trading Card Display** on the wall between the fridge and TV to **Kandy & Hope's Marvel Card Vault** (`/kandy-and-hope-marvel-vault/` → `https://www.biddyboo.co.uk/kandy-and-hope-marvel-vault/`).

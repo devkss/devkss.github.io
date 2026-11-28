@@ -6,6 +6,9 @@
 (function (global) {
 const { CAT_PROFILES, CAT_ORDER, renderCatSVG, ROOM } = global.BiddyBoo;
 
+// Hard safety cap: no cat ever stays outside longer than 1 minute!
+const MAX_OUTSIDE_SECONDS = 60.0;
+
 function rand(lo, hi) {
   return lo + Math.random() * (hi - lo);
 }
@@ -74,6 +77,7 @@ class PetActor {
     this.flapCooldown = rand(14, 28);
     this.scareCooldown = 0;
     this.inSocialScript = false;
+    this.outsideElapsed = 0;
 
     // Cel animation render throttle (~22 FPS twos!)
     this._renderAccum = 0;
@@ -143,6 +147,15 @@ class PetActor {
   isSpotFree(spotId) {
     const owner = this.sim.occupiedSpots.get(spotId);
     return !owner || owner === this.id;
+  }
+
+  // True whenever this pet is outside, mid-cat-flap, or actively demanding a door
+  isBusyOutsideOrDoor() {
+    return !this.visible
+      || this.state === 'cat_flap_trip'
+      || this.state === 'rani_outside_trip'
+      || this.activeAction === 'door_meow'
+      || this.targetSpot === 'cat_flap';
   }
 
   walkToFloor(tx, ty, speedMode = 'walk', onArrive = null) {
@@ -461,16 +474,17 @@ class PetActor {
     }
 
     // 2. Coordinated Multi-Pet Social Scripts!
+    const hopeVisiting = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'hope';
     if (this.socialCooldown <= 0 && !this.sim.activeSocialScript) {
       if (this.id === 'raja') {
         const roll = Math.random();
-        if (roll < 0.28 && this.sim.tryStartRajaBothersRani()) return;
-        if (roll >= 0.28 && roll < 0.56 && this.sim.tryStartMiloPlaysWithRaja()) return;
+        if (!hopeVisiting && roll < 0.28 && this.sim.tryStartRajaBothersRani()) return;
+        if (!hopeVisiting && roll >= 0.28 && roll < 0.56 && this.sim.tryStartMiloPlaysWithRaja()) return;
       }
-      if (this.id === 'billie' && Math.random() < 0.34) {
+      if (this.id === 'billie' && !hopeVisiting && Math.random() < 0.34) {
         if (this.sim.tryStartBillieGreetsRani()) return;
       }
-      if (this.id === 'milo') {
+      if (this.id === 'milo' && !hopeVisiting) {
         const roll = Math.random();
         if (roll < 0.26 && this.sim.tryStartMiloPlaysWithRaja()) return;
         if (roll >= 0.26 && roll < 0.50 && this.sim.tryStartMiloBowlBillieWards()) return;
@@ -486,6 +500,44 @@ class PetActor {
 
     // 4. Cat Behavior Menu (Rani, Raja, Billie)
     const choices = [];
+    const hopeInside = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'hope';
+    const hopeActor = hopeInside ? this.sim.visitorManager.activeVisitor : null;
+
+    // While Hope is visiting: Raja & Billie LOVE smothering Hope with cuddles & purrs!
+    if (hopeActor && (this.id === 'raja' || this.id === 'billie')) {
+      choices.push({
+        w: 38,
+        fn: () => {
+          const offsetX = this.id === 'raja' ? -56 : 58;
+          const pt = ROOM.clampToWalkableFloor(hopeActor.x + offsetX, hopeActor.y + 8);
+          this.ensureOnFloor(() => {
+            this.setStatus('Trotting over to love Hope! ♥');
+            this.walkToFloor(pt.x, pt.y, this.id === 'raja' ? 'run' : 'walk', () => {
+              this.facing = hopeActor.x >= this.x ? 1 : -1;
+              this.state = 'action';
+              this.activeAction = 'sit';
+              this.posture = 'sit';
+              this.mood = this.id === 'billie' ? 'greet' : 'happy';
+              this.speed = 0;
+              this.stateTimer = rand(3.5, 5.2);
+              this.setSpeech(this.id === 'raja' ? 'prrr-ip ♥' : 'mrow ♥♥');
+              this.setStatus('Smothering Hope with love! ♥');
+              this.sim.world.spawnParticles(this.x, this.y - 58, 'heart', 3);
+              if (this.id === 'raja') this.sim.soundFx.playChirp('raja');
+              else this.sim.soundFx.playPurr('billie');
+              this._dirtyPose = true;
+            });
+          });
+        },
+      });
+    }
+
+    // While Hope is visiting: Rani keeps away in quiet kitchen/high perches!
+    if (hopeActor && this.id === 'rani') {
+      if (this.isSpotFree('fridge_top')) choices.push({ w: 28, fn: () => this.goToSpot('fridge_top', 'sit') });
+      if (this.isSpotFree('kitchen_counter')) choices.push({ w: 24, fn: () => this.goToSpot('kitchen_counter', 'sit') });
+      if (this.isSpotFree('kitchen_floor')) choices.push({ w: 20, fn: () => this.goToSpot('kitchen_floor', 'groom') });
+    }
 
     if (this.hunger > 0.42 || Math.random() < 0.25) {
       choices.push({ w: this.id === 'rani' ? 14 : 11, fn: () => this._pickBowl('eat') });
@@ -514,8 +566,8 @@ class PetActor {
     }
 
     if (this.id === 'rani') {
-      if (this.isSpotFree('front_door_mat')) choices.push({ w: 20, fn: () => this.goToSpot('front_door_mat', 'door_meow') });
-      if (this.isSpotFree('back_door')) choices.push({ w: 15, fn: () => this.goToSpot('back_door', 'door_meow') });
+      if (this.isSpotFree('front_door_mat') && !hopeActor) choices.push({ w: 20, fn: () => this.goToSpot('front_door_mat', 'door_meow') });
+      if (this.isSpotFree('back_door')) choices.push({ w: hopeActor ? 10 : 15, fn: () => this.goToSpot('back_door', 'door_meow') });
       if (this.isSpotFree('pc_desk')) choices.push({ w: 16, fn: () => this.goToSpot('pc_desk', Math.random() < 0.55 ? 'sleep' : 'type_keyboard') });
       if (this.isSpotFree('sofa_seat')) choices.push({ w: 12, fn: () => this.goToSpot('sofa_seat', Math.random() < 0.65 ? 'sleep' : 'groom') });
       if (this.isSpotFree('fridge_top')) choices.push({ w: 8, fn: () => this.goToSpot('fridge_top', 'sit') });
@@ -559,6 +611,27 @@ class PetActor {
 
   _pickMiloBehavior() {
     const choices = [];
+    const hopeInside = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'hope';
+    if (hopeInside) {
+      // While Hope is visiting, Milo prefers keeping away in the kitchen or under the sofa!
+      if (this.isSpotFree('under_sofa')) {
+        choices.push({ w: 28, fn: () => this.goToSpot('under_sofa', 'sofa_hide', 'run') });
+      }
+      choices.push({
+        w: 32,
+        fn: () => {
+          const pt = ROOM.clampToWalkableFloor(rand(200, 420), rand(605, 695));
+          this.ensureOnFloor(() => {
+            this.setStatus('Keeping away from Hope in the kitchen');
+            this.walkToFloor(pt.x, pt.y, 'walk', () => {
+              this.startSpotAction({ label: 'Kitchen corner' }, 'sit');
+            });
+          });
+        },
+      });
+      pickWeighted(choices).fn();
+      return;
+    }
 
     // 1. Milo's signature 2-leg waving party trick!
     choices.push({
@@ -740,6 +813,31 @@ class PetActor {
     const clockSpeed = this.speed > 1.5 ? 9.6 : (this.speed > 0.1 ? 6.0 : 2.2);
     this.phase += dt * clockSpeed;
 
+    // Bulletproof Outdoor Watchdog & Zero-Ghost Guarantee:
+    // 1. If a cat somehow lost its outdoor state while invisible, restore visibility immediately!
+    // 2. Hard 1-minute max outdoor cap (MAX_OUTSIDE_SECONDS = 60s) for Rani, Raja & Billie!
+    if (!this.visible) {
+      this.outsideElapsed += dt;
+      if (this.state !== 'cat_flap_trip' && this.state !== 'rani_outside_trip') {
+        this.visible = true;
+        this.el.style.opacity = '1';
+        this.outsideElapsed = 0;
+      } else if (this.outsideElapsed >= MAX_OUTSIDE_SECONDS) {
+        this.outsideElapsed = 0;
+        if (this.id === 'rani') {
+          this.sim.onKandyOpenedDoorForRani(this._returnDoor || this._outsideDoor || 'front', 'in');
+        } else {
+          // Force immediate clean return through the kitchen cat flap!
+          this.inSocialScript = false;
+          this.state = 'cat_flap_trip';
+          this.subStep = 1;
+          this.stateTimer = 0;
+        }
+      }
+    } else {
+      this.outsideElapsed = 0;
+    }
+
     if (this.state === 'being_petted') {
       // Held completely stationary while Kandy pets & fusses over them!
       this.speed = 0;
@@ -879,12 +977,14 @@ class PetActor {
       this.subStep = 1;
       this.visible = false;
       this.el.style.opacity = '0';
-      this.stateTimer = rand(5.0, 8.5);
+      this.outsideElapsed = 0;
+      this.stateTimer = rand(10.0, 22.0); // Always well under 60s max outdoor cap!
       this.setStatus('Exploring the back garden');
     } else if (this.subStep === 1 && this.stateTimer <= 0) {
       this.subStep = 2;
       this.visible = true;
       this.el.style.opacity = '1';
+      this.outsideElapsed = 0;
       this.x = 122;
       this.y = 650;
       this.facing = 1;
@@ -924,8 +1024,9 @@ class PetActor {
         this.subStep = 1;
         this.visible = false;
         this.el.style.opacity = '0';
+        this.outsideElapsed = 0;
         this.setSpeech('');
-        this.stateTimer = rand(7.5, 11.5);
+        this.stateTimer = rand(10.0, 22.0); // Returns well within the 60s max cap!
         this.setStatus(this._outsideDoor === 'back' ? 'Exploring the back garden 👑' : 'Patrolling the front street 👑');
       }
     } else if (this.subStep === 1 && this.stateTimer <= 0) {
@@ -1108,13 +1209,17 @@ class CatHouseSimulation {
     this.actors = { ...this.cats };
     if (this.kandy) this.actors.kandy = this.kandy;
 
+    // Reusable One-at-a-Time Visitor Manager (Hope & future visiting friends/family!)
+    const VisitorManager = global.BiddyBoo.VisitorManager;
+    this.visitorManager = VisitorManager ? new VisitorManager(this) : null;
+
     // Shortly after load, Rani triggers Kandy's royal door service so visitors see it right away!
     this._introDoorTimer = 2.2;
 
     this._hudTimer = 0;
     this._proximityTimer = 0;
     this._lastMouse = { x: 0, y: 0, t: 0 };
-    if (this.onHudUpdate) this.onHudUpdate(this.actors, this.world.getKnockedCount());
+    if (this.onHudUpdate) this.onHudUpdate(this.actors, this.world.getKnockedCount(), null);
   }
 
   // Called by Rani whenever she meows at Front or Back Door (to go OUT or come BACK IN!)
@@ -1238,7 +1343,7 @@ class CatHouseSimulation {
   // =========================================================================
   tryStartRajaBothersRani() {
     const rani = this.cats.rani, raja = this.cats.raja;
-    if (!rani.visible || rani.inSocialScript || raja.inSocialScript) return false;
+    if (!rani.visible || rani.inSocialScript || raja.inSocialScript || rani.isBusyOutsideOrDoor() || raja.isBusyOutsideOrDoor()) return false;
     if (rani.state === 'jumping' || rani.state === 'walking') return false;
     if (rani.currentSpot && ['fridge_top', 'kitchen_counter', 'sideboard_top', 'pc_desk', 'litter_tray'].includes(rani.currentSpot)) return false;
 
@@ -1270,7 +1375,7 @@ class CatHouseSimulation {
   // =========================================================================
   tryStartBillieGreetsRani() {
     const rani = this.cats.rani, billie = this.cats.billie;
-    if (!rani.visible || rani.inSocialScript || billie.inSocialScript) return false;
+    if (!rani.visible || rani.inSocialScript || billie.inSocialScript || rani.isBusyOutsideOrDoor() || billie.isBusyOutsideOrDoor()) return false;
     if (rani.state === 'jumping' || rani.state === 'walking') return false;
     if (rani.currentSpot && ['fridge_top', 'kitchen_counter', 'sideboard_top', 'pc_desk', 'litter_tray'].includes(rani.currentSpot)) return false;
 
@@ -1304,7 +1409,7 @@ class CatHouseSimulation {
   // =========================================================================
   tryStartMiloPlaysWithRaja() {
     const milo = this.cats.milo, raja = this.cats.raja;
-    if (!milo.visible || !raja.visible || milo.inSocialScript || raja.inSocialScript) return false;
+    if (!milo.visible || !raja.visible || milo.inSocialScript || raja.inSocialScript || raja.isBusyOutsideOrDoor()) return false;
     if (milo.posture === 'sleep' || milo.posture === 'sofa_hide') return false;
 
     const meetX = rand(650, 940), meetY = rand(675, 720);
@@ -1345,10 +1450,21 @@ class CatHouseSimulation {
   // =========================================================================
   tryStartMiloBowlBillieWards() {
     const milo = this.cats.milo, billie = this.cats.billie;
-    if (!milo.visible || !billie.visible || milo.inSocialScript || billie.inSocialScript) return false;
+    if (!milo.visible || !billie.visible || milo.inSocialScript || billie.inSocialScript || billie.isBusyOutsideOrDoor()) return false;
     if (milo.posture === 'sofa_hide') return false;
 
     milo.inSocialScript = true; billie.inSocialScript = true;
+    // Pause Billie cleanly in place right away so he cannot wander out the cat flap while Milo sneaks to the bowl!
+    billie.waypoints = [];
+    billie.onArrive = null;
+    billie.targetSpot = null;
+    if (billie.state === 'walking') {
+      billie.state = 'action';
+      billie.activeAction = 'sit';
+      billie.posture = 'sit';
+      billie.speed = 0;
+      billie.stateTimer = 8.0;
+    }
     milo.socialCooldown = 28; billie.socialCooldown = 26;
 
     const script = { name: 'milo_bowl_billie_wards', stage: 'milo_sneaking', timer: 0 };
@@ -1398,7 +1514,7 @@ class CatHouseSimulation {
   // =========================================================================
   tryStartMiloScaredByRani() {
     const rani = this.cats.rani, milo = this.cats.milo;
-    if (!rani.visible || !milo.visible || rani.inSocialScript || milo.inSocialScript) return false;
+    if (!rani.visible || !milo.visible || rani.inSocialScript || milo.inSocialScript || rani.isBusyOutsideOrDoor()) return false;
     if (milo.scareCooldown > 0 || milo.posture === 'sofa_hide') return false;
     if (rani.state === 'jumping' || rani.posture === 'sleep') return false;
     if (rani.currentSpot && ['fridge_top', 'kitchen_counter', 'sideboard_top', 'pc_desk', 'litter_tray'].includes(rani.currentSpot)) return false;
@@ -1464,6 +1580,24 @@ class CatHouseSimulation {
   _updateSocialScript(dt) {
     const sc = this.activeSocialScript;
     if (!sc) return;
+
+    // Global safety watchdog: no multi-pet social script can ever hold pets stuck > 22s!
+    sc.elapsed = (sc.elapsed || 0) + dt;
+    if (sc.elapsed >= 22.0) {
+      for (const id of CAT_ORDER) {
+        const c = this.cats[id];
+        if (c && c.inSocialScript && c.state !== 'rani_outside_trip' && c.state !== 'being_petted') {
+          c.inSocialScript = false;
+          c.setSpeech('');
+          if (c.state !== 'walking' && c.state !== 'jumping') {
+            c.state = 'idle';
+            c.stateTimer = 0.8;
+          }
+        }
+      }
+      this.activeSocialScript = null;
+      return;
+    }
 
     if (sc.name === 'raja_bothers_rani') {
       const rani = this.cats.rani, raja = this.cats.raja;
@@ -1612,6 +1746,31 @@ class CatHouseSimulation {
         }
       }
     }
+    // C. Visitor Reactions: While Hope is inside, Rani & Milo keep their distance whenever she gets near!
+    if (this.visitorManager?.isVisitorInside() && this.visitorManager.activeId === 'hope') {
+      const hope = this.visitorManager.activeVisitor;
+      if (hope) {
+        if (rani.visible && !rani.inSocialScript && rani.state !== 'walking' && rani.state !== 'jumping'
+            && rani.activeAction !== 'door_meow' && rani.currentSpot !== 'fridge_top' && rani.currentSpot !== 'kitchen_counter') {
+          if (Math.hypot(rani.x - hope.x, rani.y - hope.y) < 195) {
+            rani.setSpeech('Too bouncy! 👑');
+            rani.setStatus('Keeping away from Hope');
+            const farSpot = rani.isSpotFree('fridge_top') ? 'fridge_top' : 'kitchen_floor';
+            rani.goToSpot(farSpot, 'sit', 'walk');
+          }
+        }
+        if (milo.visible && !milo.inSocialScript && milo.state !== 'walking' && milo.posture !== 'sofa_hide') {
+          if (Math.hypot(milo.x - hope.x, milo.y - hope.y) < 210) {
+            milo.mood = 'wary';
+            milo.setSpeech('ulp!');
+            milo.setStatus('Keeping away from Hope!');
+            milo.walkToFloor(rand(210, 425), rand(610, 690), 'run', () => {
+              milo.startSpotAction({ label: 'Kitchen corner' }, 'sit');
+            });
+          }
+        }
+      }
+    }
   }
 
   update(dt) {
@@ -1630,11 +1789,15 @@ class CatHouseSimulation {
     if (this.kandy) {
       this.kandy.update(dt);
     }
+    if (this.visitorManager) {
+      this.visitorManager.update(dt);
+    }
 
     this._hudTimer += dt;
     if (this._hudTimer >= 0.25 && this.onHudUpdate) {
       this._hudTimer = 0;
-      this.onHudUpdate(this.actors, this.world.getKnockedCount());
+      const visitorBanner = this.visitorManager ? this.visitorManager.getHudBanner() : null;
+      this.onHudUpdate(this.actors, this.world.getKnockedCount(), visitorBanner);
     }
   }
 }

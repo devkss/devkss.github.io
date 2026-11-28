@@ -38,7 +38,7 @@ function renderKandySpeech(text, cx, cy, facing) {
 // Kandy's Clean 90s Cel Cartoon Head (Option 2 — crisp solid dark beard with smooth cel chin highlight, zero stripes!)
 function renderKandyHead(p, opts) {
   const {
-    cx, cy, tilt = 0, mood = 'happy', blink = 0, lookY = 0,
+    cx, cy, tilt = 0, mood = 'happy', blink = 0, lookY = 0, wearingVR = false,
   } = opts;
   const isLaugh = mood === 'laugh' || mood === 'fond' || mood === 'excited';
   const isFocused = mood === 'focus';
@@ -111,13 +111,24 @@ function renderKandyHead(p, opts) {
 
       ${mouthSvg}
 
-      <!-- Sleek bold rectangular black eyeglasses -->
-      <g>
-        <rect x="-21.5" y="-13" width="20.6" height="16.8" rx="4.2" fill="rgba(255,255,255,0.13)" stroke="${p.glasses}" stroke-width="3.5"/>
-        <rect x="3.2" y="-13" width="20.6" height="16.8" rx="4.2" fill="rgba(255,255,255,0.13)" stroke="${p.glasses}" stroke-width="3.5"/>
-        <path d="M -0.9,-7 Q 1.2,-9 3.2,-7" fill="none" stroke="${p.glasses}" stroke-width="3.4"/>
-        <line x1="-28" y1="-6.2" x2="-21.5" y2="-7" stroke="${p.glasses}" stroke-width="3.5" stroke-linecap="round"/>
-      </g>
+      <!-- Sleek bold rectangular black eyeglasses (or cool white-and-cyan VR headset when playing VR with Hope!) -->
+      ${wearingVR ? `
+        <g>
+          <path d="M -29,-5 L 27,-5" stroke="#2c3340" stroke-width="8.5" stroke-linecap="round"/>
+          <rect x="-24" y="-17.5" width="52" height="24" rx="9" fill="#f3f7fc" stroke="${OUTLINE}" stroke-width="2.6"/>
+          <rect x="-18" y="-12.5" width="42" height="14" rx="6" fill="#233142" stroke="${OUTLINE}" stroke-width="2"/>
+          <rect x="-12" y="-9" width="30" height="7" rx="3.5" fill="#46e8ff" opacity="0.92"/>
+          <line x1="-8" y1="-7" x2="6" y2="-7" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+          <circle cx="17" cy="-5.5" r="1.8" fill="#ff5fa2"/>
+        </g>
+      ` : `
+        <g>
+          <rect x="-21.5" y="-13" width="20.6" height="16.8" rx="4.2" fill="rgba(255,255,255,0.13)" stroke="${p.glasses}" stroke-width="3.5"/>
+          <rect x="3.2" y="-13" width="20.6" height="16.8" rx="4.2" fill="rgba(255,255,255,0.13)" stroke="${p.glasses}" stroke-width="3.5"/>
+          <path d="M -0.9,-7 Q 1.2,-9 3.2,-7" fill="none" stroke="${p.glasses}" stroke-width="3.4"/>
+          <line x1="-28" y1="-6.2" x2="-21.5" y2="-7" stroke="${p.glasses}" stroke-width="3.5" stroke-linecap="round"/>
+        </g>
+      `}
     </g>
   `;
 }
@@ -222,6 +233,25 @@ function renderArm(p, sx, sy, ex, ey, hx, hy, isFar = false, handStyle = 'normal
       </g>
       <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
     `;
+  } else if (handStyle === 'pack') {
+    handExtra = `
+      <g transform="translate(${(hx + 5).toFixed(1)}, ${(hy - 6).toFixed(1)}) rotate(-12)">
+        <rect x="-12" y="-15" width="24" height="30" rx="2.5" fill="#e03a5a" stroke="${OUTLINE}" stroke-width="2.1"/>
+        <rect x="-9" y="-6" width="18" height="12" rx="1.5" fill="#ffdf48" stroke="${OUTLINE}" stroke-width="1.4"/>
+        <path d="M -12,-15 L -6,-11 L 0,-15 L 6,-11 L 12,-15" fill="none" stroke="#ffffff" stroke-width="2"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
+  } else if (handStyle === 'vr_ctrl') {
+    handExtra = `
+      <g transform="translate(${(hx + 4).toFixed(1)}, ${(hy - 2).toFixed(1)}) rotate(-20)">
+        <path d="M -14,-15 Q 0,-24 14,-15" fill="none" stroke="#46e8ff" stroke-width="2.1" stroke-linecap="round" opacity="0.72"/>
+        <rect x="-4.5" y="-9" width="9" height="19" rx="3.2" fill="#edf3fa" stroke="${OUTLINE}" stroke-width="2.1"/>
+        <ellipse cx="0" cy="-11" rx="9" ry="5.8" fill="none" stroke="#f2f6fc" stroke-width="3.8"/>
+        <ellipse cx="0" cy="-11" rx="9" ry="5.8" fill="none" stroke="#36e2ff" stroke-width="1.9"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
   } else {
     handExtra = `<circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.4" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>`;
   }
@@ -269,6 +299,7 @@ function renderKandySVG(pose = {}) {
     blink = 0,
     speech = '',
     holding = '',
+    cardStage = '',
     width = 220,
     height = 334,
   } = pose;
@@ -444,6 +475,69 @@ function renderKandySVG(pose = {}) {
       ${renderHoodieTorso(p, 110, 106 + breath * 0.4, 7, 2)}
       ${renderKandyHead(p, { cx: 115, cy: headY, tilt: 7, mood: 'fond', blink, lookY: 0.6 })}
       ${renderArm(p, 86, 124, 78, 160, 102, 170, false, 'thumbsup')}
+    `;
+    speechY = headY - 56;
+  } else if (posture === 'jump_excited') {
+    // Jumping up & down excitedly when Hope arrives at the door!!
+    const hop = Math.abs(Math.sin(phase * 4.2));
+    const lift = hop * 32;
+    const hipY = 198 - lift;
+    const torsoY = 106 - lift;
+    const headY = 74 - lift;
+    const kneeKick = hop * 16;
+    const shadowR = 40 - hop * 12;
+
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="${shadowR.toFixed(1)}" ry="7.5" fill="${OUTLINE}" opacity="${(0.24 - hop * 0.08).toFixed(2)}"/>
+      ${renderArm(p, 130, torsoY + 16, 158, torsoY - 2, 172, torsoY - 26 - hop * 10, true, 'thumbsup')}
+      ${renderJeansPelvis(p, 110, hipY)}
+      ${renderLeg(p, 120, hipY, 138, hipY + 42 - kneeKick, 126, hipY + 90 - kneeKick * 1.4, true)}
+      ${renderLeg(p, 98, hipY, 80, hipY + 42 - kneeKick, 92, hipY + 90 - kneeKick * 1.4, false)}
+      ${renderHoodieTorso(p, 110, torsoY, -3 + hop * 6, hop * 4)}
+      ${renderKandyHead(p, { cx: 112, cy: headY, tilt: -2 + hop * 4, mood: 'laugh', blink })}
+      ${renderArm(p, 88, torsoY + 16, 62, torsoY - 2, 50, torsoY - 24 - hop * 10, false, 'thumbsup')}
+    `;
+    speechY = headY - 56;
+  } else if (posture === 'open_cards') {
+    // Ripping trading card packs ('rip') & cheering over rainbow holo pulls ('reveal') with Hope!
+    const bounce = Math.abs(Math.sin(phase * 3.6)) * 9;
+    const showHolo = cardStage === 'reveal' ? true : (cardStage === 'rip' ? false : Math.sin(phase * 1.4) > -0.25);
+    const ripPull = showHolo ? 0 : Math.sin(phase * 7.5) * 7;
+    const torsoY = 106 - bounce;
+    const headY = 74 - bounce;
+
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="40" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${showHolo
+        ? renderArm(p, 130, torsoY + 18, 160, torsoY + 16, 174, torsoY - 12 - bounce * 0.4, true, 'card')
+        : renderArm(p, 130, torsoY + 18, 150, torsoY + 42, 138 + ripPull, torsoY + 32, true, 'pack')}
+      ${renderJeansPelvis(p, 110, 198 - bounce * 0.4)}
+      ${renderLeg(p, 120, 198 - bounce * 0.4, 124, 246, 126, 295, true)}
+      ${renderLeg(p, 98, 198 - bounce * 0.4, 94, 246, 92, 295, false)}
+      ${renderHoodieTorso(p, 110, torsoY, showHolo ? 5 : 8, bounce * 0.3)}
+      ${renderKandyHead(p, { cx: 114, cy: headY, tilt: showHolo ? 4 : 6, mood: 'laugh', blink, lookY: showHolo ? -0.1 : 0.45 })}
+      ${showHolo
+        ? renderArm(p, 88, torsoY + 18, 68, torsoY + 40, 86, torsoY + 18, false, 'thumbsup')
+        : renderArm(p, 88, torsoY + 18, 102, torsoY + 46, 120 - ripPull, torsoY + 34, false, 'normal')}
+    `;
+    speechY = headY - 56;
+  } else if (posture === 'vr_play') {
+    // Playing VR headset co-op with Hope (sleek white-and-cyan VR visor + waving glowing controllers!)
+    const waveA = Math.sin(phase * 4.4);
+    const waveB = Math.cos(phase * 3.9);
+    const dodge = Math.sin(phase * 2.1) * 7;
+    const torsoY = 108 + Math.abs(waveA) * 4;
+    const headY = 76 + Math.abs(waveA) * 4;
+
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="42" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 130, torsoY + 18, 158, torsoY + 16 + waveA * 18, 182, torsoY - 2 + waveA * 26, true, 'vr_ctrl')}
+      ${renderJeansPelvis(p, 110 + dodge * 0.4, 198)}
+      ${renderLeg(p, 120 + dodge * 0.3, 198, 134, 246, 138, 295, true)}
+      ${renderLeg(p, 98 + dodge * 0.3, 198, 86, 246, 82, 295, false)}
+      ${renderHoodieTorso(p, 110 + dodge * 0.5, torsoY, dodge * 1.0, -dodge * 0.4)}
+      ${renderKandyHead(p, { cx: 114 + dodge * 0.7, cy: headY, tilt: dodge * 1.4, mood: 'laugh', blink, wearingVR: true })}
+      ${renderArm(p, 88 + dodge * 0.4, torsoY + 18, 118, torsoY + 34 + waveB * 14, 154, torsoY + 24 + waveB * 22, false, 'vr_ctrl')}
     `;
     speechY = headY - 56;
   } else {

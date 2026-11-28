@@ -48,6 +48,7 @@ class KandyActor {
     this.posture = 'stand';
     this.mood = 'happy';
     this.holding = 'coffee';
+    this.cardStage = '';
     this.phase = 0.4;
     this.speech = '';
     this.visible = true;
@@ -69,9 +70,11 @@ class KandyActor {
 
     // High-priority Rani Door Service queue ({ door: 'front'|'back', dir: 'out'|'in' })
     this.doorRequest = null;
+    this.queuedDoorRequest = null;
     this.doorServiceStage = null;
     this.doorServiceTimer = 0;
     this.petTarget = null;
+    this.visitorMgr = null;
     this.inSocialScript = false;
 
     this._renderAccum = 0;
@@ -110,7 +113,7 @@ class KandyActor {
 
   // User clicked Kandy (or his top pill!)
   handleClick() {
-    if (this.state === 'door_service') return;
+    if (this.state === 'door_service' || this.state === 'hosting_visitor') return;
     if (this.state === 'upstairs') {
       // Call Kandy back downstairs!
       this.setStatus('Coming right down!');
@@ -146,6 +149,7 @@ class KandyActor {
     this.onArrive = null;
     this.currentVel = 0;
     this.holding = '';
+    this.cardStage = '';
     this.stairClipTop = 0;
     this._releasePetTarget();
     this.inSocialScript = false;
@@ -168,7 +172,9 @@ class KandyActor {
     this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
     this.onArrive = onArrive;
     this.moveSpeed = speed;
-    this.state = 'walking';
+    if (this.state !== 'hosting_visitor') {
+      this.state = 'walking';
+    }
     this.posture = 'walk';
     this.mood = 'happy';
     this.holding = '';
@@ -177,11 +183,20 @@ class KandyActor {
 
   // =========================================================================
   // PRIORITY #1: ROYAL DOOR SERVICE FOR QUEEN RANI (OUT OR BACK IN!)
-  // Immediately interrupts WHATEVER Kandy is doing!
+  // Immediately interrupts WHATEVER Kandy is doing — while safely queueing if
+  // Hope is mid-doorway ('ringing' / 'entering' / 'leaving') so nobody deadlocks!
   // =========================================================================
   requestDoorService(door, dir) {
-    // Don't duplicate an identical in-progress request
+    // Don't duplicate an identical in-progress or queued request
     if (this.doorRequest && this.doorRequest.door === door && this.doorRequest.dir === dir) return;
+    if (this.queuedDoorRequest && this.queuedDoorRequest.door === door && this.queuedDoorRequest.dir === dir) return;
+
+    // If Kandy is already mid-door-service for Rani OR actively using the front doorway for a visitor,
+    // queue Rani's request cleanly so it runs the instant the doorway is clear!
+    if (this.state === 'door_service' || (this.visitorMgr && this.visitorMgr.isUsingFrontDoor())) {
+      this.queuedDoorRequest = { door, dir };
+      return;
+    }
 
     this.doorRequest = { door, dir };
     const doorLabel = door === 'back' ? 'Kitchen Back Door' : 'KANDY Front Door';
@@ -201,9 +216,71 @@ class KandyActor {
       return;
     }
 
-    // Interrupt coffee, washing up, PC work, TV watching, walking, or petting immediately!
+    // Interrupt coffee, washing up, PC work, TV watching, walking, petting, or settled visitor play immediately!
+    const wasHosting = this.state === 'hosting_visitor' ? this.visitorMgr : null;
     this._cancelCurrentTask();
+    if (wasHosting) {
+      this.visitorMgr = wasHosting;
+      wasHosting.onKandyTemporarilyInterrupted();
+    }
     this._executeDoorService();
+  }
+
+  flushQueuedDoorRequest() {
+    if (!this.queuedDoorRequest) return false;
+    if (this.state === 'door_service' || (this.visitorMgr && this.visitorMgr.isUsingFrontDoor())) return false;
+    const next = this.queuedDoorRequest;
+    this.queuedDoorRequest = null;
+    this.requestDoorService(next.door, next.dir);
+    return true;
+  }
+
+  // =========================================================================
+  // HOSTING A VISITOR (e.g. Hope arriving at the KANDY Front Door!)
+  // =========================================================================
+  startVisitorHost(mgr, onAtDoor) {
+    this.visitorMgr = mgr;
+    const goAnswer = () => {
+      this._cancelCurrentTask();
+      this.visitorMgr = mgr;
+      this.state = 'hosting_visitor';
+      this.inSocialScript = true;
+      this.setSpeech('Ooh, the doorbell! 🔔');
+      this.setStatus('Answering the front doorbell!');
+      const sp = ROOM.KANDY_SPOTS.front_door_service;
+      this.walkToFloor(sp.x, sp.y, 175, () => {
+        if (this.state !== 'hosting_visitor') return;
+        this.state = 'hosting_visitor';
+        if (onAtDoor) onAtDoor();
+      });
+      this.state = 'hosting_visitor';
+    };
+
+    if (this.state === 'upstairs' || this.state === 'stairs_up') {
+      this.setSpeech('Coming down! 🔔');
+      this._startStairsDown(goAnswer);
+    } else if (this.state === 'stairs_down') {
+      this.onArrive = goAnswer;
+    } else {
+      goAnswer();
+    }
+  }
+
+  resumeVisitorHost(mgr) {
+    this.visitorMgr = mgr;
+    this.state = 'hosting_visitor';
+    this.inSocialScript = true;
+  }
+
+  endVisitorHost() {
+    this.visitorMgr = null;
+    this.inSocialScript = false;
+    this.holding = '';
+    this.setSpeech('');
+    this.state = 'idle';
+    this.posture = 'stand';
+    this.stateTimer = rand(0.9, 1.8);
+    this._dirtyPose = true;
   }
 
   _executeDoorService() {
@@ -283,6 +360,25 @@ class KandyActor {
       this.doorServiceStage = null;
       this.inSocialScript = false;
       this.setSpeech('');
+      // 1. If another Rani door request queued up, serve it immediately!
+      if (this.queuedDoorRequest) {
+        const next = this.queuedDoorRequest;
+        this.queuedDoorRequest = null;
+        this.state = 'idle';
+        this.requestDoorService(next.door, next.dir);
+        return;
+      }
+      // 2. If a visitor visit is active, smoothly rejoin Hope!
+      if (this.visitorMgr && this.visitorMgr.phase !== 'idle') {
+        this.visitorMgr.onKandyReturnedFromRani();
+        return;
+      }
+      // 3. If a visitor doorbell was waiting for Rani to finish, ring it right away!
+      if (this.visitorMgr && this.visitorMgr.hasPendingDoorbell && this.visitorMgr.hasPendingDoorbell()) {
+        this.state = 'idle';
+        this.visitorMgr.triggerPendingDoorbell();
+        return;
+      }
       this.state = 'idle';
       this.stateTimer = rand(0.9, 1.8);
     }
@@ -489,7 +585,7 @@ class KandyActor {
 
     // 6. Love interacting with Rani ("She is my favourite! ♥")!
     const rani = this.sim.cats.rani;
-    if (rani.visible && !rani.inSocialScript && rani.state !== 'jumping' && rani.currentSpot !== 'fridge_top') {
+    if (rani.visible && !rani.inSocialScript && !rani.isBusyOutsideOrDoor() && rani.state !== 'jumping' && rani.currentSpot !== 'fridge_top') {
       choices.push({
         w: 22,
         fn: () => this._startPetInteraction(rani, 'rani'),
@@ -499,7 +595,7 @@ class KandyActor {
     // 7. Play ball with Milo & Raja!
     const milo = this.sim.cats.milo;
     const raja = this.sim.cats.raja;
-    if ((milo.visible && milo.posture !== 'sofa_hide' && !milo.inSocialScript) || (raja.visible && !raja.inSocialScript)) {
+    if ((milo.visible && milo.posture !== 'sofa_hide' && !milo.inSocialScript) || (raja.visible && !raja.inSocialScript && !raja.isBusyOutsideOrDoor())) {
       choices.push({
         w: 20,
         fn: () => this._startPlayBallWithMiloAndRaja(),
@@ -508,7 +604,7 @@ class KandyActor {
 
     // 8. Pet chunky old Billie!
     const billie = this.sim.cats.billie;
-    if (billie.visible && !billie.inSocialScript && billie.state !== 'jumping' && billie.currentSpot !== 'fridge_top' && billie.currentSpot !== 'kitchen_counter') {
+    if (billie.visible && !billie.inSocialScript && !billie.isBusyOutsideOrDoor() && billie.state !== 'jumping' && billie.currentSpot !== 'fridge_top' && billie.currentSpot !== 'kitchen_counter') {
       choices.push({
         w: 17,
         fn: () => this._startPetInteraction(billie, 'billie'),
@@ -540,7 +636,7 @@ class KandyActor {
   }
 
   _startPetInteraction(pet, kind) {
-    if (!pet || !pet.visible || pet.inSocialScript || pet.jumpData || this.doorRequest) return;
+    if (!pet || !pet.visible || pet.inSocialScript || pet.isBusyOutsideOrDoor() || pet.jumpData || this.doorRequest) return;
 
     // Immediately pause the pet cleanly in place so they sit happily & NEVER walk away while Kandy walks over or pets them!
     this._releasePetTarget();
@@ -647,7 +743,7 @@ class KandyActor {
       const cb = this.onArrive;
       this.onArrive = null;
       if (cb) cb();
-      else {
+      else if (this.state !== 'hosting_visitor') {
         this.state = 'idle';
         this.posture = 'stand';
         this.stateTimer = 0.6;
@@ -670,6 +766,20 @@ class KandyActor {
       this.x = wp.x;
       this.y = wp.y;
       this.waypoints.shift();
+      this.scale = ROOM.depthScale(this.y);
+      // Fire arrival callback IMMEDIATELY when final waypoint finishes (prevents dropped callbacks during hosting_visitor!)
+      if (this.waypoints.length === 0) {
+        this.currentVel = 0;
+        const cb = this.onArrive;
+        this.onArrive = null;
+        if (cb) cb();
+        else if (this.state !== 'hosting_visitor' && this.state !== 'door_service') {
+          this.state = 'idle';
+          this.posture = 'stand';
+          this.stateTimer = 0.6;
+        }
+      }
+      return;
     } else {
       this.x += (dx / dist) * step;
       this.y += (dy / dist) * step;
@@ -736,13 +846,15 @@ class KandyActor {
       }
     }
 
-    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door')
+    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door' || (this.state === 'hosting_visitor' && this.waypoints.length > 0))
       ? (this.moveSpeed > 155 ? 8.2 : 6.2)
       : (this.state === 'stairs_up' || this.state === 'stairs_down' ? 6.8 : 2.2);
     this.phase += dt * animSpeed;
 
     if (this.state === 'door_service') {
       this._updateDoorService(dt);
+    } else if (this.state === 'hosting_visitor') {
+      if (this.waypoints.length > 0 || this.onArrive) this._stepWalkWaypoints(dt);
     } else if (this.state === 'stairs_up' || this.state === 'stairs_down') {
       this._updateStairs(dt);
     } else if (this.state === 'upstairs') {
@@ -800,6 +912,7 @@ class KandyActor {
       posture: this.posture,
       mood: this.mood,
       holding: this.holding,
+      cardStage: this.cardStage || '',
       phase: this.phase,
       facing: this.facing,
       blink: this.blink,

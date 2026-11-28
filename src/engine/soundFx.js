@@ -1188,6 +1188,77 @@ class SoundFx {
       osc.stop(now + i * 0.045 + 0.26);
     });
   }
+
+  // Classic warm 2-tone British home doorbell ("DING-DONG!" when a visitor arrives!)
+  playDoorbell(opts = {}) {
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const notes = [
+      { f: 659.25, t: 0.0, d: 0.36 },  // E5 "DING"
+      { f: 523.25, t: 0.22, d: 0.48 }, // C5 "DONG"
+    ];
+    for (const n of notes) {
+      [1, 2.01].forEach((mult, idx) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.f * mult, now + n.t);
+        const amp = idx === 0 ? 0.14 : 0.04;
+        g.gain.setValueAtTime(0.001, now + n.t);
+        g.gain.linearRampToValueAtTime(amp, now + n.t + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0005, now + n.t + n.d);
+        osc.connect(g).connect(bus.input);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.03);
+      });
+    }
+  }
+
+  // Crisp foil trading-card booster pack tear/crinkle!
+  playCardRip(opts = {}) {
+    if (!this._allowVoice('card_rip', 0.8, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const nSrc = ctx.createBufferSource();
+    nSrc.buffer = bus.noiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2400, now);
+    bp.frequency.exponentialRampToValueAtTime(4200, now + 0.16);
+    bp.Q.value = 1.4;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.025);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    nSrc.connect(bp).connect(g).connect(bus.input);
+    nSrc.start(now, Math.random() * 0.8);
+    nSrc.stop(now + 0.20);
+  }
+
+  // Playful futuristic VR headset laser/whoosh chirp!
+  playVrWhoosh(opts = {}) {
+    if (!this._allowVoice('vr_fx', 1.1, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(1180, now + 0.11);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.22);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.075, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.0005, now + 0.24);
+    osc.connect(g).connect(bus.input);
+    osc.start(now);
+    osc.stop(now + 0.26);
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

@@ -574,6 +574,9 @@ function renderCatSVG(catId, opts = {}) {
   if (catId === 'kandy' && global.BiddyBoo.renderKandySVG) {
     return global.BiddyBoo.renderKandySVG(opts);
   }
+  if (catId === 'hope' && global.BiddyBoo.renderHopeSVG) {
+    return global.BiddyBoo.renderHopeSVG(opts);
+  }
   const profile = CAT_PROFILES[catId];
   if (!profile) throw new Error(`Unknown catId: ${catId}`);
 
