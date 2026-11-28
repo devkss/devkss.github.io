@@ -724,6 +724,68 @@ function init() {
 
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
+  } else if (demoMode === 'suky_startle' || demoMode === 'suky_clean' || demoMode === 'suky_wine' || demoMode === 'suky_marriage') {
+    // Showcase Suky (Kandy's 60-year-old sister in colourful pink Indian sari): pet-startle jump, cleaning, wine & Mum/Dad chat, & arranged marriage banter!
+    sim._introDoorTimer = 0;
+    const vm = sim.visitorManager;
+    const VisitorActor = global.BiddyBoo.VisitorActor;
+    vm.activeId = 'suky';
+    vm.nextVisitCooldown = 999;
+
+    if (demoMode === 'suky_startle') {
+      vm.phase = 'suky_cleaning'; vm.phaseTimer = 15; vm._sukyStartleTimer = 15; vm._sukyStartleCooldown = 15;
+      vm.activeVisitor = new VisitorActor('suky', sim, 976, 678);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'pet_startle'; vm.activeVisitor.mood = 'startled'; vm.activeVisitor.phase = 0.2;
+      vm.activeVisitor.setSpeech('EEK!! Milo!! Watch my sari!! 😱'); vm.activeVisitor.setStatus('Jumping startled — Milo got close! 😱');
+      sim.kandy.x = 760; sim.kandy.y = 678; sim.kandy.scale = ROOM.depthScale(678);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'stand'; sim.kandy.mood = 'laugh'; sim.kandy.holding = 'thumbsup';
+      sim.kandy.setSpeech("Relax sis, they're harmless! 😂"); sim.kandy.setStatus('Laughing as Suky jumps at Milo');
+      sim.cats.milo.x = 892; sim.cats.milo.y = 708; sim.cats.milo.scale = ROOM.depthScale(708) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit'; sim.cats.milo.mood = 'yap'; sim.cats.milo.setSpeech('ARF! Hi!');
+      sim.cats.raja.x = 1068; sim.cats.raja.y = 706; sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit'; sim.cats.raja.setSpeech('prrr-ip?');
+      world.spawnBurst(976, 384, 'EEK! 🐾', '#ffe57f');
+    } else if (demoMode === 'suky_clean') {
+      vm.phase = 'suky_cleaning'; vm.phaseTimer = 15; vm._sukyStartleCooldown = 99;
+      vm.activeVisitor = new VisitorActor('suky', sim, 938, 672);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'clean_tidy'; vm.activeVisitor.holding = 'duster'; vm.activeVisitor.phase = 0.4;
+      vm.activeVisitor.setSpeech('Dusting & tidying this place! ✨'); vm.activeVisitor.setStatus('Cleaning & tidying Kandy’s house! ✨');
+      sim.kandy.x = 744; sim.kandy.y = 686; sim.kandy.scale = ROOM.depthScale(686);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'stand'; sim.kandy.mood = 'laugh'; sim.kandy.holding = 'thumbsup';
+      sim.kandy.setSpeech('Stop cleaning & relax, sis! 😂'); sim.kandy.setStatus('Watching Suky tidy up');
+      sim.cats.milo.x = 340; sim.cats.milo.y = 656; sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit'; sim.cats.milo.setSpeech('arf!');
+      sim.cats.raja.x = 610; sim.cats.raja.y = 704; sim.cats.raja.facing = 1; sim.cats.raja.posture = 'sit';
+      world.spawnBurst(854, 496, 'SPOTLESS! ✨', '#fff078');
+      world.spawnParticles(865, 560, 'confetti', 8);
+    } else if (demoMode === 'suky_wine') {
+      vm.phase = 'suky_sofa_wine'; vm.phaseTimer = 16; vm._sukyStartleCooldown = 99;
+      const sofaSp = ROOM.KANDY_SPOTS.sofa_maggie;
+      const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
+      vm.activeVisitor = new VisitorActor('suky', sim, sofaSp.x, sofaSp.y);
+      vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_wine'; vm.activeVisitor.mood = 'fond'; vm.activeVisitor.holding = 'wine'; vm.activeVisitor.phase = 0.5;
+      vm.activeVisitor.setSpeech('Really miss Mum & Dad... ♥'); vm.activeVisitor.setStatus('Reminiscing about Mum & Dad with Kandy ♥');
+      sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'armchair_wine'; sim.kandy.mood = 'fond'; sim.kandy.phase = 0.5;
+      sim.kandy.setSpeech('Me too sis, every day ♥'); sim.kandy.setStatus('Drinking wine & reminiscing with Suky');
+      sim.cats.raja.x = 975; sim.cats.raja.y = 710; sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit';
+      sim.cats.milo.x = 340; sim.cats.milo.y = 656; sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit';
+      world.spawnParticles(762, 505, 'heart', 6);
+    } else {
+      // suky_marriage: Hilarious arranged marriage sister banter over wine!
+      vm.phase = 'suky_sofa_wine'; vm.phaseTimer = 16; vm._sukyStartleCooldown = 99;
+      const sofaSp = ROOM.KANDY_SPOTS.sofa_maggie;
+      const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
+      vm.activeVisitor = new VisitorActor('suky', sim, sofaSp.x, sofaSp.y);
+      vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_wine'; vm.activeVisitor.mood = 'laugh'; vm.activeVisitor.holding = 'wine'; vm.activeVisitor.phase = 0.5;
+      vm.activeVisitor.setSpeech('Auntie knows a lovely girl! 💍😂'); vm.activeVisitor.setStatus('Trying to arrange a marriage for Kandy! 💍');
+      sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'armchair_wine'; sim.kandy.mood = 'laugh'; sim.kandy.phase = 0.5;
+      sim.kandy.setSpeech('NO ARRANGED MARRIAGE!! 😂🙈'); sim.kandy.setStatus('Dodging Suky’s matchmaking! 😂');
+      sim.cats.raja.x = 975; sim.cats.raja.y = 710; sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit';
+      sim.cats.milo.x = 340; sim.cats.milo.y = 656; sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit';
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
   } else if (demoMode === 'portal') {
     // Showcase the Trading Card Display wall hotspot glowing & armed with tooltip!
     sim._introDoorTimer = 0;

@@ -1417,6 +1417,49 @@ class SoundFx {
     nSrc.start(now, Math.random() * 0.4);
     nSrc.stop(now + 0.13);
   }
+
+  // Light comical startled hop/boing when a pet surprises Suky!
+  playStartleJump(opts = {}) {
+    if (!this._allowVoice('startle_jump', 0.9, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(340, now);
+    osc.frequency.exponentialRampToValueAtTime(920, now + 0.12);
+    osc.frequency.exponentialRampToValueAtTime(660, now + 0.21);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.11, now + 0.018);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.23);
+    osc.connect(g).connect(bus.input);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  // Cheerful feather-duster sparkle chime when Suky cleans & tidies the room!
+  playTidySparkle(opts = {}) {
+    if (!this._allowVoice('tidy_sparkle', 0.7, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [1320, 1760, 2349].forEach((freq, i) => {
+      const off = i * 0.055;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + off);
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.linearRampToValueAtTime(0.068, now + off + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + off + 0.22);
+      osc.connect(g).connect(bus.input);
+      osc.start(now + off);
+      osc.stop(now + off + 0.24);
+    });
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.13`)
+# www.biddyboo.co.uk 🐾 (`V1.14`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,13 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.14
+- Added Special Visitor #5: **Suky** 🪷 (*Kandy's 60-year-old sister*, `sukySvgBuilder.js`), dressed in a vibrant colourful pink & gold Indian silk sari with draped diagonal pallu, shimmering zari borders, gold hoop earrings, crimson bindi, gold bangles, and sleek shoulder-length dark hair!
+- Choreographed Suky's full visit and interactions with Kandy & all 4 pets:
+  - **Dynamic Pet-Startle Jump (`pet_startle` + `playStartleJump`)**: Not animal-friendly — whenever Milo or any of the cats walks near her, Suky leaps startled into the air (`"EEK!! Milo!! Watch my sari!! 😱"`) while Kandy laughs!
+  - **Cleaning & Tidying (`15s`, `clean_tidy` + `playTidySparkle`)**: Enthusiastically dusts and tidies around the house with her feather duster — automatically putting any cat-knocked props right back upright!
+  - **Sofa Red Wine & Sibling Chat (`16s`, `sofa_wine` + `armchair_wine`)**: Sits on the navy sofa drinking ruby red wine with Kandy, warmly reminiscing about how much they miss their late Mum & Dad, before launching straight into her classic mission to set Kandy up with an arranged marriage!
 
 ## What's New in V1.13
 - Completed all 4 Special Visitors by adding **Lacy** 🌷 (*Kandy's neighbour & Hope's pretty mum*, `lacySvgBuilder.js`), dressed stylishly in her white lace-collar black knit sweater, pleated burgundy-rose skirt, knee-high leather boots, and dark cat-eye glasses!

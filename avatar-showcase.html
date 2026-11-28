@@ -226,6 +226,7 @@
   <script src="./src/cats/maggieSvgBuilder.js"></script>
   <script src="./src/cats/gavinSvgBuilder.js"></script>
   <script src="./src/cats/lacySvgBuilder.js"></script>
+  <script src="./src/cats/sukySvgBuilder.js"></script>
   <script src="./src/cats/catSvgBuilder.js"></script>
   <script>
     const { CAT_PROFILES, CAST_ORDER, VISITOR_ORDER, renderCatSVG } = window.BiddyBoo;
@@ -290,6 +291,12 @@
         { label: 'Front-Door High Five!', posture: 'high_five', phase: 0.35, facing: 1, speech: 'HIGH FIVE!! ✨' },
         { label: 'Sofa LEGO Flower Build!', posture: 'sofa_lego', legoStage: 'done', holding: 'lego_flower', phase: 0.5, facing: 1, speech: 'Lucky retired life! 😂' },
         { label: 'Floor Jigsaw Puzzle!', posture: 'floor_puzzle', phase: 0.5, facing: 1, speech: "Hope's wonderful! ♥" },
+      ],
+      suky: [
+        { label: 'Colourful Pink & Gold Indian Sari!', posture: 'stand', phase: 0.3, facing: 1, speech: '60 & fabulous! 🪷' },
+        { label: 'Jumping Startled at Pets!!', posture: 'pet_startle', mood: 'startled', phase: 0.25, facing: 1, speech: 'EEK!! Watch my sari!! 😱' },
+        { label: 'Cleaning & Tidying House!', posture: 'clean_tidy', holding: 'duster', phase: 0.4, facing: 1, speech: 'Spotless!! ✨' },
+        { label: 'Sofa Red Wine & Sister Chat!', posture: 'sofa_wine', mood: 'fond', holding: 'wine', phase: 0.5, facing: 1, speech: 'Miss Mum & Dad ♥' },
       ],
     };
 
@@ -393,7 +400,7 @@
 
           const card = document.createElement('div');
           card.className = 'pose-card';
-          const svg = id === 'kandy' || id === 'maggie' || id === 'gavin' || id === 'lacy'
+          const svg = id === 'kandy' || id === 'maggie' || id === 'gavin' || id === 'lacy' || id === 'suky'
             ? renderCatSVG(id, { ...pose, width: 158, height: 214, uid: `${id}_${idx}` })
             : (id === 'hope'
               ? renderCatSVG(id, { ...pose, width: 146, height: 196, uid: `${id}_${idx}` })

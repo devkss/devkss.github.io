@@ -246,6 +246,19 @@ function renderArm(p, sx, sy, ex, ey, hx, hy, isFar = false, handStyle = 'normal
       <path d="M ${(hx - 3).toFixed(1)},${(hy - 8).toFixed(1)} L ${(hx - 4).toFixed(1)},${(hy - 16).toFixed(1)} M ${(hx + 1).toFixed(1)},${(hy - 9).toFixed(1)} L ${(hx + 1).toFixed(1)},${(hy - 17).toFixed(1)} M ${(hx + 5).toFixed(1)},${(hy - 7).toFixed(1)} L ${(hx + 6).toFixed(1)},${(hy - 14).toFixed(1)}"
             stroke="${OUTLINE}" stroke-width="2.3" stroke-linecap="round"/>
     `;
+  } else if (handStyle === 'wine') {
+    handExtra = `
+      <g transform="translate(${(hx + 7).toFixed(1)}, ${(hy - 14).toFixed(1)}) rotate(-6)">
+        <ellipse cx="0" cy="15" rx="7.5" ry="2.4" fill="#e6f5ff" stroke="${OUTLINE}" stroke-width="1.8"/>
+        <line x1="0" y1="3" x2="0" y2="14.5" stroke="${OUTLINE}" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M -9,-12 L 9,-12 C 9.5,-2 6,4 0,4 C -6,4 -9.5,-2 -9,-12 Z"
+              fill="rgba(232,248,255,0.72)" stroke="${OUTLINE}" stroke-width="2.0" stroke-linejoin="round"/>
+        <path d="M -8,-5 C -4,-6 4,-6 8,-5 C 7.5,0 5,3 0,3 C -5,3 -7.5,0 -8,-5 Z" fill="#8e1635"/>
+        <ellipse cx="0" cy="-5" rx="7.6" ry="2.0" fill="#d63e65" opacity="0.85"/>
+        <path d="M -5.5,-9.5 Q -6,-4 -4,-0.5" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" opacity="0.85"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
   } else if (handStyle === 'pint') {
     handExtra = `
       <g transform="translate(${(hx + 7).toFixed(1)}, ${(hy - 10).toFixed(1)})">
@@ -670,6 +683,21 @@ function renderKandySVG(pose = {}) {
       ${renderArm(p, 88, torsoY + 16, 74, torsoY + 46, 86, torsoY + 64, false)}
     `;
     speechY = headY - 56;
+  } else if (posture === 'armchair_wine') {
+    // Seated comfortably in the navy armchair sipping ruby red wine & chatting warmly with sister Suky!
+    const sip = Math.max(0, Math.sin(phase * 1.45)) * 14;
+    const headY = 106 + breath * 0.5;
+    bodySvg = `
+      ${renderArm(p, 126, 152, 150, 174 - sip * 0.4, 166, 162 - sip, true, 'wine')}
+      ${renderJeansPelvis(p, 104, 220)}
+      ${renderLeg(p, 114, 220, 148, 228, 144, 288, true)}
+      ${renderLeg(p, 96, 222, 132, 232, 126, 290, false)}
+      ${renderHoodieTorso(p, 100, 134 + breath * 0.4, -4, -1)}
+      ${renderKandyHead(p, { cx: 101, cy: headY, tilt: mood === 'fond' ? 3 : -2, mood, blink })}
+      ${renderArm(p, 80, 154, 94, 190, 118, 194, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 102;
   } else if (posture === 'armchair_lego') {
     // Seated comfortably in the navy armchair snapping colourful LEGO flower bricks together with Lacy!
     const snap = Math.sin(phase * 4.5) * 6;

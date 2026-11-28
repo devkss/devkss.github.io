@@ -2,7 +2,7 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
-const APP_VERSION = 'V1.13';
+const APP_VERSION = 'V1.14';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {
@@ -287,11 +287,29 @@ const CAT_PROFILES = {
       blepOnSleep: false,
     },
   },
+
+  suky: {
+    id: 'suky',
+    species: 'visitor',
+    name: 'Suky',
+    title: "Kandy's Sister (Turning 60!)",
+    badgeIcon: '🪷',
+    gender: 'female',
+    coatType: 'pink-indian-sari',
+    accessory: 'sari',
+    scale: 0.94, // Elegant sister in colourful pink & gold Indian sari!
+    defaultMood: 'happy',
+    personality: {
+      summary: "Kandy's stylish 60-year-old sister in a colourful pink & gold Indian sari! Not very animal-friendly — jumps startled whenever Milo or any of the cats come near her! Loves cleaning and tidying Kandy's house with her feather duster, sits on the navy sofa drinking red wine with Kandy reminiscing lovingly about their late Mum & Dad, and can never resist trying to arrange a marriage for Kandy!",
+      favoriteSpots: ['living_center', 'sofa_maggie'],
+      blepOnSleep: false,
+    },
+  },
 };
 
 const CAT_ORDER = ['rani', 'raja', 'billie', 'milo'];
 const CAST_ORDER = ['rani', 'raja', 'billie', 'milo', 'kandy'];
-const VISITOR_ORDER = ['lacy', 'gavin', 'maggie', 'hope'];
+const VISITOR_ORDER = ['suky', 'lacy', 'gavin', 'maggie', 'hope'];
 
 global.BiddyBoo = global.BiddyBoo || {};
 global.BiddyBoo.APP_VERSION = APP_VERSION;

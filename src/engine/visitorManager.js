@@ -41,6 +41,11 @@ const LACY_PET_LOVE_SECONDS = 5.8;
 const LACY_LEGO_SECONDS = 15.0;
 const LACY_PUZZLE_SECONDS = 15.0;
 
+// Suky (Kandy's sister, turning 60!) timing constants
+const SUKY_GREET_SECONDS = 3.6;
+const SUKY_CLEAN_SECONDS = 15.0;
+const SUKY_SOFA_WINE_SECONDS = 16.0;
+
 function rand(lo, hi) {
   return lo + Math.random() * (hi - lo);
 }
@@ -124,6 +129,11 @@ class VisitorActor {
       const cheers = ['Hi Kandy!! 🌷', "Hope's such a sweetheart! ♥", 'Love my LEGO flower! 🌷', 'Lucky retired life! 😂'];
       this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
       if (this.sim.soundFx.playLegoClick) this.sim.soundFx.playLegoClick({ forced: true });
+    } else if (this.id === 'suky') {
+      this.sim.world.spawnParticles(this.x, this.y - 165, 'confetti', 6);
+      const cheers = ['60 & fabulous! 🪷', 'Let me tidy up in here! ✨', 'Still single, brother?! 💍😂', 'Cheers Kandy! 🍷'];
+      this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
+      if (this.sim.soundFx.playTidySparkle) this.sim.soundFx.playTidySparkle({ forced: true });
     } else {
       this.sim.world.spawnParticles(this.x, this.y - 140, 'confetti', 6);
       const cheers = ['Hi!! 🦋', 'Look at my holo! ✨', 'Kandy is the best!', 'So much fun! 🎉'];
@@ -262,6 +272,12 @@ class VisitorManager {
     this._miloHeld = false;
     this._furnitureReserved = false;
     this._pendingDoorbellAfterRani = false;
+    this._sukyStartleTimer = 0;
+    this._sukyStartleCooldown = 0;
+    this._sukyStartleCount = 0;
+    this._sukySavedPosture = '';
+    this._sukySavedMood = '';
+    this._sukySavedStatus = '';
 
     // First visitor drops by naturally ~24 seconds after load (gives Rani's opening door service plenty of space!)
     this.nextVisitCooldown = 24.0;
@@ -420,6 +436,22 @@ class VisitorManager {
         this.sim.world.setDoorOpen('front', false);
         this.sim.soundFx.playDoorClose({ forced: true });
         this._startLacyHighFive();
+      });
+    } else if (this.activeId === 'suky') {
+      kandy.setSpeech('SUKY!! Come in sis!! 🪷');
+      kandy.setStatus('Answering doorbell for sister Suky!');
+      kandy._dirtyPose = true;
+
+      this._sukyStartleTimer = 0;
+      this._sukyStartleCooldown = 1.2;
+      this._sukyStartleCount = 0;
+      this.activeVisitor.setSpeech('Kandy!! Happy 60th year to me! 🪷');
+      this.activeVisitor.setStatus('Arriving in her colourful pink sari!');
+      this.activeVisitor.walkToFloor(1042, 656, 134, () => {
+        if (this.phase !== 'entering') return;
+        this.sim.world.setDoorOpen('front', false);
+        this.sim.soundFx.playDoorClose({ forced: true });
+        this._startSukyGreeting();
       });
     } else {
       // HOPE arrival!
@@ -1514,6 +1546,352 @@ class VisitorManager {
   }
 
   // =========================================================================
+  // VISITOR #5: SUKY 🪷 (Kandy's 60-Year-Old Sister in Pink Indian Sari —
+  //   Jumps Startled Around Pets, Loves Cleaning & Tidying, Sofa Wine Chat
+  //   Missing Mum & Dad, & Always Trying to Arrange Kandy a Marriage!)
+  // =========================================================================
+  _updateSukyPetStartle(dt) {
+    if (this.activeId !== 'suky' || !this.activeVisitor || !this.activeVisitor.visible) return;
+    if (this.phase === 'idle' || this.phase === 'ringing' || this.phase === 'leaving') return;
+
+    const suky = this.activeVisitor;
+    if (this._sukyStartleCooldown > 0) this._sukyStartleCooldown -= dt;
+
+    // Recover smoothly from an active jump startle!
+    if (this._sukyStartleTimer > 0) {
+      this._sukyStartleTimer -= dt;
+      if (this._sukyStartleTimer <= 0) {
+        if (this.phase === 'suky_sofa_wine') {
+          suky.posture = 'sofa_wine';
+          suky.mood = this._sukySavedMood || 'fond';
+        } else {
+          suky.posture = suky.waypoints.length > 0 ? 'walk' : (this._sukySavedPosture || 'stand');
+          suky.mood = this._sukySavedMood || 'happy';
+        }
+        if (this._sukySavedStatus) suky.setStatus(this._sukySavedStatus);
+        suky._dirtyPose = true;
+      }
+      return;
+    }
+
+    if (this._sukyStartleCooldown > 0) return;
+
+    // Scan Milo & all 3 cats — Suky isn't animal-friendly and jumps whenever any pet gets close!
+    const isSeated = this.phase === 'suky_sofa_wine';
+    // Keep the tender heartfelt Mum & Dad wine conversation respectful & uninterrupted!
+    if (isSeated && (this._beatIdx === 1 || this._beatIdx === 2)) return;
+    const triggerDist = isSeated ? 78 : 118;
+    let closestPet = null;
+    let bestDist = triggerDist;
+    for (const cid of ['milo', 'rani', 'raja', 'billie']) {
+      const pet = this.sim.cats[cid];
+      if (!pet || !pet.visible) continue;
+      if (pet.state === 'held_by_visitor' || pet.state === 'rani_avoiding_lacy' || pet.posture === 'sofa_hide' || pet.underBlanket) continue;
+      const d = Math.hypot(pet.x - suky.x, pet.y - suky.y);
+      if (d < bestDist) {
+        bestDist = d;
+        closestPet = pet;
+      }
+    }
+
+    if (!closestPet) return;
+
+    this._sukyStartleCount += 1;
+    this._sukySavedPosture = suky.posture;
+    this._sukySavedMood = suky.mood;
+    this._sukySavedStatus = suky.statusText;
+    this._sukyStartleTimer = isSeated ? 1.1 : 1.3;
+    this._sukyStartleCooldown = isSeated ? 7.5 : 6.2;
+
+    const linesByPet = {
+      milo: 'EEK!! Milo!! Watch my sari!! 😱',
+      rani: 'WHOA!! Keep that cat back!! 😱',
+      raja: 'EEK!! Too close, kitty!! 🐾',
+      billie: 'AAH!! A big black cat!! 😱',
+    };
+
+    if (isSeated) {
+      suky.mood = 'startled';
+      suky.setSpeech('EEK!! Watch my silk sari!! 😱');
+      suky.setStatus('Startled — pet walked past her sari! 😱');
+    } else {
+      suky.posture = 'pet_startle';
+      suky.mood = 'startled';
+      suky.setSpeech(linesByPet[closestPet.id] || 'EEK!! Animal alert!! 😱');
+      suky.setStatus(`Jumping startled — ${closestPet.profile.name} got close! 😱`);
+    }
+    suky._dirtyPose = true;
+
+    this.sim.soundFx.playStartleJump({ forced: true });
+    this.sim.world.spawnBurst(suky.x, suky.y - 252, 'EEK! 🐾', '#ffe57f');
+
+    const kandy = this.sim.kandy;
+    if (kandy && kandy.state === 'hosting_visitor' && this.phase !== 'suky_sofa_wine') {
+      kandy.setSpeech("Haha relax sis, they're harmless! 😂");
+    }
+  }
+
+  _startSukyGreeting() {
+    const kandy = this.sim.kandy;
+    const suky = this.activeVisitor;
+    if (!kandy || !suky) return;
+
+    this.sim.world.setDoorOpen('front', false);
+    this.phase = 'suky_greet';
+    this.phaseTimer = SUKY_GREET_SECONDS;
+    this._tick = 0;
+
+    suky.waypoints = [];
+    suky.onArrive = null;
+    suky.facing = -1;
+    suky.posture = 'stand';
+    suky.setSpeech('Lovely to see you, brother! ♥');
+    suky.setStatus('Hugging Kandy hello! 🪷');
+    suky._dirtyPose = true;
+
+    if (kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.walkToFloor(982, 656, 148, () => {
+        if (this.phase !== 'suky_greet') return;
+        kandy.facing = 1;
+        kandy.posture = 'hug';
+        kandy.mood = 'fond';
+        kandy.setSpeech('Happy 60th year, Suky!! ♥');
+        kandy.setStatus('Hugging sister Suky hello! ♥');
+        kandy._dirtyPose = true;
+
+        suky.facing = -1;
+        suky.posture = 'hug';
+        suky.mood = 'laugh';
+        suky.setSpeech('Still single, Kandy?! 😂🪷');
+        suky._dirtyPose = true;
+
+        this.sim.world.spawnParticles(1012, 520, 'heart', 5);
+      });
+    }
+  }
+
+  _startSukyMoveToClean() {
+    const kandy = this.sim.kandy;
+    const suky = this.activeVisitor;
+    if (!suky) return;
+
+    this.phase = 'suky_move_clean';
+    this.phaseTimer = 7.0;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    suky.holding = 'duster';
+    suky.setSpeech('Honestly Kandy, let me tidy up! ✨');
+    suky.setStatus('Grabbing her feather duster to tidy up!');
+    suky.walkToFloor(908, 672, 134, () => {
+      if (this.phase !== 'suky_move_clean') return;
+      this._hopeReady = true;
+      suky.facing = -1;
+      suky.posture = 'clean_tidy';
+      suky._dirtyPose = true;
+      if (this._kandyReady) this._beginSukyCleaning();
+    });
+
+    if (kandy && kandy.flushQueuedDoorRequest()) return;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech('Sis, stop cleaning & sit down! 😂');
+      kandy.setStatus('Watching Suky tidy the house');
+      kandy.walkToFloor(772, 686, 136, () => {
+        if (this.phase !== 'suky_move_clean') return;
+        this._kandyReady = true;
+        kandy.facing = 1;
+        kandy.posture = 'stand';
+        kandy.holding = 'thumbsup';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginSukyCleaning();
+      });
+    }
+  }
+
+  _beginSukyCleaning() {
+    const kandy = this.sim.kandy;
+    const suky = this.activeVisitor;
+    if (!suky) return;
+
+    this.phase = 'suky_cleaning';
+    this.phaseTimer = SUKY_CLEAN_SECONDS; // 15s cleaning & tidying (+ auto-tidies any knocked props!)
+    this._beatIdx = 0;
+    this._tick = 0;
+
+    suky.waypoints = [];
+    suky.onArrive = null;
+    suky.holding = 'duster';
+    suky.facing = -1;
+    suky.posture = 'clean_tidy';
+    suky.mood = 'happy';
+    suky.setSpeech('Dusting & tidying this place! ✨');
+    suky.setStatus('Cleaning & tidying Kandy’s house! ✨');
+    suky._dirtyPose = true;
+
+    // Suky genuinely tidies any knocked-over mugs/remotes/trophies right back upright!!
+    if (this.sim.world.getKnockedCount() > 0) {
+      this.sim.world.resetAllProps();
+      this.sim.world.spawnBurst(832, 540, 'SPOTLESS! ✨', '#fff078');
+    }
+    this.sim.soundFx.playTidySparkle({ forced: true });
+    this.sim.world.spawnParticles(860, 560, 'confetti', 6);
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.facing = 1;
+      kandy.posture = 'stand';
+      kandy.mood = 'laugh';
+      kandy.setSpeech("You're a cleaning tornado, sis! 😂");
+      kandy.setStatus('Laughing while Suky cleans & tidies');
+      kandy._dirtyPose = true;
+    }
+  }
+
+  _startSukyMoveToSofaWine() {
+    const kandy = this.sim.kandy;
+    const suky = this.activeVisitor;
+    if (!suky) return;
+
+    this.phase = 'suky_move_sofa';
+    this.phaseTimer = 8.0;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    this._furnitureReserved = true;
+    this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    suky.holding = 'wine';
+    suky.setSpeech('Right, wine on the sofa now! 🍷');
+    suky.setStatus('Heading to the sofa with red wine 🍷');
+    suky.walkToFloor(sofaSpot.x, sofaSpot.y, 130, () => {
+      if (this.phase !== 'suky_move_sofa') return;
+      this._hopeReady = true;
+      suky.x = sofaSpot.x; suky.y = sofaSpot.y;
+      suky.scale = ROOM.depthScale(suky.y) * (suky.profile.scale || 0.94);
+      suky.facing = sofaSpot.facing;
+      suky.posture = 'sofa_wine';
+      suky.mood = 'happy';
+      suky._dirtyPose = true;
+      if (this._kandyReady) this._beginSukySofaWine();
+    });
+
+    if (kandy && kandy.flushQueuedDoorRequest()) return;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech('Pouring two glasses of wine! 🍷');
+      kandy.setStatus('Joining Suky for wine & a chat');
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 138, () => {
+        if (this.phase !== 'suky_move_sofa') return;
+        this._kandyReady = true;
+        kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+        kandy.scale = ROOM.depthScale(kandy.y);
+        kandy.facing = chairSpot.facing;
+        kandy.posture = 'armchair_wine';
+        kandy.mood = 'happy';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginSukySofaWine();
+      });
+    }
+  }
+
+  _beginSukySofaWine() {
+    const kandy = this.sim.kandy;
+    const suky = this.activeVisitor;
+    if (!suky) return;
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    this.phase = 'suky_sofa_wine';
+    this.phaseTimer = SUKY_SOFA_WINE_SECONDS; // 16s wine chat about late Mum & Dad + arranged marriage banter!
+    this._beatIdx = 0;
+    this._tick = 0;
+
+    this._furnitureReserved = true;
+    this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+
+    suky.waypoints = [];
+    suky.onArrive = null;
+    suky.x = sofaSpot.x; suky.y = sofaSpot.y;
+    suky.scale = ROOM.depthScale(suky.y) * (suky.profile.scale || 0.94);
+    suky.facing = sofaSpot.facing;
+    suky.holding = 'wine';
+    suky.posture = 'sofa_wine';
+    suky.mood = 'happy';
+    suky.setSpeech('Cheers brother! Missed you! 🍷');
+    suky.setStatus('Drinking wine & chatting with Kandy 🍷');
+    suky._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+      kandy.scale = ROOM.depthScale(kandy.y);
+      kandy.facing = chairSpot.facing;
+      kandy.posture = 'armchair_wine';
+      kandy.mood = 'happy';
+      kandy.setSpeech('Cheers Suky! Great to catch up! 🍷');
+      kandy.setStatus('Drinking wine & reminiscing with Suky');
+      kandy._dirtyPose = true;
+    }
+
+    this.sim.soundFx.playClinkCheers({ forced: true });
+  }
+
+  _startSukyGoodbye() {
+    if (this._furnitureReserved) {
+      this._furnitureReserved = false;
+      this.sim.releaseFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+    }
+
+    const kandy = this.sim.kandy;
+    const suky = this.activeVisitor;
+    if (!suky) return;
+
+    this.phase = 'move_exit';
+    this.phaseTimer = 7.0;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    suky.holding = '';
+    suky.setSpeech('Think about that nice girl! 💍😂');
+    suky.setStatus('Heading to the front door');
+    suky.walkToFloor(1112, 612, 134, () => {
+      if (this.phase !== 'move_exit') return;
+      this._hopeReady = true;
+      suky.facing = 1;
+      suky.posture = 'stand';
+      suky._dirtyPose = true;
+      if (this._kandyReady) this._beginLeavingDoor();
+    });
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech('Haha still happily single, sis! 😂');
+      kandy.setStatus('Walking Suky to the door');
+      const sp = ROOM.KANDY_SPOTS.front_door_service;
+      kandy.walkToFloor(sp.x, sp.y, 142, () => {
+        if (this.phase !== 'move_exit') return;
+        this._kandyReady = true;
+        kandy.facing = 1;
+        kandy.posture = 'stand';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginLeavingDoor();
+      });
+    }
+  }
+
+  // =========================================================================
   // VISITOR #1: HOPE 🦋 (Excited Jump, 15s Cards, Cuddle Pile, 15s VR Co-Op!)
   // =========================================================================
   _triggerHopePetReactionsOnArrival() {
@@ -1869,6 +2247,7 @@ class VisitorManager {
 
     const isMaggie = this.activeId === 'maggie';
     const isLacy = this.activeId === 'lacy';
+    const isSuky = this.activeId === 'suky';
     if (kandy && kandy.state !== 'door_service') {
       kandy.resumeVisitorHost(this);
       kandy.waypoints = [];
@@ -1877,9 +2256,11 @@ class VisitorManager {
       kandy.posture = 'open_door';
       kandy.mood = 'fond';
       kandy.setSpeech(isMaggie ? 'Bye Maggie! Lovely catch-up! ♥'
-        : (isLacy ? 'Bye Lacy! 🌷' : 'Bye Hope! Come back soon! ♥'));
+        : (isLacy ? 'Bye Lacy! 🌷'
+          : (isSuky ? 'Love you sis! Bye! ♥' : 'Bye Hope! Come back soon! ♥')));
       kandy.setStatus(isMaggie ? 'Saying goodbye to Maggie'
-        : (isLacy ? 'Saying goodbye to Lacy' : 'Saying goodbye to Hope'));
+        : (isLacy ? 'Saying goodbye to Lacy'
+          : (isSuky ? 'Saying goodbye to sister Suky' : 'Saying goodbye to Hope')));
       kandy._dirtyPose = true;
     }
 
@@ -1889,9 +2270,10 @@ class VisitorManager {
     visitor.facing = 1;
     if (isLacy) visitor.holding = 'lego_flower';
     visitor.setSpeech(isMaggie ? 'Bye Kandy! Bye Milo! 💐'
-      : (isLacy ? 'Taking it home! 🌷' : 'Bye Kandy! 🦋'));
+      : (isLacy ? 'Taking it home! 🌷'
+        : (isSuky ? 'Call that girl, Kandy! 💍🪷' : 'Bye Kandy! 🦋')));
     visitor.setStatus('Heading home!');
-    visitor.walkToFloor(1152, 578, isMaggie || isLacy ? 132 : 145, () => {
+    visitor.walkToFloor(1152, 578, isMaggie || isLacy || isSuky ? 132 : 145, () => {
       if (this.activeVisitor) {
         this.activeVisitor.visible = false;
         this.activeVisitor.el.style.opacity = '0';
@@ -1947,6 +2329,8 @@ class VisitorManager {
     this.phase = 'idle';
     this._hopeReady = false;
     this._kandyReady = false;
+    this._sukyStartleTimer = 0;
+    this._sukyStartleCooldown = 0;
     this.nextVisitCooldown = rand(52, 82);
 
     const kandy = this.sim.kandy;
@@ -2146,9 +2530,42 @@ class VisitorManager {
         if (this._hopeReady) this._beginLacyFloorPuzzle();
       });
     } else if (this.phase === 'lacy_floor_puzzle') {
-      kandy.walkToFloor(762, 696, 145, () => {
+      kandy.walkToFloor(756, 696, 145, () => {
         if (this.phase !== 'lacy_floor_puzzle') return;
         kandy.facing = 1; kandy.posture = 'floor_puzzle'; kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'suky_greet') {
+      kandy.walkToFloor(982, 656, 148, () => {
+        if (this.phase !== 'suky_greet') return;
+        kandy.facing = 1; kandy.posture = 'hug'; kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'suky_move_clean') {
+      kandy.walkToFloor(772, 686, 145, () => {
+        if (this.phase !== 'suky_move_clean') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._beginSukyCleaning();
+      });
+    } else if (this.phase === 'suky_cleaning') {
+      kandy.walkToFloor(772, 686, 145, () => {
+        if (this.phase !== 'suky_cleaning') return;
+        kandy.facing = 1; kandy.posture = 'stand'; kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'suky_move_sofa') {
+      const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 145, () => {
+        if (this.phase !== 'suky_move_sofa') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._beginSukySofaWine();
+      });
+    } else if (this.phase === 'suky_sofa_wine') {
+      const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 145, () => {
+        if (this.phase !== 'suky_sofa_wine') return;
+        kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+        kandy.scale = ROOM.depthScale(kandy.y);
+        kandy.facing = chairSpot.facing;
+        kandy.posture = 'armchair_wine';
+        kandy._dirtyPose = true;
       });
     } else if (this.phase === 'move_exit') {
       const sp = ROOM.KANDY_SPOTS.front_door_service;
@@ -2169,6 +2586,7 @@ class VisitorManager {
     if (this.activeVisitor) {
       this.activeVisitor.update(dt);
     }
+    this._updateSukyPetStartle(dt);
 
     if (this.phase === 'idle') {
       if (this._pendingDoorbellAfterRani && !this._isDoorBusyWithRani()) {
@@ -2204,8 +2622,11 @@ class VisitorManager {
           if (this.activeVisitor) { this.activeVisitor.x = 1028; this.activeVisitor.y = 668; }
           this._startGavinMoveToParty();
         } else if (this.activeId === 'lacy') {
-          if (this.activeVisitor) { this.activeVisitor.x = 1042; this.activeVisitor.y = 656; }
+          if (this.activeVisitor) { this.activeVisitor.x = 1060; this.activeVisitor.y = 656; }
           this._startLacyHighFive();
+        } else if (this.activeId === 'suky') {
+          if (this.activeVisitor) { this.activeVisitor.x = 1042; this.activeVisitor.y = 656; }
+          this._startSukyGreeting();
         } else {
           if (this.activeVisitor) { this.activeVisitor.x = 1062; this.activeVisitor.y = 668; }
           this._startExcitedJumpGreeting();
@@ -2483,6 +2904,122 @@ class VisitorManager {
       }
 
       if (this.phaseTimer <= 0) this._startLacyGoodbyeWithFlower();
+    // ---------- SUKY PHASES ----------
+    } else if (this.phase === 'suky_greet') {
+      if (this.phaseTimer <= 0) this._startSukyMoveToClean();
+    } else if (this.phase === 'suky_move_clean') {
+      if (this.phaseTimer <= 0) this._beginSukyCleaning();
+    } else if (this.phase === 'suky_cleaning') {
+      const elapsed = SUKY_CLEAN_SECONDS - this.phaseTimer;
+      const kandy = this.sim.kandy;
+      const suky = this.activeVisitor;
+      const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
+
+      if (this._tick >= 2.6 && this._sukyStartleTimer <= 0) {
+        this._tick = 0;
+        if (suky) this.sim.world.spawnParticles(suky.x - 30, suky.y - 125, 'confetti', 4);
+        this.sim.soundFx.playTidySparkle();
+      }
+
+      if (this._beatIdx === 0 && elapsed >= 3.8) {
+        this._beatIdx = 1;
+        // If Suky hasn't jumped startled yet, invite curious Milo (or Raja) to innocently trot over & say hi!
+        if (this._sukyStartleCount === 0 && suky) {
+          const curious = [this.sim.cats.milo, this.sim.cats.raja].find(
+            (p) => p && p.visible && !p.inSocialScript && !p.isBusyOutsideOrDoor()
+          );
+          if (curious) {
+            curious.ensureOnFloor(() => {
+              if (this.phase !== 'suky_cleaning' || !this.activeVisitor) return;
+              const pt = ROOM.clampToWalkableFloor(this.activeVisitor.x - 62, this.activeVisitor.y + 12);
+              curious.setSpeech(curious.id === 'milo' ? 'ARF! Hi!' : 'prrr-ip?');
+              curious.walkToFloor(pt.x, pt.y, 'walk', () => {
+                curious.facing = 1;
+                curious.startSpotAction({ label: 'Living Room' }, 'sit');
+              });
+            });
+          }
+        }
+        if (suky && this._sukyStartleTimer <= 0) suky.setSpeech('A nice wife would keep this spotless! 😂');
+        if (kandyHere) kandy.setSpeech('Here we go again, Suky!! 😂');
+      } else if (this._beatIdx === 1 && elapsed >= 7.8) {
+        this._beatIdx = 2;
+        // Zip over to dust near the kitchen/hallway too!
+        if (suky) {
+          suky.holding = 'duster';
+          if (this._sukyStartleTimer <= 0) suky.setSpeech('Quick tidy by the kitchen too! ✨');
+          suky.walkToFloor(540, 646, 134, () => {
+            if (this.phase !== 'suky_cleaning' || !this.activeVisitor) return;
+            this.activeVisitor.facing = -1;
+            if (this._sukyStartleTimer <= 0) {
+              this.activeVisitor.posture = 'clean_tidy';
+              this.activeVisitor.setSpeech('Sparkling clean now! ✨');
+            }
+            this.sim.soundFx.playTidySparkle();
+            this.sim.world.spawnParticles(505, 520, 'confetti', 6);
+          });
+        }
+      } else if (this._beatIdx === 2 && elapsed >= 12.0) {
+        this._beatIdx = 3;
+        if (suky && this._sukyStartleTimer <= 0) suky.setSpeech('All spotless! Time for wine!! 🍷');
+        if (kandyHere) kandy.setSpeech("Now you're talking, sis!! 🍷");
+      }
+
+      if (this.phaseTimer <= 0) this._startSukyMoveToSofaWine();
+    } else if (this.phase === 'suky_move_sofa') {
+      if (this.phaseTimer <= 0) this._beginSukySofaWine();
+    } else if (this.phase === 'suky_sofa_wine') {
+      const elapsed = SUKY_SOFA_WINE_SECONDS - this.phaseTimer;
+      const kandy = this.sim.kandy;
+      const suky = this.activeVisitor;
+      const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
+
+      // Heartfelt beats remembering Mum & Dad -> Hilarious sister arranged-marriage banter!
+      if (this._beatIdx === 0 && elapsed >= 3.6) {
+        this._beatIdx = 1;
+        if (suky) {
+          suky.mood = 'fond';
+          suky.setSpeech('Really miss Mum & Dad today... ♥');
+          suky.setStatus('Reminiscing about Mum & Dad with Kandy ♥');
+          suky._dirtyPose = true;
+        }
+        if (kandyHere) {
+          kandy.mood = 'fond';
+          kandy.setSpeech('Me too sis, every single day ♥');
+          kandy._dirtyPose = true;
+        }
+        this.sim.world.spawnParticles(762, 505, 'heart', 5);
+      } else if (this._beatIdx === 1 && elapsed >= 7.8) {
+        this._beatIdx = 2;
+        if (suky) {
+          suky.mood = 'fond';
+          suky.setSpeech('Mum & Dad would be proud of us ♥');
+          suky._dirtyPose = true;
+        }
+        if (kandyHere) {
+          kandy.mood = 'fond';
+          kandy.setSpeech('To Mum & Dad — always in our hearts 🍷');
+          kandy._dirtyPose = true;
+        }
+        this.sim.soundFx.playClinkCheers();
+        this.sim.world.spawnParticles(762, 505, 'heart', 4);
+      } else if (this._beatIdx === 2 && elapsed >= 12.0) {
+        this._beatIdx = 3;
+        if (suky) {
+          suky.mood = 'laugh';
+          suky.setSpeech('So... Auntie knows a lovely girl! 💍😂');
+          suky.setStatus('Trying to arrange a marriage for Kandy! 💍');
+          suky._dirtyPose = true;
+        }
+        if (kandyHere) {
+          kandy.mood = 'laugh';
+          kandy.setSpeech('NOT AN ARRANGED MARRIAGE!! 😂🙈');
+          kandy.setStatus('Dodging Suky’s matchmaking! 😂');
+          kandy._dirtyPose = true;
+        }
+      }
+
+      if (this.phaseTimer <= 0) this._startSukyGoodbye();
     // ---------- SHARED EXIT ----------
     } else if (this.phase === 'move_exit') {
       if (this.phaseTimer <= 0) this._beginLeavingDoor();
