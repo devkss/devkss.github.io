@@ -117,6 +117,44 @@ class RoomWorld {
 
       <!-- Swinging kitchen cat flap -->
       <div class="cat-flap-overlay" id="catFlapOverlay"></div>
+
+      <!-- Animated Open Kitchen Back Door Overlay (hidden when closed; shows sunny garden when Kandy opens it for Rani!) -->
+      <div class="door-open-overlay door-open-back" id="backDoorOverlay" aria-hidden="true">
+        <svg viewBox="0 0 110 460" width="110" height="460" style="overflow:visible;">
+          <!-- Open doorway showing sunny blue sky, green garden tree, lawn & patio outside -->
+          <polygon points="8,12 80,28 80,410 8,448" fill="#7ecbf2" stroke="${OUTLINE}" stroke-width="2.6"/>
+          <path d="M 8,165 C 28,120 62,126 80,158 L 80,275 L 8,285 Z" fill="#4f9438"/>
+          <polygon points="8,270 80,255 80,368 8,395" fill="#7ac84c"/>
+          <polygon points="8,382 80,358 80,410 8,448" fill="#d9ccb3"/>
+          <!-- White uPVC back door leaf swung open inward/outward with cat flap -->
+          <polygon points="8,12 -32,26 -32,438 8,448" fill="#f7f4ec" stroke="${OUTLINE}" stroke-width="2.8" stroke-linejoin="round"/>
+          <polygon points="-24,42 0,34 0,210 -24,218" fill="#d4effc" stroke="${OUTLINE}" stroke-width="2"/>
+        </svg>
+      </div>
+
+      <!-- Rani peeking & meowing outside the Kitchen Back Door to come back in! -->
+      <div class="rani-door-wait rani-wait-back" id="backDoorRaniWait" aria-hidden="true">
+        <div class="rani-wait-bubble">MEOW! LET ME IN! 👑</div>
+      </div>
+
+      <!-- Animated Open KANDY Front Door Overlay (hidden when closed; shows sunlit street when Kandy opens it for Rani!) -->
+      <div class="door-open-overlay door-open-front" id="frontDoorOverlay" aria-hidden="true">
+        <svg viewBox="0 0 88 320" width="88" height="320" style="overflow:visible;">
+          <!-- Open front doorway showing sunlit sky, yellow-brick British house across street & doormat glow -->
+          <polygon points="8,16 54,6 54,300 8,282" fill="#8fd3f6" stroke="${OUTLINE}" stroke-width="2.6"/>
+          <polygon points="8,120 54,110 54,232 8,224" fill="#d1b077"/>
+          <rect x="23" y="134" width="16" height="22" fill="#bde6ff" stroke="${OUTLINE}" stroke-width="1.6"/>
+          <polygon points="8,224 54,232 54,300 8,282" fill="#cfc6b4"/>
+          <!-- White paneled front door leaf swung open outward neatly inside the door frame! -->
+          <polygon points="54,6 82,18 82,306 54,300" fill="#f5f1e6" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round"/>
+          <ellipse cx="68" cy="48" rx="7" ry="15" fill="#d4effc" stroke="${OUTLINE}" stroke-width="1.8"/>
+        </svg>
+      </div>
+
+      <!-- Rani meowing outside the KANDY Front Door to come back in! -->
+      <div class="rani-door-wait rani-wait-front" id="frontDoorRaniWait" aria-hidden="true">
+        <div class="rani-wait-bubble">MEOW! OPEN UP! 👑</div>
+      </div>
     `;
     this.stageEl.appendChild(this.ambientLayer);
 
@@ -320,6 +358,39 @@ class RoomWorld {
     if (el) el.textContent = this.monitorText;
   }
 
+  triggerKandyTyping() {
+    const msgs = [
+      'biddyboo V1.5!',
+      'git push origin',
+      'coffee.exe ☕',
+      'Rani = Boss 👑',
+      'PSA 10 pull! ✨',
+      'coding live 💻',
+    ];
+    this.monitorText = msgs[Math.floor(Math.random() * msgs.length)];
+    this.monitorTimer = 6.5;
+    const el = this.ambientLayer.querySelector('#pcScreenText');
+    if (el) el.textContent = this.monitorText;
+  }
+
+  setTvOn(on) {
+    this.tvOn = Boolean(on);
+    const tvEl = this.ambientLayer.querySelector('#tvOverlay');
+    if (tvEl) tvEl.classList.toggle('tv-off', !this.tvOn);
+  }
+
+  setDoorOpen(door, isOpen) {
+    const id = door === 'back' ? '#backDoorOverlay' : '#frontDoorOverlay';
+    const el = this.ambientLayer.querySelector(id);
+    if (el) el.classList.toggle('is-open', Boolean(isOpen));
+  }
+
+  setRaniWaitingOutside(door, waiting) {
+    const id = door === 'back' ? '#backDoorRaniWait' : '#frontDoorRaniWait';
+    const el = this.ambientLayer.querySelector(id);
+    if (el) el.classList.toggle('is-waiting', Boolean(waiting));
+  }
+
   // Drop a playable cartoon yarn ball or cat treat onto the floor!
   spawnToy(type, x, y) {
     // Keep max 4 active toys/treats so the house stays tidy
@@ -383,19 +454,26 @@ class RoomWorld {
     for (let i = 0; i < count; i++) {
       const el = document.createElement('div');
       el.className = `particle particle-${kind}`;
-      const size = kind === 'sand' ? 5 + Math.random() * 4 : (kind === 'drop' ? 6 : 9 + Math.random() * 6);
-      el.style.width = `${size}px`;
-      el.style.height = `${size}px`;
+      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'heart';
+      if (kind === 'heart') el.textContent = '♥';
+      const size = kind === 'sand' ? 5 + Math.random() * 4
+        : (kind === 'drop' ? 6
+        : (kind === 'bubble' ? 7 + Math.random() * 7
+        : (kind === 'steam' ? 10 + Math.random() * 7 : 9 + Math.random() * 6)));
+      if (kind !== 'heart') {
+        el.style.width = `${size}px`;
+        el.style.height = `${size}px`;
+      }
       this.particlesLayer.appendChild(el);
       this.particles.push({
         el,
-        x: x + (Math.random() - 0.5) * 18,
-        y: y + (Math.random() - 0.5) * 8,
-        vx: (Math.random() - 0.5) * (kind === 'sand' ? 90 : 55),
-        vy: -35 - Math.random() * 65,
-        gravity: kind === 'note' ? -15 : 190,
-        life: 0.55 + Math.random() * 0.4,
-        maxLife: 0.9,
+        x: x + (Math.random() - 0.5) * 20,
+        y: y + (Math.random() - 0.5) * 10,
+        vx: (Math.random() - 0.5) * (kind === 'sand' ? 90 : (isFloat ? 26 : 55)),
+        vy: isFloat ? (-26 - Math.random() * 34) : (-35 - Math.random() * 65),
+        gravity: isFloat ? -12 : 190,
+        life: isFloat ? (0.85 + Math.random() * 0.45) : (0.55 + Math.random() * 0.4),
+        maxLife: isFloat ? 1.25 : 0.9,
       });
     }
   }

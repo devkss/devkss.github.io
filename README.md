@@ -1,12 +1,19 @@
-# www.biddyboo.co.uk 🐾 (`V1.4`)
+# www.biddyboo.co.uk 🐾 (`V1.5`)
 
-Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
+Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
 ## Cast & Personalities
+- **Kandy** *(Friendly Pet Dad & Butler to Rani — Glasses, Beard & Beige Hoodie)*: Loves all the pets, remarks that **Rani is his favourite**, immediately stops whatever he is doing to open the **KANDY Front Door** or **Kitchen Back Door** whenever Rani meows to go out or come back in, walks up and down the stairs, makes coffee in the kitchen, washes up at the sink, works sitting at the PC, sits watching TV, plays ball with Milo & Raja, pets Billie, and shows off a shiny holo trading card!
 - **Rani** *(Queen of the House — Golden Tiara)*: Fluffy tortoiseshell with her signature creamy-blonde front paw. Refuses to use the cat flap (loudly meows at the **KANDY** front door and kitchen back door for royal service!), naps on the PC desk keyboard, ignores Raja's play attempts before swatting him away, accepts quiet hellos from Billie, and scares Milo under the sofa with a single loud `MEOW!!!`.
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.5
+- Added **Kandy** (`kandySvgBuilder.js` + `kandyAI.js`) modeled directly from his cartoon portrait (glasses, salt-and-pepper beard & buzz cut, beige pullover hoodie, blue jeans, and sparkly holo card easter egg!).
+- Built **Royal Door Service for Rani**: Kandy immediately drops whatever he is doing (even hurrying down from upstairs!) to swing open the animated **KANDY Front Door** or **Kitchen Back Door** whenever Rani meows to go out OR meows from outside to come back in!
+- Added Kandy's full daily life & pet interactions: climbing up/down the stairs with ceiling stairwell clipping, making coffee (with steam & brew SFX), washing up at the sink (with soap bubbles & splash SFX), working at the PC (with developer screen text & keyboard clicks), watching TV on the sofa, petting Rani (*"Rani's my favourite ♥"*), playing ball with Milo & Raja, and petting Billie.
+- Updated desktop, tablet, and phone HUDs cleanly for all 5 cast members and bumped the About popup to `V1.5`.
 
 ## What's New in V1.4
 - Upgraded [soundFx.js](src/engine/soundFx.js) from raw cartoon oscillators to a **vocal-tract bioacoustic voice synthesizer** (dynamic 3-formant resonators, glottal harmonics, breath airflow & cozy room acoustics) giving every animal its own distinct, realistic, short-and-sweet sounds:

@@ -2,7 +2,7 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
-const APP_VERSION = 'V1.4';
+const APP_VERSION = 'V1.5';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {
@@ -181,13 +181,49 @@ const CAT_PROFILES = {
       blepOnSleep: false,
     },
   },
+
+  kandy: {
+    id: 'kandy',
+    species: 'human',
+    name: 'Kandy',
+    title: 'Friendly Pet Dad & Butler to Rani',
+    badgeIcon: '👓',
+    gender: 'male',
+    coatType: 'beige-hoodie-jeans',
+    accessory: 'glasses',
+    scale: 1.0,
+    palette: {
+      skin: '#e09b6c',        // warm golden-tan skin tone from portrait
+      skinLight: '#f1b88a',   // bright sunlit skin highlight
+      skinDark: '#bc764c',    // warm cel shadow
+      hairDark: '#363232',    // close-cropped dark salt-and-pepper hair
+      beardDark: '#353232',   // neatly trimmed dark beard
+      beardGrey: '#9aa0a6',   // signature silver-grey salt-and-pepper beard streaks
+      glasses: '#1d1816',     // bold black rectangular frames
+      hoodie: '#d5ba94',      // signature warm sand/beige pullover hoodie
+      hoodieLight: '#e9d6b8', // soft hoodie highlight
+      hoodieDark: '#ab906b',  // cel hoodie fold & cuffs
+      jeans: '#4f7da6',       // classic medium blue jeans
+      jeansDark: '#35597a',   // shaded back leg jeans
+      shoe: '#363b47',        // dark casual trainers
+      shoeDark: '#23262e',
+    },
+    defaultMood: 'happy',
+    personality: {
+      summary: 'Friendly, cheerful human who loves all the pets (especially Rani — his favourite!), drops everything to open the front or back door whenever Rani meows to go out or come in, makes coffee, washes up, works at his PC, watches TV, goes up and down stairs, plays ball with Milo & Raja, and gives Billie gentle pets.',
+      favoriteSpots: ['kitchen_coffee', 'kitchen_sink', 'pc_work', 'sofa_tv', 'stairs'],
+      blepOnSleep: false,
+    },
+  },
 };
 
 const CAT_ORDER = ['rani', 'raja', 'billie', 'milo'];
+const CAST_ORDER = ['rani', 'raja', 'billie', 'milo', 'kandy'];
 
 global.BiddyBoo = global.BiddyBoo || {};
 global.BiddyBoo.APP_VERSION = APP_VERSION;
 global.BiddyBoo.OUTLINE = OUTLINE;
 global.BiddyBoo.CAT_PROFILES = CAT_PROFILES;
 global.BiddyBoo.CAT_ORDER = CAT_ORDER;
+global.BiddyBoo.CAST_ORDER = CAST_ORDER;
 })(window);

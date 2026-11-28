@@ -1,0 +1,788 @@
+// Autonomous Human Character AI for KANDY (www.biddyboo.co.uk V1.5)
+// Friendly pet dad & devoted butler to Queen Rani!
+// Actions:
+//   - Instant-interrupt Royal Door Service for Rani (Front KANDY Door & Kitchen Back Door, OUT and BACK IN!)
+//   - Walking up & down the stairs (smooth diagonal climb with ceiling stairwell clip)
+//   - Making coffee at the red kitchen coffee maker (steam + brew SFX)
+//   - Washing up at the kitchen sink (soap bubbles + water splash SFX)
+//   - Working sitting at the PC desk (animated typing + developer screen text + keyboard SFX)
+//   - Sitting on the navy sofa watching TV (turns TV on + cozy coffee mug)
+//   - Loving Rani ("She is my favourite! ♥"), playing ball with Milo & Raja, and petting Billie!
+
+(function (global) {
+const { CAT_PROFILES, renderKandySVG, ROOM } = global.BiddyBoo;
+
+function rand(lo, hi) {
+  return lo + Math.random() * (hi - lo);
+}
+
+function pickWeighted(items) {
+  let total = 0;
+  for (const it of items) total += Math.max(0, it.w);
+  if (total <= 0) return items[0];
+  let r = Math.random() * total;
+  for (const it of items) {
+    r -= Math.max(0, it.w);
+    if (r <= 0) return it;
+  }
+  return items[items.length - 1];
+}
+
+class KandyActor {
+  constructor(sim, startX, startY) {
+    this.id = 'kandy';
+    this.profile = CAT_PROFILES.kandy;
+    this.isHuman = true;
+    this.sim = sim;
+
+    this.x = startX;
+    this.y = startY;
+    this.facing = -1;
+    this.scale = ROOM.depthScale(startY);
+
+    // Smooth locomotion & subtle bounce
+    this.currentVel = 0;
+    this.moveSpeed = 128;
+
+    // Visual rig state
+    this.posture = 'stand';
+    this.mood = 'happy';
+    this.holding = 'coffee';
+    this.phase = 0.4;
+    this.speech = '';
+    this.visible = true;
+    this.blink = 0;
+    this.blinkTimer = rand(2.5, 5.5);
+
+    // State machine: 'idle' | 'walking' | 'action' | 'stairs_up' | 'upstairs' | 'stairs_down' | 'door_service'
+    this.state = 'action';
+    this.activeAction = 'stand';
+    this.statusText = 'Chilling with the gang!';
+    this.stateTimer = 3.2;
+    this._actionTick = 0;
+    this.waypoints = [];
+    this.onArrive = null;
+
+    // Staircase interpolation
+    this.stairProgress = 0; // 0 = bottom, 1 = top
+    this.stairClipTop = 0;  // dynamic ceiling clip px when ascending/descending stairs
+
+    // High-priority Rani Door Service queue ({ door: 'front'|'back', dir: 'out'|'in' })
+    this.doorRequest = null;
+    this.doorServiceStage = null;
+    this.doorServiceTimer = 0;
+    this.petTarget = null;
+    this.inSocialScript = false;
+
+    this._renderAccum = 0;
+    this._dirtyPose = true;
+
+    // DOM element (lives in the same depth-sorted layer-cats so Kandy walks cleanly in front of / behind pets!)
+    this.el = document.createElement('div');
+    this.el.className = 'cat-actor cat-kandy kandy-actor';
+    this.el.dataset.cat = 'kandy';
+    this.el.title = 'Kandy — Click to say hi or see his holo card!';
+
+    this.svgWrap = document.createElement('div');
+    this.svgWrap.className = 'cat-svg-wrap';
+    this.el.appendChild(this.svgWrap);
+
+    this.el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.handleClick();
+    });
+
+    this.sim.catsLayer.appendChild(this.el);
+    this._renderSvgNow();
+    this._applyTransform();
+  }
+
+  setStatus(text) {
+    this.statusText = text;
+  }
+
+  setSpeech(text) {
+    if (this.speech !== text) {
+      this.speech = text;
+      this._dirtyPose = true;
+    }
+  }
+
+  // User clicked Kandy (or his top pill!)
+  handleClick() {
+    if (this.state === 'door_service') return;
+    if (this.state === 'upstairs') {
+      // Call Kandy back downstairs!
+      this.setStatus('Coming right down!');
+      this._startStairsDown(() => this._showPortraitWave());
+      return;
+    }
+    if (this.state === 'stairs_up' || this.state === 'stairs_down') return;
+    this._showPortraitWave();
+  }
+
+  _showPortraitWave() {
+    this._cancelCurrentTask();
+    this.state = 'action';
+    this.activeAction = 'greet';
+    this.posture = 'stand';
+    this.mood = 'laugh';
+    this.holding = Math.random() < 0.65 ? 'card' : 'thumbsup';
+    this.stateTimer = 3.2;
+    const lines = [
+      'Hey everyone! 👍',
+      'Check this holo! ✨',
+      "Rani's my favourite ♥",
+      'PSA 10 pull! ✨',
+    ];
+    this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
+    this.setStatus(this.holding === 'card' ? 'Showing off a holo card!' : 'Giving a friendly thumbs up!');
+    this.sim.world.spawnBurst(this.x, this.y - 210, this.holding === 'card' ? '✨' : '👍', '#ffe57f');
+    this._dirtyPose = true;
+  }
+
+  _cancelCurrentTask() {
+    this.waypoints = [];
+    this.onArrive = null;
+    this.currentVel = 0;
+    this.holding = '';
+    this.stairClipTop = 0;
+    if (this.petTarget) {
+      this.petTarget.inSocialScript = false;
+      this.petTarget = null;
+    }
+    this.inSocialScript = false;
+  }
+
+  walkToFloor(tx, ty, speed = 132, onArrive = null) {
+    const clamped = ROOM.clampToWalkableFloor(tx, ty);
+    this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
+    this.onArrive = onArrive;
+    this.moveSpeed = speed;
+    this.state = 'walking';
+    this.posture = 'walk';
+    this.mood = 'happy';
+    this.holding = '';
+    this._dirtyPose = true;
+  }
+
+  // =========================================================================
+  // PRIORITY #1: ROYAL DOOR SERVICE FOR QUEEN RANI (OUT OR BACK IN!)
+  // Immediately interrupts WHATEVER Kandy is doing!
+  // =========================================================================
+  requestDoorService(door, dir) {
+    // Don't duplicate an identical in-progress request
+    if (this.doorRequest && this.doorRequest.door === door && this.doorRequest.dir === dir) return;
+
+    this.doorRequest = { door, dir };
+    const doorLabel = door === 'back' ? 'Kitchen Back Door' : 'KANDY Front Door';
+
+    // If Kandy is upstairs or climbing up, IMMEDIATELY turn around and hurry downstairs!
+    if (this.state === 'upstairs' || this.state === 'stairs_up') {
+      this.setSpeech('Coming, Rani!');
+      this.setStatus(`Hurrying downstairs for Rani!`);
+      this._startStairsDown(() => this._executeDoorService());
+      return;
+    }
+    if (this.state === 'stairs_down') {
+      // Already coming down — chain straight to the door as soon as feet hit the living room!
+      this.setSpeech('Coming, Rani!');
+      this.setStatus(`Hurrying to ${doorLabel} for Rani!`);
+      this.onArrive = () => this._executeDoorService();
+      return;
+    }
+
+    // Interrupt coffee, washing up, PC work, TV watching, walking, or petting immediately!
+    this._cancelCurrentTask();
+    this._executeDoorService();
+  }
+
+  _executeDoorService() {
+    const req = this.doorRequest;
+    if (!req) return;
+    const { door, dir } = req;
+    const spot = door === 'back' ? ROOM.KANDY_SPOTS.back_door_service : ROOM.KANDY_SPOTS.front_door_service;
+    const doorLabel = door === 'back' ? 'Kitchen Back Door' : 'KANDY Front Door';
+
+    this.state = 'door_service';
+    this.doorServiceStage = 'walking_to_door';
+    this.inSocialScript = true;
+
+    const rushLine = dir === 'out'
+      ? (Math.random() < 0.5 ? 'Coming, Rani! 👑' : 'On my way, Your Majesty!')
+      : (Math.random() < 0.5 ? 'Back already, Rani?!' : 'Coming, princess! 👑');
+    this.setSpeech(rushLine);
+    this.setStatus(`Stopping everything for Rani (${doorLabel})!`);
+
+    // Walk briskly to the exact door!
+    const clamped = ROOM.clampToWalkableFloor(spot.x, spot.y);
+    this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
+    this.moveSpeed = 190; // brisk eager pet-dad hurry!
+    this.posture = 'walk';
+    this.mood = 'excited';
+    this.holding = '';
+    this._dirtyPose = true;
+
+    this.onArrive = () => {
+      this.facing = spot.facing;
+      this.posture = 'open_door';
+      this.mood = 'fond';
+      this.currentVel = 0;
+      this.doorServiceStage = 'opening';
+      this.doorServiceTimer = 1.95;
+
+      // Swing the cartoon door open + latch SFX!
+      this.sim.world.setDoorOpen(door, true);
+      this.sim.soundFx.playDoorOpen({ forced: true });
+
+      if (dir === 'out') {
+        this.setSpeech('After you, my favourite! 👑');
+        this.setStatus(`Opening ${doorLabel} for Rani!`);
+        this.sim.onKandyOpenedDoorForRani(door, 'out');
+      } else {
+        this.setSpeech('Welcome back, my favourite ♥');
+        this.setStatus(`Letting Rani back in!`);
+        this.sim.onKandyOpenedDoorForRani(door, 'in');
+      }
+      this._dirtyPose = true;
+    };
+  }
+
+  _updateDoorService(dt) {
+    if (this.doorServiceStage === 'walking_to_door') {
+      this._stepWalkWaypoints(dt);
+      return;
+    }
+
+    this.doorServiceTimer -= dt;
+    if (this.doorServiceStage === 'opening' && this.doorServiceTimer <= 0) {
+      // Door has stayed open long enough for Rani to strut out or back in — close it gently!
+      const req = this.doorRequest;
+      if (req) {
+        this.sim.world.setDoorOpen(req.door, false);
+        this.sim.soundFx.playDoorClose({ forced: true });
+      }
+      this.doorServiceStage = 'closing';
+      this.doorServiceTimer = 1.3;
+      this.posture = 'stand';
+      this.mood = 'fond';
+      this.setSpeech(req?.dir === 'out' ? "Don't go far, Rani!" : "Rani's my favourite ♥");
+      this.setStatus('Closed the door for Rani');
+      this._dirtyPose = true;
+    } else if (this.doorServiceStage === 'closing' && this.doorServiceTimer <= 0) {
+      this.doorRequest = null;
+      this.doorServiceStage = null;
+      this.inSocialScript = false;
+      this.setSpeech('');
+      this.state = 'idle';
+      this.stateTimer = rand(0.9, 1.8);
+    }
+  }
+
+  // =========================================================================
+  // GOING UP AND DOWN THE STAIRS (Smooth diagonal climb + ceiling stairwell clip!)
+  // =========================================================================
+  startGoUpstairs() {
+    const sp = ROOM.STAIRS_PATH;
+    this.setStatus('Heading to the stairs');
+    this.walkToFloor(sp.approachX, sp.approachY, 130, () => {
+      this.state = 'stairs_up';
+      this.posture = 'climb_stairs';
+      this.facing = -1; // climbing up-left along the white banister!
+      this.stairProgress = 0;
+      this.setSpeech('Popping upstairs!');
+      this.setStatus('Going up the stairs');
+      this._dirtyPose = true;
+    });
+  }
+
+  _startStairsDown(afterDownCb = null) {
+    this.visible = true;
+    this.el.style.opacity = '1';
+    this.state = 'stairs_down';
+    this.posture = 'climb_stairs';
+    this.facing = 1; // walking down-right!
+    this.stairProgress = Math.min(1, this.stairProgress || 1);
+    this.onArrive = afterDownCb;
+    this.setStatus('Coming down the stairs');
+    this._dirtyPose = true;
+  }
+
+  _updateStairs(dt) {
+    const sp = ROOM.STAIRS_PATH;
+    const speed = this.doorRequest ? 0.56 : 0.34; // faster when rushing down for Rani!
+    if (this.state === 'stairs_up') {
+      this.stairProgress = Math.min(1, this.stairProgress + dt * speed);
+      this.x = sp.bottomX + (sp.topX - sp.bottomX) * this.stairProgress;
+      this.y = sp.bottomY + (sp.topY - sp.bottomY) * this.stairProgress;
+      this.scale = 0.85 - this.stairProgress * 0.14;
+      if (this.stairProgress > 0.35) this.setSpeech('');
+      if (this.stairProgress >= 1) {
+        this.visible = false;
+        this.el.style.opacity = '0';
+        this.state = 'upstairs';
+        this.stateTimer = rand(4.5, 7.5);
+        this.setStatus('Upstairs for a moment');
+        // If Rani requested a door right as he reached the top, come straight back down!
+        if (this.doorRequest) {
+          this._startStairsDown(() => this._executeDoorService());
+        }
+      }
+    } else if (this.state === 'stairs_down') {
+      this.stairProgress = Math.max(0, this.stairProgress - dt * speed);
+      this.x = sp.bottomX + (sp.topX - sp.bottomX) * this.stairProgress;
+      this.y = sp.bottomY + (sp.topY - sp.bottomY) * this.stairProgress;
+      this.scale = 0.85 - this.stairProgress * 0.14;
+      if (this.stairProgress <= 0) {
+        this.stairClipTop = 0;
+        this.x = sp.approachX;
+        this.y = sp.approachY;
+        this.scale = ROOM.depthScale(this.y);
+        const cb = this.onArrive;
+        this.onArrive = null;
+        if (cb) cb();
+        else if (this.doorRequest) this._executeDoorService();
+        else {
+          this.state = 'idle';
+          this.posture = 'stand';
+          this.stateTimer = 0.7;
+          this.setStatus('Back downstairs!');
+        }
+      }
+    }
+  }
+
+  // =========================================================================
+  // KANDY'S AUTONOMOUS DAILY ACTIVITIES & LOVING PET INTERACTIONS
+  // =========================================================================
+  pickNextBehavior() {
+    if (this.doorRequest) {
+      this._executeDoorService();
+      return;
+    }
+
+    const choices = [];
+
+    // 1. Make coffee in the kitchen!
+    choices.push({
+      w: 16,
+      fn: () => {
+        const sp = ROOM.KANDY_SPOTS.kitchen_coffee;
+        this.setStatus('Heading to make coffee');
+        this.walkToFloor(sp.x, sp.y, 132, () => {
+          this.facing = sp.facing;
+          this.state = 'action';
+          this.activeAction = 'coffee';
+          this.posture = 'coffee';
+          this.mood = 'happy';
+          this.stateTimer = rand(4.8, 6.8);
+          this._actionTick = 0;
+          this.setSpeech('Time for coffee! ☕');
+          this.setStatus('Making coffee in kitchen');
+          this.sim.soundFx.playCoffeeBrew();
+          this.sim.world.spawnParticles(306, 396, 'steam', 4);
+          this._dirtyPose = true;
+        });
+      },
+    });
+
+    // 2. Wash up at the kitchen sink!
+    choices.push({
+      w: 15,
+      fn: () => {
+        const sp = ROOM.KANDY_SPOTS.kitchen_sink;
+        this.setStatus('Heading to wash up');
+        this.walkToFloor(sp.x, sp.y, 128, () => {
+          this.facing = sp.facing;
+          this.state = 'action';
+          this.activeAction = 'wash_dishes';
+          this.posture = 'wash_dishes';
+          this.mood = 'happy';
+          this.stateTimer = rand(4.8, 6.8);
+          this._actionTick = 0;
+          this.setSpeech('Washing up! 🫧');
+          this.setStatus('Washing up at the sink');
+          this.sim.soundFx.playWaterSplash();
+          this.sim.world.spawnParticles(228, 434, 'bubble', 5);
+          this._dirtyPose = true;
+        });
+      },
+    });
+
+    // 3. Work sitting at the PC!
+    choices.push({
+      w: 16,
+      fn: () => {
+        const sp = ROOM.KANDY_SPOTS.pc_work;
+        this.setStatus('Heading to work at PC');
+        this.walkToFloor(sp.x, sp.y, 130, () => {
+          // If Queen Rani is napping on the PC desk, smile fondly & admire her instead!
+          const rani = this.sim.cats.rani;
+          if (rani.visible && (rani.currentSpot === 'pc_desk' || rani.currentSpot === 'office_chair')) {
+            this.facing = 1;
+            this.state = 'action';
+            this.activeAction = 'pet_rani_desk';
+            this.posture = 'stand';
+            this.mood = 'fond';
+            this.holding = 'thumbsup';
+            this.stateTimer = 4.2;
+            this.setSpeech("Rani's my favourite ♥");
+            this.setStatus('Letting Rani rule the PC desk!');
+            this.sim.world.spawnParticles(rani.x, rani.y - 46, 'heart', 3);
+            this.sim.soundFx.playPurr('rani');
+            this._dirtyPose = true;
+            return;
+          }
+          this.facing = sp.facing;
+          this.state = 'action';
+          this.activeAction = 'sit_pc';
+          this.posture = 'sit_pc';
+          this.mood = 'focus';
+          this.stateTimer = rand(5.5, 8.2);
+          this._actionTick = 0;
+          this.setSpeech('Coding BiddyBoo!');
+          this.setStatus('Working at the PC');
+          this.sim.world.triggerKandyTyping();
+          this.sim.soundFx.playKeyClick();
+          this._dirtyPose = true;
+        });
+      },
+    });
+
+    // 4. Sit on the navy sofa watching TV!
+    choices.push({
+      w: 15,
+      fn: () => {
+        const sp = ROOM.KANDY_SPOTS.sofa_tv;
+        this.setStatus('Heading to watch TV');
+        this.walkToFloor(sp.x, sp.y, 126, () => {
+          this.facing = sp.facing;
+          this.state = 'action';
+          this.activeAction = 'sit_tv';
+          this.posture = 'sit_tv';
+          this.mood = 'happy';
+          this.stateTimer = rand(5.5, 8.0);
+          this._actionTick = 0;
+          this.sim.world.setTvOn(true);
+          this.setSpeech(Math.random() < 0.5 ? 'Telly time! 📺' : 'Cosy sofa time!');
+          this.setStatus('Sitting watching TV');
+          this._dirtyPose = true;
+        });
+      },
+    });
+
+    // 5. Go up and down the stairs!
+    choices.push({
+      w: 14,
+      fn: () => this.startGoUpstairs(),
+    });
+
+    // 6. Love interacting with Rani ("She is my favourite! ♥")!
+    const rani = this.sim.cats.rani;
+    if (rani.visible && !rani.inSocialScript && rani.state !== 'jumping' && rani.currentSpot !== 'fridge_top') {
+      choices.push({
+        w: 22,
+        fn: () => this._startPetInteraction(rani, 'rani'),
+      });
+    }
+
+    // 7. Play ball with Milo & Raja!
+    const milo = this.sim.cats.milo;
+    const raja = this.sim.cats.raja;
+    if ((milo.visible && milo.posture !== 'sofa_hide' && !milo.inSocialScript) || (raja.visible && !raja.inSocialScript)) {
+      choices.push({
+        w: 20,
+        fn: () => this._startPlayBallWithMiloAndRaja(),
+      });
+    }
+
+    // 8. Pet chunky old Billie!
+    const billie = this.sim.cats.billie;
+    if (billie.visible && !billie.inSocialScript && billie.state !== 'jumping' && billie.currentSpot !== 'fridge_top' && billie.currentSpot !== 'kitchen_counter') {
+      choices.push({
+        w: 17,
+        fn: () => this._startPetInteraction(billie, 'billie'),
+      });
+    }
+
+    // 9. Quick proud check on his Trading Cards!
+    choices.push({
+      w: 7,
+      fn: () => {
+        const sp = ROOM.KANDY_SPOTS.trading_cards;
+        this.setStatus('Checking his card collection');
+        this.walkToFloor(sp.x, sp.y, 128, () => {
+          this.facing = 1;
+          this.state = 'action';
+          this.activeAction = 'greet';
+          this.posture = 'stand';
+          this.mood = 'laugh';
+          this.holding = 'card';
+          this.stateTimer = 3.6;
+          this.setSpeech('Mint holo! ✨');
+          this.setStatus('Admiring a holo trading card!');
+          this._dirtyPose = true;
+        });
+      },
+    });
+
+    pickWeighted(choices).fn();
+  }
+
+  _startPetInteraction(pet, kind) {
+    const side = pet.x > 640 ? -74 : 74;
+    const targetPt = ROOM.clampToWalkableFloor(pet.x + side, Math.max(610, Math.min(726, pet.y + 8)));
+    this.setStatus(kind === 'rani' ? 'Going to fuss over Rani ♥' : 'Going to pet Billie ♥');
+    this.walkToFloor(targetPt.x, targetPt.y, 134, () => {
+      if (!pet.visible || pet.inSocialScript || this.doorRequest) {
+        this.state = 'idle';
+        this.stateTimer = 0.5;
+        return;
+      }
+      this.facing = pet.x >= this.x ? 1 : -1;
+      this.state = 'action';
+      this.activeAction = kind === 'rani' ? 'pet_rani' : 'pet_billie';
+      this.posture = 'pet_pet';
+      this.mood = 'fond';
+      this.stateTimer = rand(4.2, 5.6);
+      this._actionTick = 0;
+
+      // Gently engage the pet so they enjoy Kandy's pets!
+      this.petTarget = pet;
+      pet.inSocialScript = true;
+      pet.waypoints = [];
+      pet.speed = 0;
+      pet.facing = this.x >= pet.x ? 1 : -1;
+      pet.posture = 'sit';
+      pet.mood = kind === 'rani' ? 'happy' : 'greet';
+      pet._dirtyPose = true;
+
+      if (kind === 'rani') {
+        const lines = ["Rani's my favourite ♥", "She's my favourite! 👑", "My favourite girl ♥"];
+        this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
+        this.setStatus("Petting Rani (his favourite!)");
+        pet.setSpeech('purr~ ♥');
+        pet.setStatus('Loving Kandy\'s royal pets!');
+        this.sim.soundFx.playPurr('rani');
+      } else {
+        const lines = ['Good boy, Billie ♥', 'Handsome old lad ♥', 'Chin scritches, Billie!'];
+        this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
+        this.setStatus('Giving Billie gentle pets');
+        pet.setSpeech('mrow ♥');
+        pet.setStatus('Purring for Kandy ♥');
+        this.sim.soundFx.playPurr('billie');
+      }
+      this.sim.world.spawnParticles(pet.x, pet.y - 60, 'heart', 3);
+      this._dirtyPose = true;
+    });
+  }
+
+  _startPlayBallWithMiloAndRaja() {
+    const ball = this.sim.world.miloBall;
+    const tx = ball ? Math.max(600, Math.min(1040, ball.x - 45)) : 820;
+    const ty = 708;
+    this.setStatus('Going to play ball with Milo & Raja!');
+    this.walkToFloor(tx, ty, 145, () => {
+      if (this.doorRequest) return;
+      this.facing = this.x > 840 ? -1 : 1;
+      this.state = 'action';
+      this.activeAction = 'play_ball';
+      this.posture = 'play_ball';
+      this.mood = 'laugh';
+      this.stateTimer = rand(4.0, 5.4);
+      this._actionTick = 0;
+      this.setSpeech('Fetch, Milo & Raja! 🎾');
+      this.setStatus('Playing ball with Milo & Raja!');
+
+      // Bounce Milo's special lime-yellow ball AND toss a yarn ball for Raja!
+      if (ball) {
+        this.sim.world.bounceMiloBall(this.facing);
+        this.sim.callMiloToBall();
+      }
+      const raja = this.sim.cats.raja;
+      if (raja && raja.visible && !raja.inSocialScript && raja.posture !== 'sleep') {
+        const yarnX = Math.max(580, Math.min(1120, this.x + this.facing * rand(130, 240)));
+        const toy = this.sim.world.spawnToy('yarn', yarnX, rand(670, 725));
+        raja.chaseToy(toy);
+        this.sim.soundFx.playChirp('raja');
+      }
+      this._dirtyPose = true;
+    });
+  }
+
+  _stepWalkWaypoints(dt) {
+    if (this.waypoints.length === 0) {
+      this.currentVel = 0;
+      const cb = this.onArrive;
+      this.onArrive = null;
+      if (cb) cb();
+      else {
+        this.state = 'idle';
+        this.posture = 'stand';
+        this.stateTimer = 0.6;
+      }
+      return;
+    }
+    const wp = this.waypoints[0];
+    const dx = wp.x - this.x;
+    const dy = wp.y - this.y;
+    const dist = Math.hypot(dx, dy);
+    if (Math.abs(dx) > 4) this.facing = dx >= 0 ? 1 : -1;
+
+    const targetVel = (this.waypoints.length === 1 && dist < 44)
+      ? Math.max(52, this.moveSpeed * (dist / 44))
+      : this.moveSpeed;
+    this.currentVel += (targetVel - this.currentVel) * Math.min(1, dt * 11);
+
+    const step = this.currentVel * dt;
+    if (dist <= step + 2) {
+      this.x = wp.x;
+      this.y = wp.y;
+      this.waypoints.shift();
+    } else {
+      this.x += (dx / dist) * step;
+      this.y += (dy / dist) * step;
+    }
+    this.scale = ROOM.depthScale(this.y);
+  }
+
+  _updateAction(dt) {
+    this.stateTimer -= dt;
+    this._actionTick += dt;
+
+    if (this.activeAction === 'coffee' && this._actionTick >= 1.6) {
+      this._actionTick = 0;
+      this.sim.world.spawnParticles(306, 396, 'steam', 3);
+      if (this.stateTimer < 2.6) this.setSpeech('Ahh, lovely coffee! ☕');
+    } else if (this.activeAction === 'wash_dishes' && this._actionTick >= 1.35) {
+      this._actionTick = 0;
+      this.sim.world.spawnParticles(228, 434, 'bubble', 4);
+      this.sim.soundFx.playWaterSplash();
+      if (this.stateTimer < 2.5) this.setSpeech('Sparkling clean!');
+    } else if (this.activeAction === 'sit_pc' && this._actionTick >= 2.0) {
+      this._actionTick = 0;
+      this.sim.world.triggerKandyTyping();
+      this.sim.soundFx.playKeyClick();
+    } else if ((this.activeAction === 'pet_rani' || this.activeAction === 'pet_billie') && this._actionTick >= 1.7) {
+      this._actionTick = 0;
+      if (this.petTarget) {
+        this.sim.world.spawnParticles(this.petTarget.x, this.petTarget.y - 60, 'heart', 2);
+      }
+    } else if (this.activeAction === 'play_ball' && this._actionTick >= 2.1) {
+      this._actionTick = 0;
+      this.setSpeech('Good boys!! 🐾');
+      if (this.sim.world.miloBall) {
+        this.sim.world.bounceMiloBall(this.facing);
+        this.sim.callMiloToBall();
+      }
+    }
+
+    if (this.stateTimer <= 0) {
+      if (this.petTarget) {
+        const pt = this.petTarget;
+        this.petTarget = null;
+        pt.inSocialScript = false;
+        pt.setSpeech('');
+        pt.state = 'idle';
+        pt.stateTimer = rand(1.0, 2.2);
+      }
+      this.holding = '';
+      this.setSpeech('');
+      this.state = 'idle';
+      this.posture = 'stand';
+      this.stateTimer = rand(0.9, 2.0);
+      this._dirtyPose = true;
+    }
+  }
+
+  update(dt) {
+    // Natural human blinking
+    this.blinkTimer -= dt;
+    if (this.blinkTimer <= 0) {
+      this.blink = 1;
+      if (this.blinkTimer <= -0.14) {
+        this.blink = 0;
+        this.blinkTimer = rand(2.6, 5.8);
+        this._dirtyPose = true;
+      } else {
+        this._dirtyPose = true;
+      }
+    }
+
+    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door')
+      ? (this.moveSpeed > 155 ? 8.2 : 6.2)
+      : (this.state === 'stairs_up' || this.state === 'stairs_down' ? 6.8 : 2.2);
+    this.phase += dt * animSpeed;
+
+    if (this.state === 'door_service') {
+      this._updateDoorService(dt);
+    } else if (this.state === 'stairs_up' || this.state === 'stairs_down') {
+      this._updateStairs(dt);
+    } else if (this.state === 'upstairs') {
+      this.stateTimer -= dt;
+      if (this.stateTimer <= 0 || this.doorRequest) {
+        this._startStairsDown(this.doorRequest ? () => this._executeDoorService() : null);
+      }
+    } else if (this.state === 'walking') {
+      this._stepWalkWaypoints(dt);
+    } else if (this.state === 'action') {
+      this._updateAction(dt);
+    } else if (this.state === 'idle') {
+      this.stateTimer -= dt;
+      if (this.stateTimer <= 0) this.pickNextBehavior();
+    }
+
+    this._applyTransform();
+
+    this._renderAccum += dt;
+    if (this._dirtyPose || this._renderAccum >= 0.045) {
+      this._renderAccum = 0;
+      this._dirtyPose = false;
+      this._renderSvgNow();
+    }
+  }
+
+  _applyTransform() {
+    // Human cartoon scale: ~238px tall at scale=1.0 (matches doors, counter & sofa naturally!)
+    const w = 180 * this.scale;
+    const h = w * (334 / 220);
+    const left = this.x - w * 0.5;
+    // Feet sit at y=296 inside viewBox 0..-14..320 (total height 334 -> offset 310/334)
+    const top = this.y - h * (310 / 334);
+
+    this.el.style.width = `${w.toFixed(1)}px`;
+    this.el.style.height = `${h.toFixed(1)}px`;
+    this.el.style.transformOrigin = '50% 93%';
+    this.el.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
+
+    // Dynamic stairwell ceiling clip when going up/down stairs so Kandy disappears cleanly into the 2nd floor!
+    if (this.state === 'stairs_up' || this.state === 'stairs_down') {
+      const ceilingY = ROOM.STAIRS_PATH.ceilingY;
+      const clipTop = Math.max(0, ceilingY - top);
+      this.el.style.clipPath = clipTop > 0 ? `inset(${clipTop.toFixed(1)}px -80px -20px -80px)` : 'none';
+      this.el.style.zIndex = 360; // behind sofa foreground, nicely on stairs!
+    } else {
+      this.el.style.clipPath = 'none';
+      // Keep depth sorting natural: when sitting on sofa/PC chair, sit cleanly in front of chair/sofa!
+      this.el.style.zIndex = Math.round(this.y + 8);
+    }
+  }
+
+  _renderSvgNow() {
+    this.svgWrap.innerHTML = renderKandySVG({
+      posture: this.posture,
+      mood: this.mood,
+      holding: this.holding,
+      phase: this.phase,
+      facing: this.facing,
+      blink: this.blink,
+      speech: this.speech,
+      width: '100%',
+      height: '100%',
+    });
+  }
+}
+
+global.BiddyBoo = global.BiddyBoo || {};
+global.BiddyBoo.KandyActor = KandyActor;
+})(window);

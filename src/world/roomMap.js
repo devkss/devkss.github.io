@@ -329,6 +329,85 @@ const SPOTS = {
   },
 };
 
+// Dedicated human-scale activity & navigation spots for Kandy (V1.5)
+const KANDY_SPOTS = {
+  kitchen_sink: {
+    id: 'kitchen_sink',
+    room: 'kitchen',
+    x: 288,
+    y: 616,
+    facing: -1,
+    label: 'Kitchen Sink',
+  },
+  kitchen_coffee: {
+    id: 'kitchen_coffee',
+    room: 'kitchen',
+    x: 344,
+    y: 584,
+    facing: -1,
+    label: 'Coffee Machine',
+  },
+  pc_work: {
+    id: 'pc_work',
+    room: 'living',
+    x: 1196,
+    y: 660,
+    facing: 1,
+    label: 'PC Desk',
+  },
+  sofa_tv: {
+    id: 'sofa_tv',
+    room: 'living',
+    x: 696,
+    y: 626,
+    facing: 1,
+    label: 'Navy Sofa',
+  },
+  stairs_bottom: {
+    id: 'stairs_bottom',
+    room: 'living',
+    x: 964,
+    y: 604,
+    facing: -1,
+    label: 'Stairs',
+  },
+  front_door_service: {
+    id: 'front_door_service',
+    room: 'living',
+    x: 1084,
+    y: 606,
+    facing: 1,
+    label: 'KANDY Front Door',
+  },
+  back_door_service: {
+    id: 'back_door_service',
+    room: 'kitchen',
+    x: 164,
+    y: 650,
+    facing: -1,
+    label: 'Kitchen Back Door',
+  },
+  trading_cards: {
+    id: 'trading_cards',
+    room: 'living',
+    x: 658,
+    y: 682,
+    facing: -1,
+    label: 'Trading Cards',
+  },
+};
+
+// Exact staircase diagonal coordinates for Kandy walking smoothly up & down!
+const STAIRS_PATH = {
+  approachX: 966,
+  approachY: 604,
+  bottomX: 954,
+  bottomY: 548,
+  topX: 774,
+  topY: 224,
+  ceilingY: 136,
+};
+
 // Future Phase 3 clickable project portal spots (kept clean & inactive in Phase 2)
 const FUTURE_PORTALS = [
   {
@@ -379,6 +458,8 @@ global.BiddyBoo.ROOM = {
   clampToWalkableFloor,
   buildFloorPath,
   SPOTS,
+  KANDY_SPOTS,
+  STAIRS_PATH,
   FUTURE_PORTALS,
 };
 })(window);

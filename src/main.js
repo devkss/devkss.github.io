@@ -3,7 +3,7 @@
 // iPhone/Android Portrait Pan & Fit modes), 60 FPS animation loop, About popup, and touch/mouse controls.
 
 (function (global) {
-const { APP_VERSION, ROOM, RoomWorld, CatHouseSimulation, soundFx, CAT_ORDER, CAT_PROFILES } = global.BiddyBoo;
+const { APP_VERSION, ROOM, RoomWorld, CatHouseSimulation, soundFx, CAT_ORDER, CAST_ORDER, CAT_PROFILES } = global.BiddyBoo;
 
 function init() {
   const viewportEl = document.getElementById('stageViewport');
@@ -171,25 +171,30 @@ function init() {
     };
   }
 
-  // Build BOTH desktop top-bar pills AND portrait 2x2 / 4-col mobile pet cards!
+  // Build BOTH desktop top-bar pills AND portrait mobile cast cards (all 5 cast members: Rani, Raja, Billie, Milo & Kandy!)
   const statusEls = {};
   const mobileStatusEls = {};
+  const castIds = CAST_ORDER || CAT_ORDER;
 
   function focusAndPet(id) {
-    const pet = sim.cats[id];
-    if (!pet) return;
-    if (isCurrentlyPannable && pet.visible) {
-      panToStageX(pet.x);
+    const actor = sim.actors?.[id] || sim.cats[id];
+    if (!actor) return;
+    if (isCurrentlyPannable && actor.visible) {
+      panToStageX(actor.x);
     }
-    sim.handlePetClick(pet);
-    pet.el.classList.remove('cat-pulse');
-    void pet.el.offsetWidth;
-    pet.el.classList.add('cat-pulse');
+    if (id === 'kandy' && sim.kandy) {
+      sim.kandy.handleClick();
+    } else {
+      sim.handlePetClick(actor);
+    }
+    actor.el.classList.remove('cat-pulse');
+    void actor.el.offsetWidth;
+    actor.el.classList.add('cat-pulse');
   }
 
-  for (const id of CAT_ORDER) {
+  for (const id of castIds) {
     const p = CAT_PROFILES[id];
-    const icon = p.badgeIcon || (p.accessory === 'tiara' ? '👑' : (p.accessory === 'bowtie' ? '🎀' : '👼'));
+    const icon = p.badgeIcon || (p.accessory === 'tiara' ? '👑' : (p.accessory === 'bowtie' ? '🎀' : (p.accessory === 'glasses' ? '👓' : '👼')));
 
     // Desktop/Landscape pill
     const pill = document.createElement('button');
@@ -220,11 +225,11 @@ function init() {
     card.addEventListener('click', () => focusAndPet(id));
   }
 
-  // Initialize world & autonomous 4-pet simulation
+  // Initialize world & autonomous 5-cast simulation
   const world = new RoomWorld(stageEl, soundFx);
-  const sim = new CatHouseSimulation(stageEl, world, soundFx, (cats, knockedCount) => {
-    for (const id of CAT_ORDER) {
-      const txt = cats[id]?.statusText || '';
+  const sim = new CatHouseSimulation(stageEl, world, soundFx, (actors, knockedCount) => {
+    for (const id of castIds) {
+      const txt = actors[id]?.statusText || '';
       if (statusEls[id]) statusEls[id].textContent = txt;
       if (mobileStatusEls[id]) mobileStatusEls[id].textContent = txt;
     }
@@ -403,6 +408,67 @@ function init() {
 
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.cats, world.getKnockedCount());
+  } else if (demoMode === 'kandy_door') {
+    // Showcase Kandy stopping everything to open the KANDY Front Door for Queen Rani!
+    sim._introDoorTimer = 0;
+    world.setDoorOpen('front', true);
+    sim.kandy.x = 1074; sim.kandy.y = 610; sim.kandy.scale = ROOM.depthScale(610);
+    sim.kandy.facing = 1; sim.kandy.posture = 'open_door'; sim.kandy.mood = 'fond';
+    sim.kandy.state = 'action'; sim.kandy.activeAction = 'stand'; sim.kandy.stateTimer = 12;
+    sim.kandy.setSpeech('After you, my favourite! 👑');
+    sim.kandy.setStatus('Opening KANDY Front Door for Rani!');
+
+    sim.cats.rani.x = 1132; sim.cats.rani.y = 588; sim.cats.rani.scale = ROOM.depthScale(588);
+    sim.cats.rani.facing = 1; sim.cats.rani.posture = 'quadruped'; sim.cats.rani.mood = 'regal';
+    sim.cats.rani.state = 'action'; sim.cats.rani.activeAction = 'sit'; sim.cats.rani.stateTimer = 12;
+    sim.cats.rani.setSpeech('finally! 👑'); sim.cats.rani.setStatus('Strutting out the front door!');
+
+    sim.cats.milo.x = 832; sim.cats.milo.y = 708; sim.cats.milo.scale = ROOM.depthScale(708) * sim.cats.milo.profile.scale;
+    sim.cats.milo.facing = -1; sim.cats.milo.posture = 'party_trick'; sim.cats.milo.mood = 'playful';
+    sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'party_trick'; sim.cats.milo.stateTimer = 12;
+    sim.cats.milo.setSpeech('TA-DA!'); sim.cats.milo.setStatus('Party trick! 2 legs!');
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'kandy_pc') {
+    // Showcase Kandy sitting & working at the PC while pets play!
+    sim._introDoorTimer = 0;
+    world.triggerKandyTyping();
+    sim.kandy.x = 1196; sim.kandy.y = 660; sim.kandy.scale = ROOM.depthScale(660);
+    sim.kandy.facing = 1; sim.kandy.posture = 'sit_pc'; sim.kandy.mood = 'focus';
+    sim.kandy.state = 'action'; sim.kandy.activeAction = 'sit_pc'; sim.kandy.stateTimer = 12;
+    sim.kandy.setSpeech('Coding BiddyBoo!'); sim.kandy.setStatus('Working at the PC');
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'kandy_stairs') {
+    // Showcase Kandy climbing the staircase + Rani meowing outside the Kitchen Back Door!
+    sim._introDoorTimer = 0;
+    world.setRaniWaitingOutside('back', true);
+    sim.kandy.state = 'stairs_up'; sim.kandy.posture = 'climb_stairs'; sim.kandy.facing = -1;
+    sim.kandy.stairProgress = 0.42;
+    sim.kandy.x = ROOM.STAIRS_PATH.bottomX + (ROOM.STAIRS_PATH.topX - ROOM.STAIRS_PATH.bottomX) * 0.42;
+    sim.kandy.y = ROOM.STAIRS_PATH.bottomY + (ROOM.STAIRS_PATH.topY - ROOM.STAIRS_PATH.bottomY) * 0.42;
+    sim.kandy.scale = 0.85 - 0.42 * 0.14;
+    sim.kandy.setSpeech('Popping upstairs!'); sim.kandy.setStatus('Going up the stairs');
+    sim.cats.rani.visible = false; sim.cats.rani.el.style.opacity = '0';
+    sim.cats.rani.setStatus('Meowing outside Back Door!');
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'kandy_rani') {
+    // Showcase Kandy petting Rani ("Rani's my favourite ♥")!
+    sim._introDoorTimer = 0;
+    sim.cats.rani.x = 890; sim.cats.rani.y = 696; sim.cats.rani.scale = ROOM.depthScale(696);
+    sim.cats.rani.facing = -1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'happy';
+    sim.cats.rani.state = 'action'; sim.cats.rani.activeAction = 'sit'; sim.cats.rani.stateTimer = 12;
+    sim.cats.rani.setSpeech('purr~ ♥'); sim.cats.rani.setStatus("Loving Kandy's royal pets!");
+
+    sim.kandy.x = 805; sim.kandy.y = 702; sim.kandy.scale = ROOM.depthScale(702);
+    sim.kandy.facing = 1; sim.kandy.posture = 'pet_pet'; sim.kandy.mood = 'fond';
+    sim.kandy.state = 'action'; sim.kandy.activeAction = 'pet_rani'; sim.kandy.stateTimer = 12;
+    sim.kandy.setSpeech("Rani's my favourite ♥"); sim.kandy.setStatus('Petting Rani (his favourite!)');
+    world.spawnParticles(890, 636, 'heart', 4);
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
   } else if (demoMode === 'about') {
     openAboutModal();
   }

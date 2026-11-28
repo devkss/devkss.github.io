@@ -300,10 +300,14 @@ class PetActor {
         this.posture = 'sit';
         this.mood = 'meow';
         this.speed = 0;
-        this.stateTimer = rand(4.8, 7.0);
+        this.stateTimer = this.id === 'rani' ? 14.0 : rand(4.8, 7.0);
         this.setSpeech('MEOW!');
         this.setStatus(`Demanding ${spot.label} opened!`);
         this.sim.soundFx.playMeow(this.id);
+        if (this.id === 'rani') {
+          this._doorSide = spot.id === 'back_door' ? 'back' : 'front';
+          this.sim.requestDoorService(this._doorSide, 'out');
+        }
         break;
 
       case 'yap':
@@ -754,6 +758,8 @@ class PetActor {
       this._updateKnockingProp(dt);
     } else if (this.state === 'cat_flap_trip') {
       this._updateCatFlapTrip(dt);
+    } else if (this.state === 'rani_outside_trip') {
+      this._updateRaniOutsideTrip(dt);
     } else if (this.state === 'action') {
       this._updateAction(dt);
     } else if (this.state === 'idle') {
@@ -891,6 +897,55 @@ class PetActor {
       this.walkToFloor(rand(220, 420), rand(610, 690), 'walk', () => {
         this.pickNextBehavior();
       });
+    }
+  }
+
+  // Rani's Royal Outside Trip (goes OUT when Kandy opens the door, explores, then meows from OUTSIDE until Kandy lets her IN!)
+  _updateRaniOutsideTrip(dt) {
+    this.stateTimer -= dt;
+    if (this.subStep === 0) {
+      // Strutting out through the open doorway!
+      const exitX = this._outsideDoor === 'back' ? 76 : 1164;
+      const exitY = this._outsideDoor === 'back' ? 634 : 566;
+      const dx = exitX - this.x;
+      const dy = exitY - this.y;
+      const d = Math.hypot(dx, dy);
+      if (d > 4) {
+        this.x += (dx / d) * 110 * dt;
+        this.y += (dy / d) * 110 * dt;
+        this.facing = dx >= 0 ? 1 : -1;
+        this.scale = ROOM.depthScale(this.y) * this.profile.scale;
+      }
+      if (this.stateTimer <= 0) {
+        this.subStep = 1;
+        this.visible = false;
+        this.el.style.opacity = '0';
+        this.setSpeech('');
+        this.stateTimer = rand(7.5, 11.5);
+        this.setStatus(this._outsideDoor === 'back' ? 'Exploring the back garden 👑' : 'Patrolling the front street 👑');
+      }
+    } else if (this.subStep === 1 && this.stateTimer <= 0) {
+      // Rani returns outside the door and loudly meows for Kandy to open up!
+      this.subStep = 2;
+      this._returnDoor = Math.random() < 0.78 ? this._outsideDoor : (this._outsideDoor === 'back' ? 'front' : 'back');
+      this._actionTick = 0;
+      this.stateTimer = 18.0;
+      this.sim.world.setRaniWaitingOutside(this._returnDoor, true);
+      this.sim.soundFx.playMeow('rani');
+      this.setStatus(this._returnDoor === 'back' ? 'Meowing outside Back Door!' : 'Meowing outside Front Door!');
+      this.sim.requestDoorService(this._returnDoor, 'in');
+    } else if (this.subStep === 2) {
+      // Keep meowing impatiently outside until Kandy opens the door!
+      this._actionTick += dt;
+      if (this._actionTick >= 2.2) {
+        this._actionTick = 0;
+        this.sim.soundFx.playMeow('rani');
+        this.sim.requestDoorService(this._returnDoor, 'in');
+      }
+      // Safety fallback in case anything delayed Kandy
+      if (this.stateTimer <= 0) {
+        this.sim.onKandyOpenedDoorForRani(this._returnDoor, 'in');
+      }
     }
   }
 
@@ -1033,10 +1088,74 @@ class CatHouseSimulation {
     this.cats.milo.startSpotAction({ label: 'Living Room' }, 'yap');
     this.cats.milo.stateTimer = 2.6;
 
+    // Spawn Kandy in the kitchen enjoying his coffee — ready to drop everything for Queen Rani!
+    const KandyActor = global.BiddyBoo.KandyActor;
+    this.kandy = KandyActor ? new KandyActor(this, 344, 584) : null;
+    if (this.kandy) {
+      this.kandy.facing = -1;
+      this.kandy.posture = 'coffee';
+      this.kandy.activeAction = 'coffee';
+      this.kandy.state = 'action';
+      this.kandy.stateTimer = 2.8;
+      this.kandy.setSpeech('Morning coffee! ☕');
+      this.kandy.setStatus('Making coffee in kitchen');
+    }
+
+    this.actors = { ...this.cats };
+    if (this.kandy) this.actors.kandy = this.kandy;
+
+    // Shortly after load, Rani triggers Kandy's royal door service so visitors see it right away!
+    this._introDoorTimer = 2.2;
+
     this._hudTimer = 0;
     this._proximityTimer = 0;
     this._lastMouse = { x: 0, y: 0, t: 0 };
-    if (this.onHudUpdate) this.onHudUpdate(this.cats, this.world.getKnockedCount());
+    if (this.onHudUpdate) this.onHudUpdate(this.actors, this.world.getKnockedCount());
+  }
+
+  // Called by Rani whenever she meows at Front or Back Door (to go OUT or come BACK IN!)
+  requestDoorService(door, dir) {
+    if (!this.kandy) return;
+    this.kandy.requestDoorService(door, dir);
+  }
+
+  // Called by Kandy the instant he swings the Front or Back Door open for Queen Rani!
+  onKandyOpenedDoorForRani(door, dir) {
+    const rani = this.cats.rani;
+    if (!rani) return;
+    if (dir === 'out') {
+      if (!rani.visible || rani.state === 'rani_outside_trip') return;
+      rani.releaseSpot();
+      rani.waypoints = [];
+      rani.inSocialScript = true;
+      rani.state = 'rani_outside_trip';
+      rani.subStep = 0;
+      rani._outsideDoor = door;
+      rani.posture = 'quadruped';
+      rani.mood = 'regal';
+      rani.speed = 1.0;
+      rani.stateTimer = 0.85;
+      rani.setSpeech('finally! 👑');
+      rani.setStatus(door === 'back' ? 'Strutting out to the garden!' : 'Strutting out the front door!');
+      rani._dirtyPose = true;
+    } else {
+      // Letting Rani back INSIDE!
+      this.world.setRaniWaitingOutside(door, false);
+      rani.visible = true;
+      rani.el.style.opacity = '1';
+      rani.inSocialScript = false;
+      rani.x = door === 'back' ? 84 : 1156;
+      rani.y = door === 'back' ? 642 : 574;
+      rani.scale = ROOM.depthScale(rani.y) * rani.profile.scale;
+      rani.facing = door === 'back' ? 1 : -1;
+      rani.setSpeech('purr~ ♥');
+      rani.setStatus('Back inside like a Queen!');
+      this.soundFx.playPurr('rani');
+      const insidePt = door === 'back' ? { x: 242, y: 656 } : { x: 1018, y: 626 };
+      rani.walkToFloor(insidePt.x, insidePt.y, 'walk', () => {
+        rani.startSpotAction({ label: door === 'back' ? 'the Kitchen' : 'the Living Room' }, 'groom');
+      });
+    }
   }
 
   handlePetClick(pet) {
@@ -1492,16 +1611,26 @@ class CatHouseSimulation {
   }
 
   update(dt) {
+    if (this._introDoorTimer > 0) {
+      this._introDoorTimer -= dt;
+      if (this._introDoorTimer <= 0 && this.cats.rani.activeAction === 'door_meow' && this.cats.rani.visible) {
+        this.requestDoorService('front', 'out');
+      }
+    }
+
     this._updateSocialScript(dt);
     this._checkProximityInstincts(dt);
     for (const id of CAT_ORDER) {
       this.cats[id].update(dt);
     }
+    if (this.kandy) {
+      this.kandy.update(dt);
+    }
 
     this._hudTimer += dt;
     if (this._hudTimer >= 0.25 && this.onHudUpdate) {
       this._hudTimer = 0;
-      this.onHudUpdate(this.cats, this.world.getKnockedCount());
+      this.onHudUpdate(this.actors, this.world.getKnockedCount());
     }
   }
 }

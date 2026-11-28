@@ -1030,6 +1030,144 @@ class SoundFx {
       nSrc.stop(now + off + 0.065);
     });
   }
+
+  // =========================================================================
+  // 7. KANDY'S HOUSEHOLD FOLEY (Front/Back Door Latch, Coffee, Sink, Keyboard)
+  // =========================================================================
+
+  // Realistic door handle click + warm wooden door swing open!
+  playDoorOpen(opts = {}) {
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    // Crisp brass latch click
+    const click = ctx.createOscillator();
+    const cG = ctx.createGain();
+    click.type = 'triangle';
+    click.frequency.setValueAtTime(920, now);
+    click.frequency.exponentialRampToValueAtTime(280, now + 0.03);
+    cG.gain.setValueAtTime(0.16, now);
+    cG.gain.exponentialRampToValueAtTime(0.001, now + 0.036);
+    click.connect(cG).connect(bus.input);
+    click.start(now);
+    click.stop(now + 0.042);
+
+    // Gentle soft air whoosh as door swings wide
+    const air = ctx.createBufferSource();
+    air.buffer = bus.pinkBuf;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'bandpass';
+    lp.frequency.setValueAtTime(360, now + 0.04);
+    lp.frequency.exponentialRampToValueAtTime(520, now + 0.24);
+    lp.Q.value = 1.4;
+    const aG = ctx.createGain();
+    aG.gain.setValueAtTime(0.001, now + 0.04);
+    aG.gain.linearRampToValueAtTime(0.14, now + 0.12);
+    aG.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+    air.connect(lp).connect(aG).connect(bus.input);
+    air.start(now + 0.04, Math.random() * 0.6);
+    air.stop(now + 0.30);
+  }
+
+  // Soft wooden door click-shut!
+  playDoorClose(opts = {}) {
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const thud = ctx.createOscillator();
+    const tG = ctx.createGain();
+    thud.type = 'sine';
+    thud.frequency.setValueAtTime(145, now);
+    thud.frequency.exponentialRampToValueAtTime(58, now + 0.075);
+    tG.gain.setValueAtTime(0.20, now);
+    tG.gain.exponentialRampToValueAtTime(0.001, now + 0.085);
+    thud.connect(tG).connect(bus.input);
+    thud.start(now);
+    thud.stop(now + 0.095);
+
+    const latch = ctx.createOscillator();
+    const lG = ctx.createGain();
+    latch.type = 'triangle';
+    latch.frequency.setValueAtTime(760, now + 0.025);
+    latch.frequency.exponentialRampToValueAtTime(340, now + 0.05);
+    lG.gain.setValueAtTime(0.09, now + 0.025);
+    lG.gain.exponentialRampToValueAtTime(0.001, now + 0.056);
+    latch.connect(lG).connect(bus.input);
+    latch.start(now + 0.025);
+    latch.stop(now + 0.065);
+  }
+
+  // Warm kitchen coffee pour / espresso trickle
+  playCoffeeBrew(opts = {}) {
+    if (!this._allowVoice('coffee', 1.2, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const nSrc = ctx.createBufferSource();
+    nSrc.buffer = bus.pinkBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(920, now);
+    bp.frequency.exponentialRampToValueAtTime(1480, now + 0.42);
+    bp.Q.value = 2.0;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.14, now + 0.08);
+    g.gain.linearRampToValueAtTime(0.12, now + 0.34);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+    nSrc.connect(bp).connect(g).connect(bus.input);
+    nSrc.start(now, Math.random() * 0.8);
+    nSrc.stop(now + 0.48);
+  }
+
+  // Gentle soapy water splash at kitchen sink
+  playWaterSplash(opts = {}) {
+    if (!this._allowVoice('sink', 1.2, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const nSrc = ctx.createBufferSource();
+    nSrc.buffer = bus.noiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1650, now);
+    bp.frequency.exponentialRampToValueAtTime(980, now + 0.28);
+    bp.Q.value = 1.3;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.095, now + 0.05);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.30);
+    nSrc.connect(bp).connect(g).connect(bus.input);
+    nSrc.start(now, Math.random() * 0.8);
+    nSrc.stop(now + 0.32);
+  }
+
+  // Crisp subtle PC keyboard typing clicks
+  playKeyClick(opts = {}) {
+    if (!this._allowVoice('keys', 0.9, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [0, 0.075, 0.145].forEach((off) => {
+      const nSrc = ctx.createBufferSource();
+      nSrc.buffer = bus.noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(2200 + Math.random() * 600, now + off);
+      bp.Q.value = 2.4;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.055, now + off);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.024);
+      nSrc.connect(bp).connect(g).connect(bus.input);
+      nSrc.start(now + off, Math.random() * 0.6);
+      nSrc.stop(now + off + 0.03);
+    });
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

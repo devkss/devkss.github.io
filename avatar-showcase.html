@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BiddyBoo.co.uk — Rani, Raja, Billie &amp; Milo Character Showcase</title>
+  <title>BiddyBoo.co.uk — Rani, Raja, Billie, Milo &amp; Kandy Character Showcase</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -193,7 +193,7 @@
 <body>
   <div class="studio-wrap">
     <div class="header">
-      <h1><span>BiddyBoo.co.uk</span> — Cast Model Sheets: Rani, Raja, Billie &amp; Milo</h1>
+      <h1><span>BiddyBoo.co.uk</span> — Cast Model Sheets: Rani, Raja, Billie, Milo &amp; Kandy</h1>
       <div class="header-sub">Classic 90s Saturday-Morning Cel Rigs</div>
     </div>
 
@@ -221,9 +221,10 @@
 
   <script src="./src/cats/catProfiles.js"></script>
   <script src="./src/cats/miloSvgBuilder.js"></script>
+  <script src="./src/cats/kandySvgBuilder.js"></script>
   <script src="./src/cats/catSvgBuilder.js"></script>
   <script>
-    const { CAT_PROFILES, CAT_ORDER, renderCatSVG } = window.BiddyBoo;
+    const { CAT_PROFILES, CAST_ORDER, renderCatSVG } = window.BiddyBoo;
 
     const params = new URLSearchParams(window.location.search);
     const mode = params.get('mode') || 'interactive';
@@ -250,10 +251,16 @@
         { label: 'Peaceful Chill Nap', posture: 'sleep', mood: 'happy', phase: 0.5, facing: 1, speech: 'Zzz' },
       ],
       milo: [
-        { label: 'Bow-Tie Sit & Yap!', posture: 'sit', mood: 'yap', phase: 0.2, facing: 1, speech: 'YAP!' },
+        { label: 'Bow-Tie Sit & Yap!', posture: 'sit', mood: 'yap', phase: 0.2, facing: 1, speech: 'ARF!' },
         { label: 'Energetic Trot', posture: 'quadruped', mood: 'playful', speed: 1.6, phase: 0.7, facing: 1 },
         { label: 'Party Trick! (2 Legs + Tongue)', posture: 'party_trick', mood: 'playful', phase: 0.4, facing: 1, speech: 'TA-DA!' },
         { label: 'Napping Under His Blanket', posture: 'sleep', underBlanket: true, mood: 'happy', phase: 0.5, facing: 1, speech: 'Zzz' },
+      ],
+      kandy: [
+        { label: 'Thumbs Up & Holo Card!', posture: 'stand', mood: 'laugh', holding: 'card', phase: 0.2, facing: 1, speech: 'Hey everyone!' },
+        { label: 'Making Coffee', posture: 'coffee', mood: 'happy', phase: 0.5, facing: 1, speech: 'Fresh coffee!' },
+        { label: 'Petting Rani ("My Favourite!")', posture: 'pet_pet', mood: 'fond', phase: 0.6, facing: 1, speech: "Rani's my favourite ♥" },
+        { label: 'Door Service for Rani!', posture: 'open_door', mood: 'fond', phase: 0.3, facing: 1, speech: 'After you, Rani!' },
       ],
     };
 
@@ -292,10 +299,12 @@
     function buildSheetsDOM() {
       const container = document.getElementById('sheets');
       container.innerHTML = '';
-      for (const id of CAT_ORDER) {
+      for (const id of CAST_ORDER) {
         const prof = CAT_PROFILES[id];
-        const badgeClass = prof.accessory === 'tiara' ? 'badge-queen' : (prof.accessory === 'bowtie' ? 'badge-queen' : 'badge-angel');
-        const badgeText = prof.accessory === 'tiara' ? '👑 Queen Tiara' : (prof.accessory === 'bowtie' ? '🎀 Bow Tie & Bell' : '👼 Halo & Angel Wings');
+        const badgeClass = prof.accessory === 'tiara' || prof.accessory === 'bowtie' || prof.accessory === 'glasses' ? 'badge-queen' : 'badge-angel';
+        const badgeText = prof.accessory === 'tiara' ? '👑 Queen Tiara'
+          : (prof.accessory === 'bowtie' ? '🎀 Bow Tie & Bell'
+          : (prof.accessory === 'glasses' ? '👓 Hoodie & Glasses' : '👼 Halo & Angel Wings'));
         const row = document.createElement('section');
         row.className = 'cat-row';
         row.innerHTML = `
@@ -314,14 +323,20 @@
     }
 
     function renderSheets(animMode = 'sheet', t = 0) {
-      for (const id of CAT_ORDER) {
+      for (const id of CAST_ORDER) {
         const grid = document.getElementById(`grid_${id}`);
         if (!grid) continue;
         const poses = SHEET_POSES[id];
         grid.innerHTML = '';
         poses.forEach((basePose, idx) => {
           let pose = { ...basePose };
-          if (animMode === 'walk') {
+          if (id === 'kandy') {
+            if (animMode === 'walk') pose = { ...pose, posture: 'walk', phase: t * 5.2 + idx * 1.1, speech: '' };
+            else if (animMode === 'run') pose = { ...pose, posture: 'play_ball', phase: t * 6.0 + idx, speech: 'Fetch!' };
+            else if (animMode === 'sleep') pose = { ...pose, posture: 'sit_tv', phase: t * 1.5, speech: 'Telly time!' };
+            else if (animMode === 'signature') pose = { ...pose, posture: idx % 2 === 0 ? 'pet_pet' : 'open_door', phase: t * 4, speech: idx % 2 === 0 ? "Rani's my favourite ♥" : 'Coming, Rani!' };
+            else if (mode === 'interactive') pose.phase = (basePose.phase || 0) + t * 2.4;
+          } else if (animMode === 'walk') {
             pose = { ...pose, posture: 'quadruped', speed: 1.0, phase: t * 4.5 + idx * 1.1, speech: '' };
           } else if (animMode === 'run') {
             pose = { ...pose, posture: 'quadruped', speed: 2.3, phase: t * 8.0 + idx * 1.1, mood: 'playful', speech: '' };
@@ -331,6 +346,7 @@
             if (id === 'rani') pose = { ...pose, posture: 'sit', mood: idx % 2 === 0 ? 'meow' : 'swat', phase: t * 4, speech: idx % 2 === 0 ? 'MEOW!' : 'BAP!' };
             if (id === 'raja') pose = { ...pose, posture: 'quadruped', mood: 'spook', phase: t * 5, speech: '!' };
             if (id === 'billie') pose = { ...pose, posture: 'sit', mood: 'greet', phase: t * 2, speech: '♥' };
+            if (id === 'milo') pose = { ...pose, posture: 'party_trick', phase: t * 5, speech: 'TA-DA!' };
           } else if (mode === 'interactive') {
             // Gentle living idle motion in default interactive view
             pose.phase = (basePose.phase || 0) + t * (pose.speed > 1.5 ? 6.5 : pose.speed > 0 ? 4.0 : 1.4);
@@ -338,7 +354,9 @@
 
           const card = document.createElement('div');
           card.className = 'pose-card';
-          const svg = renderCatSVG(id, { ...pose, width: 210, height: 182, uid: `${id}_${idx}` });
+          const svg = id === 'kandy'
+            ? renderCatSVG(id, { ...pose, width: 158, height: 214, uid: `${id}_${idx}` })
+            : renderCatSVG(id, { ...pose, width: 210, height: 182, uid: `${id}_${idx}` });
           card.innerHTML = `
             <div class="pose-stage">${svg}</div>
             <div class="pose-label">${basePose.label}</div>
