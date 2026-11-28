@@ -540,6 +540,68 @@ function init() {
 
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
+  } else if (demoMode === 'maggie_hug' || demoMode === 'maggie_tea' || demoMode === 'maggie_sofa' || demoMode === 'maggie_bark') {
+    // Showcase Maggie (Milo's Mum) visiting Kandy: warm welcome hug, making tea holding Milo, sofa feet-up new-kitchen chat, & Milo's 10s door bark!
+    sim._introDoorTimer = 0;
+    const vm = sim.visitorManager;
+    const VisitorActor = global.BiddyBoo.VisitorActor;
+    vm.nextVisitCooldown = 999;
+
+    if (demoMode === 'maggie_hug') {
+      vm.activeId = 'maggie'; vm.phase = 'maggie_hug'; vm.phaseTimer = 20;
+      vm.activeVisitor = new VisitorActor('maggie', sim, 1042, 656);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'hug'; vm.activeVisitor.phase = 0.4;
+      vm.activeVisitor.setSpeech('Lovely to see you! ♥'); vm.activeVisitor.setStatus('Hugging Kandy hello! ♥');
+      sim.kandy.x = 982; sim.kandy.y = 656; sim.kandy.scale = ROOM.depthScale(656);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'hug'; sim.kandy.phase = 0.4;
+      sim.kandy.setSpeech('Great to see you! ♥'); sim.kandy.setStatus('Hugging Maggie hello! ♥');
+      sim.cats.milo.x = 870; sim.cats.milo.y = 696; sim.cats.milo.facing = 1; sim.cats.milo.posture = 'quadruped'; sim.cats.milo.speed = 2.0;
+      sim.cats.milo.setSpeech('MUM!! ARF!!'); sim.cats.milo.setStatus('Sprinting to Mum Maggie!! ♥');
+      world.spawnParticles(1012, 520, 'heart', 6);
+    } else if (demoMode === 'maggie_tea') {
+      vm.activeId = 'maggie'; vm.phase = 'maggie_make_tea'; vm.phaseTimer = 20;
+      const teaSp = ROOM.KANDY_SPOTS.kitchen_tea;
+      const cofSp = ROOM.KANDY_SPOTS.kitchen_coffee;
+      vm.activeVisitor = new VisitorActor('maggie', sim, teaSp.x, teaSp.y);
+      vm.activeVisitor.facing = teaSp.facing; vm.activeVisitor.posture = 'make_tea'; vm.activeVisitor.holdingMilo = true; vm.activeVisitor.phase = 0.4;
+      vm.activeVisitor.setSpeech("Kettle's on for tea! ☕"); vm.activeVisitor.setStatus('Making tea in the kitchen (holding Milo!)');
+      sim.kandy.x = cofSp.x - 28; sim.kandy.y = cofSp.y; sim.kandy.scale = ROOM.depthScale(cofSp.y);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = -1; sim.kandy.posture = 'coffee'; sim.kandy.phase = 0.4;
+      sim.kandy.setSpeech('Fresh coffee! ☕'); sim.kandy.setStatus('Making coffee with Maggie');
+      sim.cats.milo.state = 'held_by_visitor'; sim.cats.milo.visible = false; sim.cats.milo.el.style.opacity = '0';
+      sim.cats.milo.setStatus("Snuggled in Mum Maggie's arms! ♥");
+      world.spawnParticles(410, 405, 'steam', 4);
+      world.spawnParticles(306, 396, 'steam', 4);
+    } else if (demoMode === 'maggie_sofa') {
+      vm.activeId = 'maggie'; vm.phase = 'maggie_sofa_chat'; vm.phaseTimer = 18;
+      const sofaSp = ROOM.KANDY_SPOTS.sofa_maggie;
+      const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
+      vm.activeVisitor = new VisitorActor('maggie', sim, sofaSp.x, sofaSp.y);
+      vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_feet_up'; vm.activeVisitor.holdingMilo = true; vm.activeVisitor.holding = 'tea'; vm.activeVisitor.phase = 0.5;
+      vm.activeVisitor.setSpeech('Italian quartz worktops & gold taps!! 😍'); vm.activeVisitor.setStatus('Chatting about her new expensive kitchen! ☕');
+      sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'sit_armchair_coffee'; sim.kandy.phase = 0.6;
+      sim.kandy.setSpeech('Sounds dead posh, Maggie! 😂'); sim.kandy.setStatus('Drinking coffee & listening to Maggie');
+      sim.cats.milo.state = 'held_by_visitor'; sim.cats.milo.visible = false; sim.cats.milo.el.style.opacity = '0';
+      sim.cats.milo.setStatus("Snuggled in Mum Maggie's arms! ♥");
+      world.spawnParticles(sofaSp.x + 56, sofaSp.y - 122, 'steam', 3);
+      world.spawnParticles(chairSp.x - 42, chairSp.y - 120, 'steam', 3);
+    } else {
+      // maggie_bark: Milo barking faithfully at the closed KANDY Front Door for 10 seconds after Maggie leaves!
+      vm.activeId = null; vm.phase = 'idle';
+      const doorMat = ROOM.SPOTS.front_door_mat;
+      sim.cats.milo.x = doorMat.x - 10; sim.cats.milo.y = doorMat.y + 8;
+      sim.cats.milo.scale = ROOM.depthScale(sim.cats.milo.y) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = 1;
+      sim.cats.milo.startSpotAction(doorMat, 'door_bark_maggie');
+      sim.cats.rani.x = 340; sim.cats.rani.y = 630; sim.cats.rani.facing = 1; sim.cats.rani.posture = 'sit'; sim.cats.rani.setSpeech('');
+      sim.kandy.x = 960; sim.kandy.y = 650; sim.kandy.scale = ROOM.depthScale(650); sim.kandy.facing = 1;
+      sim.kandy.posture = 'stand'; sim.kandy.mood = 'fond'; sim.kandy.holding = 'coffee';
+      sim.kandy.setSpeech("She'll be back soon, Milo! ♥"); sim.kandy.setStatus('Smiling at Milo barking at door');
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
   } else if (demoMode === 'portal') {
     // Showcase the Trading Card Display wall hotspot glowing & armed with tooltip!
     sim._introDoorTimer = 0;

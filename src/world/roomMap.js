@@ -347,6 +347,14 @@ const KANDY_SPOTS = {
     facing: -1,
     label: 'Coffee Machine',
   },
+  kitchen_tea: {
+    id: 'kitchen_tea',
+    room: 'kitchen',
+    x: 428,
+    y: 578,
+    facing: -1,
+    label: 'Kitchen Kettle',
+  },
   pc_work: {
     id: 'pc_work',
     room: 'living',
@@ -362,6 +370,22 @@ const KANDY_SPOTS = {
     y: 626,
     facing: 1,
     label: 'Navy Sofa',
+  },
+  sofa_maggie: {
+    id: 'sofa_maggie',
+    room: 'living',
+    x: 704,
+    y: 632,
+    facing: 1,
+    label: 'Navy Sofa',
+  },
+  armchair_coffee: {
+    id: 'armchair_coffee',
+    room: 'living',
+    x: 820,
+    y: 584,
+    facing: -1,
+    label: 'Navy Armchair',
   },
   stairs_bottom: {
     id: 'stairs_bottom',

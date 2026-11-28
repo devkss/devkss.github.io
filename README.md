@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.10`)
+# www.biddyboo.co.uk 🐾 (`V1.11`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,14 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.11
+- Added Special Visitor #2: **Maggie** 💐 (*Milo's 68-year-old mum & Kandy's dear friend*, `maggieSvgBuilder.js`), dressed in her ocean-teal & cobalt blue floral V-neck dress with shoulder-length honey-blonde hair and silver bangles.
+- Choreographed Maggie's full heartwarming visit:
+  - Rings the **KANDY Front Door** → warm welcome **hug** with Kandy (`posture: 'hug'`).
+  - **Milo sprints over and leaps straight up into Maggie's arms** and stays snuggled in one arm for her entire visit (`renderHeldMilo` right inside Maggie's arm!).
+  - **Tea & New Expensive Kitchen Chat**: Maggie boils the kitchen kettle for tea (still holding Milo!) while Kandy makes coffee, cats politely hop off the sofa/armchair to make room while going about their own business, and Maggie kicks her legs up on the coffee table from the navy sofa excitedly gushing about her new expensive kitchen while Kandy sips coffee in the navy armchair!
+  - **Faithful Goodbye**: Before Maggie leaves, Milo jumps back down onto the floor, stays inside, and **barks loyally at the front door for 10 seconds** (`door_bark_maggie`) once she's gone!
 
 ## What's New in V1.10
 - **Rock-Solid Door & Visitor State Machines**: Fixed Kandy's waypoint arrival callback during visitor hosting so Hope and Kandy never stall at the front door or while opening trading cards, and serialized Rani's Royal Door Service vs. Hope's front doorbell so simultaneous requests never collide or deadlock.

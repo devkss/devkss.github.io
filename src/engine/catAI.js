@@ -149,12 +149,14 @@ class PetActor {
     return !owner || owner === this.id;
   }
 
-  // True whenever this pet is outside, mid-cat-flap, or actively demanding a door
+  // True whenever this pet is outside, mid-cat-flap, actively demanding a door, or being carried by Maggie!
   isBusyOutsideOrDoor() {
     return !this.visible
       || this.state === 'cat_flap_trip'
       || this.state === 'rani_outside_trip'
+      || this.state === 'held_by_visitor'
       || this.activeAction === 'door_meow'
+      || this.activeAction === 'door_bark_maggie'
       || this.targetSpot === 'cat_flap';
   }
 
@@ -333,6 +335,20 @@ class PetActor {
         this.setSpeech('ARF!');
         this.setStatus('Barking energetically!');
         this.sim.soundFx.playBark();
+        break;
+
+      case 'door_bark_maggie':
+        // Milo barking faithfully at the closed KANDY Front Door for 10 seconds after Mum Maggie leaves!
+        this.posture = 'sit';
+        this.mood = 'yap';
+        this.facing = 1;
+        this.speed = 0;
+        this.stateTimer = 10.0;
+        this._actionTick = 0;
+        this.pulseSquash(-0.10);
+        this.setSpeech('MUM!! ARF!!');
+        this.setStatus('Barking at door for Mum Maggie!');
+        this.sim.soundFx.playBark({ forced: true });
         break;
 
       case 'party_trick':
@@ -814,9 +830,10 @@ class PetActor {
     this.phase += dt * clockSpeed;
 
     // Bulletproof Outdoor Watchdog & Zero-Ghost Guarantee:
-    // 1. If a cat somehow lost its outdoor state while invisible, restore visibility immediately!
-    // 2. Hard 1-minute max outdoor cap (MAX_OUTSIDE_SECONDS = 60s) for Rani, Raja & Billie!
-    if (!this.visible) {
+    // 1. Exempt 'held_by_visitor' (e.g. Milo snuggled in Mum Maggie's arms for her entire visit!)
+    // 2. If a cat somehow lost its outdoor state while invisible, restore visibility immediately!
+    // 3. Hard 1-minute max outdoor cap (MAX_OUTSIDE_SECONDS = 60s) for Rani, Raja & Billie!
+    if (!this.visible && this.state !== 'held_by_visitor') {
       this.outsideElapsed += dt;
       if (this.state !== 'cat_flap_trip' && this.state !== 'rani_outside_trip') {
         this.visible = true;
@@ -838,8 +855,8 @@ class PetActor {
       this.outsideElapsed = 0;
     }
 
-    if (this.state === 'being_petted') {
-      // Held completely stationary while Kandy pets & fusses over them!
+    if (this.state === 'being_petted' || this.state === 'held_by_visitor') {
+      // Held completely stationary while Kandy pets them or Mum Maggie carries Milo in her arms!
       this.speed = 0;
       this.currentVel = 0;
     } else if (this.state === 'walking') {
@@ -1069,6 +1086,13 @@ class PetActor {
       this.setSpeech(barks[Math.floor(Math.random() * barks.length)]);
       this.pulseSquash(-0.07);
       this.sim.soundFx.playBark();
+    } else if (this.activeAction === 'door_bark_maggie' && this._actionTick >= 1.45) {
+      this._actionTick = 0;
+      const barks = ['MUM!! ARF!!', 'COME BACK!! YAP!!', 'RUFF RUFF!!', 'MAGGIE!! ARF!!'];
+      this.setSpeech(barks[Math.floor(Math.random() * barks.length)]);
+      this.pulseSquash(-0.09);
+      if (Math.random() < 0.5) this.sim.soundFx.playBark();
+      else this.sim.soundFx.playHappyBark();
     } else if (this.activeAction === 'party_trick' && this._actionTick >= 1.95) {
       this._actionTick = 0;
       const lines = ['TA-DA!', 'YIP-ARF!', 'LOOK AT ME!'];
@@ -1268,7 +1292,7 @@ class CatHouseSimulation {
   }
 
   handlePetClick(pet) {
-    if (pet.inSocialScript) return;
+    if (pet.inSocialScript || pet.state === 'held_by_visitor') return;
     if (pet.id === 'milo') {
       // Clicking Milo makes him show off his 2-leg party trick or bark excitedly (or whimper if under sofa!)
       if (pet.posture === 'sofa_hide') {
@@ -1320,8 +1344,65 @@ class CatHouseSimulation {
 
   callMiloToBall() {
     const milo = this.cats.milo;
-    if (!milo || !milo.visible || milo.inSocialScript || milo.posture === 'sofa_hide') return;
+    if (!milo || !milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.activeAction === 'door_bark_maggie' || milo.posture === 'sofa_hide') return;
     milo.playWithMiloBall();
+  }
+
+  // Gently moves any cats off the sofa, armchair, or coffee table when Maggie & Kandy sit down for tea!
+  clearFurnitureForHumans(spotIds) {
+    for (const sid of spotIds) {
+      this.occupiedSpots.set(sid, 'human_visitor');
+    }
+    for (const id of ['rani', 'raja', 'billie']) {
+      const cat = this.cats[id];
+      if (!cat || !cat.visible || cat.inSocialScript || cat.isBusyOutsideOrDoor()) continue;
+      const onSpot = cat.currentSpot && spotIds.includes(cat.currentSpot);
+      const headingSpot = cat.targetSpot && spotIds.includes(cat.targetSpot);
+      if (!onSpot && !headingSpot) continue;
+
+      const curSpot = cat.currentSpot;
+      cat.targetSpot = null;
+      cat.pendingAction = null;
+      cat.waypoints = [];
+      cat.onArrive = null;
+      cat.jumpData = null;
+
+      // Clear spot ownership safely (keeping 'human_visitor' reserved!)
+      cat.currentSpot = null;
+
+      const moveSpeech = id === 'rani' ? 'hmph! moving!' : (id === 'raja' ? 'excuse me!' : 'mrow.');
+      cat.setSpeech(moveSpeech);
+      cat.setStatus('Moving off furniture for Maggie & Kandy');
+
+      const safePts = [
+        { x: 560, y: 695 },
+        { x: 985, y: 695 },
+        { x: 325, y: 625 },
+      ];
+      const dest = safePts[id === 'rani' ? 2 : (id === 'raja' ? 1 : 0)];
+      const spObj = curSpot ? ROOM.SPOTS[curSpot] : null;
+      if (spObj && spObj.elevated) {
+        const jf = spObj.jumpFrom || ROOM.clampToWalkableFloor(cat.x, 678);
+        cat.jumpTo(jf.x, jf.y, ROOM.depthScale(jf.y) * cat.profile.scale, 0.45, () => {
+          cat.pulseSquash(0.14);
+          cat.walkToFloor(dest.x, dest.y, 'walk', () => {
+            cat.startSpotAction({ label: dest.x < 495 ? 'the Kitchen' : 'the Living Room' }, 'sit');
+          });
+        });
+      } else {
+        cat.walkToFloor(dest.x, dest.y, 'walk', () => {
+          cat.startSpotAction({ label: dest.x < 495 ? 'the Kitchen' : 'the Living Room' }, 'sit');
+        });
+      }
+    }
+  }
+
+  releaseFurnitureForHumans(spotIds) {
+    for (const sid of spotIds) {
+      if (this.occupiedSpots.get(sid) === 'human_visitor') {
+        this.occupiedSpots.delete(sid);
+      }
+    }
   }
 
   handleMouseMove(stageX, stageY) {
@@ -1716,7 +1797,7 @@ class CatHouseSimulation {
     if (this.activeSocialScript) return;
     const milo = this.cats.milo;
     const rani = this.cats.rani;
-    if (!milo || !milo.visible || milo.inSocialScript || milo.posture === 'sleep' || milo.posture === 'sofa_hide') return;
+    if (!milo || !milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.activeAction === 'door_bark_maggie' || milo.posture === 'sleep' || milo.posture === 'sofa_hide') return;
 
     // A. Milo accidentally walks right next to awake Queen Rani!
     if (rani.visible && !rani.inSocialScript && rani.posture !== 'sleep' && milo.scareCooldown <= 0 && !rani.currentSpot?.includes('top') && rani.currentSpot !== 'pc_desk') {

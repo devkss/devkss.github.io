@@ -521,6 +521,39 @@ function renderKandySVG(pose = {}) {
         : renderArm(p, 88, torsoY + 18, 102, torsoY + 46, 120 - ripPull, torsoY + 34, false, 'normal')}
     `;
     speechY = headY - 56;
+  } else if (posture === 'hug') {
+    // Warm, affectionate hug leaning warmly toward Maggie at the front door!
+    const sway = Math.sin(phase * 2.6) * 2.5;
+    const torsoY = 106 + breath * 0.4;
+    const headY = 74 + breath * 0.4;
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="40" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 130, torsoY + 16, 162, torsoY + 26, 186, torsoY + 20 + sway, true)}
+      ${renderJeansPelvis(p, 110, 198)}
+      ${renderLeg(p, 120, 198, 124, 246, 126, 295, true)}
+      ${renderLeg(p, 98, 198, 94, 246, 92, 295, false)}
+      ${renderHoodieTorso(p, 110, torsoY, 8 + sway * 0.4, 2)}
+      ${renderKandyHead(p, { cx: 118, cy: headY, tilt: 7 + sway * 0.5, mood: 'fond', blink: 1 })}
+      ${renderArm(p, 88, torsoY + 16, 134, torsoY + 34, 178, torsoY + 32 - sway, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 114;
+  } else if (posture === 'sit_armchair_coffee') {
+    // Relaxed in the navy armchair sipping a steaming coffee mug & smiling warmly while Maggie chats!
+    const sip = Math.max(0, Math.sin(phase * 1.15)) * 18;
+    const nod = Math.sin(phase * 2.2) * 3.5;
+    const headY = 106 + breath * 0.5;
+    bodySvg = `
+      ${renderArm(p, 126, 152, 152, 174 - sip * 0.4, 168 - sip * 0.3, 154 - sip, true, 'coffee')}
+      ${renderJeansPelvis(p, 104, 220)}
+      ${renderLeg(p, 114, 220, 148, 228, 144, 288, true)}
+      ${renderLeg(p, 96, 222, 132, 232, 126, 290, false)}
+      ${renderHoodieTorso(p, 100, 134 + breath * 0.4, -5, -1)}
+      ${renderKandyHead(p, { cx: 100, cy: headY, tilt: -2 + nod, mood: 'laugh', blink })}
+      ${renderArm(p, 80, 154, 96, 192, 122, 192, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 102;
   } else if (posture === 'vr_play') {
     // Playing VR headset co-op with Hope (sleek white-and-cyan VR visor + waving glowing controllers!)
     const waveA = Math.sin(phase * 4.4);

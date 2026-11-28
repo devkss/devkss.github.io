@@ -2,7 +2,7 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
-const APP_VERSION = 'V1.10';
+const APP_VERSION = 'V1.11';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {
@@ -233,11 +233,29 @@ const CAT_PROFILES = {
       blepOnSleep: false,
     },
   },
+
+  maggie: {
+    id: 'maggie',
+    species: 'visitor',
+    name: 'Maggie',
+    title: "Milo's Mum & Dear Friend",
+    badgeIcon: '💐',
+    gender: 'female',
+    coatType: 'blue-floral-dress',
+    accessory: 'floral',
+    scale: 0.93, // Natural adult height slightly shorter than Kandy!
+    defaultMood: 'happy',
+    personality: {
+      summary: "Milo's beloved 68-year-old mum in her blue floral dress! Hugs Kandy at the front door, scoops Milo right into her arms for her whole visit, makes tea in the kitchen, kicks her legs up on the coffee table from the sofa excitedly chatting about her new expensive kitchen while Kandy drinks coffee in the armchair, and leaves Milo barking at the door for 10 seconds when she heads home!",
+      favoriteSpots: ['kitchen_tea', 'sofa_maggie'],
+      blepOnSleep: false,
+    },
+  },
 };
 
 const CAT_ORDER = ['rani', 'raja', 'billie', 'milo'];
 const CAST_ORDER = ['rani', 'raja', 'billie', 'milo', 'kandy'];
-const VISITOR_ORDER = ['hope'];
+const VISITOR_ORDER = ['maggie', 'hope'];
 
 global.BiddyBoo = global.BiddyBoo || {};
 global.BiddyBoo.APP_VERSION = APP_VERSION;

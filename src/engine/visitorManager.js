@@ -1,26 +1,35 @@
-// Reusable One-at-a-Time Visitor System for www.biddyboo.co.uk (V1.10)
+// Reusable One-at-a-Time Visitor System for www.biddyboo.co.uk (V1.11)
 // Keeps the 5 main crew members (Rani, Raja, Billie, Milo & Kandy) front-and-center while
 // welcoming special human visitors one at a time through the KANDY Front Door!
 //
-// Currently starring: HOPE (Kandy's 10-year-old goddaughter)
-//   1. Rings doorbell -> Kandy opens KANDY Front Door -> BOTH jump up & down excited!
-//   2. Kandy & Hope excitedly open trading card packs & pull rainbow holos (15s multi-beat!)
-//   3. Raja & Billie smother Hope with love & floating hearts (while Rani & Milo keep away!)
-//   4. Kandy & Hope put on VR headsets & play VR co-op waving controllers (15s multi-beat!)
-//   5. Warm goodbye & exit back out the KANDY Front Door.
-//
-// Hardened state machine:
-//   - Door queue serialization prevents Rani Door Service vs. Hope Doorbell collisions
-//   - Every transitional phase carries a safety watchdog timer (zero stuck states possible)
-//   - Full mid-visit recovery if Queen Rani calls Kandy to a door during Hope's visit
+// Starring Visitors:
+//   1. MAGGIE 💐 (Milo's 68-year-old mum & dear friend in her blue floral dress):
+//      - Rings doorbell -> Kandy opens KANDY Front Door -> warm welcome HUG!
+//      - Milo runs over & leaps straight into Maggie's arms and stays held in one arm her ENTIRE visit!
+//      - Cats go about their own business (politely moving off sofa/armchair when Maggie & Kandy sit down).
+//      - Maggie makes tea at the kitchen kettle while Kandy grabs coffee -> Maggie sits on the navy sofa
+//        with legs up on the coffee table (holding Milo!) while Kandy sits in the navy armchair with coffee,
+//        as Maggie excitedly chats all about her brand-new expensive kitchen!
+//      - Before she leaves, Milo jumps down and stays inside — barking at the front door for 10 seconds once she's gone!
+//   2. HOPE 🦋 (Kandy's 10-year-old goddaughter):
+//      - Rings doorbell -> Kandy opens door -> BOTH jump up & down excited!
+//      - Opening trading cards together (15s multi-beat) -> Raja & Billie love cuddle pile -> VR headset co-op (15s)!
+//      - Rani & Milo keep their distance while Raja & Billie smother Hope with love!
 
 (function (global) {
 const { CAT_PROFILES, VISITOR_ORDER, renderCatSVG, ROOM } = global.BiddyBoo;
 
+// Hope timing constants
 const CARD_ACTION_SECONDS = 15.0;
 const VR_ACTION_SECONDS = 15.0;
 const JUMP_GREET_SECONDS = 4.6;
 const CUDDLE_PILE_SECONDS = 7.5;
+
+// Maggie timing constants
+const MAGGIE_HUG_SECONDS = 3.4;
+const MAGGIE_TEA_SECONDS = 5.2;
+const MAGGIE_SOFA_CHAT_SECONDS = 18.0;
+const MAGGIE_FURNITURE_SPOTS = ['sofa_seat', 'sofa_top', 'armchair', 'coffee_table'];
 
 function rand(lo, hi) {
   return lo + Math.random() * (hi - lo);
@@ -36,16 +45,17 @@ class VisitorActor {
     this.x = startX;
     this.y = startY;
     this.facing = -1;
-    this.scale = ROOM.depthScale(startY) * (this.profile.scale || 0.78);
+    this.scale = ROOM.depthScale(startY) * (this.profile.scale || 0.9);
 
     this.currentVel = 0;
-    this.moveSpeed = 148;
+    this.moveSpeed = id === 'hope' ? 152 : 126;
     this.waypoints = [];
     this.onArrive = null;
 
     this.posture = 'stand';
-    this.mood = 'excited';
+    this.mood = this.profile.defaultMood || 'happy';
     this.holding = '';
+    this.holdingMilo = false;
     this.cardStage = '';
     this.phase = 0.2;
     this.speech = '';
@@ -88,14 +98,21 @@ class VisitorActor {
   }
 
   handleClick() {
-    this.sim.world.spawnParticles(this.x, this.y - 140, 'confetti', 6);
-    const cheers = ['Hi!! 🦋', 'Look at my holo! ✨', 'Uncle Kandy is the best!', 'So much fun! 🎉'];
-    this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
-    if (this.sim.soundFx.playPortalOpen) this.sim.soundFx.playPortalOpen({ forced: true });
+    if (this.id === 'maggie') {
+      this.sim.world.spawnParticles(this.x, this.y - 165, 'heart', 4);
+      const cheers = ['Lovely cuppa! ☕', 'Wait till you see my new kitchen! ✨', 'My sweet Milo! ♥', 'Lovely seeing Kandy! 💐'];
+      this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
+      if (this.holdingMilo) this.sim.soundFx.playHappyBark({ forced: true });
+    } else {
+      this.sim.world.spawnParticles(this.x, this.y - 140, 'confetti', 6);
+      const cheers = ['Hi!! 🦋', 'Look at my holo! ✨', 'Uncle Kandy is the best!', 'So much fun! 🎉'];
+      this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
+      if (this.sim.soundFx.playPortalOpen) this.sim.soundFx.playPortalOpen({ forced: true });
+    }
     this._dirtyPose = true;
   }
 
-  walkToFloor(tx, ty, speed = 152, onArrive = null) {
+  walkToFloor(tx, ty, speed = 136, onArrive = null) {
     const clamped = ROOM.clampToWalkableFloor(tx, ty);
     this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
     this.onArrive = onArrive;
@@ -120,7 +137,7 @@ class VisitorActor {
     }
 
     const animSpd = this.waypoints.length > 0
-      ? 7.6
+      ? (this.id === 'hope' ? 7.6 : 6.0)
       : (this.posture === 'jump_excited' || this.posture === 'vr_play' ? 2.5 : 2.1);
     this.phase += dt * animSpd;
 
@@ -131,7 +148,7 @@ class VisitorActor {
       const dist = Math.hypot(dx, dy);
       if (Math.abs(dx) > 4) this.facing = dx >= 0 ? 1 : -1;
       const targetVel = (this.waypoints.length === 1 && dist < 40)
-        ? Math.max(58, this.moveSpeed * (dist / 40))
+        ? Math.max(54, this.moveSpeed * (dist / 40))
         : this.moveSpeed;
       this.currentVel += (targetVel - this.currentVel) * Math.min(1, dt * 12);
       const step = this.currentVel * dt;
@@ -149,7 +166,7 @@ class VisitorActor {
         this.x += (dx / dist) * step;
         this.y += (dy / dist) * step;
       }
-      this.scale = ROOM.depthScale(this.y) * (this.profile.scale || 0.78);
+      this.scale = ROOM.depthScale(this.y) * (this.profile.scale || 0.9);
     } else if (this.onArrive) {
       const cb = this.onArrive;
       this.onArrive = null;
@@ -167,16 +184,17 @@ class VisitorActor {
   }
 
   _applyTransform() {
-    // 10-year-old child proportion (~178px tall at scale=1.0 vs Kandy's ~238px!)
+    const isChild = this.id === 'hope';
+    const vbH = isChild ? 310 : 334;
+    const footRatio = isChild ? (292 / 310) : (310 / 334);
     const w = 180 * this.scale;
-    const h = w * (310 / 220);
+    const h = w * (vbH / 220);
     const left = this.x - w * 0.5;
-    // Feet anchored at y=278 inside viewBox 0..-14..296 (total height 310 -> offset 292/310)
-    const top = this.y - h * (292 / 310);
+    const top = this.y - h * footRatio;
 
     this.el.style.width = `${w.toFixed(1)}px`;
     this.el.style.height = `${h.toFixed(1)}px`;
-    this.el.style.transformOrigin = '50% 94%';
+    this.el.style.transformOrigin = isChild ? '50% 94%' : '50% 93%';
     this.el.style.transform = `translate3d(${left.toFixed(1)}px, ${top.toFixed(1)}px, 0)`;
     this.el.style.zIndex = Math.round(this.y + 8);
   }
@@ -186,6 +204,7 @@ class VisitorActor {
       posture: this.posture,
       mood: this.mood,
       holding: this.holding,
+      holdingMilo: this.holdingMilo,
       cardStage: this.cardStage || '',
       phase: this.phase,
       facing: this.facing,
@@ -204,18 +223,20 @@ class VisitorActor {
 class VisitorManager {
   constructor(sim) {
     this.sim = sim;
-    this.roster = VISITOR_ORDER && VISITOR_ORDER.length ? [...VISITOR_ORDER] : ['hope'];
+    this.roster = VISITOR_ORDER && VISITOR_ORDER.length ? [...VISITOR_ORDER] : ['maggie', 'hope'];
     this.rosterIdx = 0;
 
     this.activeVisitor = null;
     this.activeId = null;
-    this.phase = 'idle'; // 'idle' | 'ringing' | 'entering' | 'jump_greet' | 'move_cards' | 'open_cards' | 'cuddle_pile' | 'move_vr' | 'vr_play' | 'move_exit' | 'leaving'
+    this.phase = 'idle';
     this.phaseTimer = 0;
     this._tick = 0;
     this._beatIdx = 0;
     this._hopeReady = false;
     this._kandyReady = false;
     this._cuddleCats = [];
+    this._miloHeld = false;
+    this._furnitureReserved = false;
     this._pendingDoorbellAfterRani = false;
 
     // First visitor drops by naturally ~24 seconds after load (gives Rani's opening door service plenty of space!)
@@ -228,7 +249,7 @@ class VisitorManager {
 
   // True whenever a visitor actively occupies the KANDY Front Doorway (prevents Rani door-service collisions!)
   isUsingFrontDoor() {
-    return this.phase === 'ringing' || this.phase === 'entering' || this.phase === 'leaving';
+    return this.phase === 'ringing' || this.phase === 'entering' || this.phase === 'maggie_milo_down' || this.phase === 'leaving';
   }
 
   hasPendingDoorbell() {
@@ -298,14 +319,13 @@ class VisitorManager {
     this.rosterIdx++;
     this.activeId = vid;
     this.phase = 'ringing';
-    this.phaseTimer = 9.5; // Watchdog guarantees door always opens even if Kandy comes from upstairs!
+    this.phaseTimer = 9.5;
     this._tick = 0;
 
     const prof = CAT_PROFILES[vid];
     this.sim.world.setVisitorDoorbell(true, `DING-DONG! ${prof.name}'s here! ${prof.badgeIcon || '🔔'}`);
     this.sim.soundFx.playDoorbell({ forced: true });
 
-    // Summon Kandy immediately to answer the KANDY Front Door!
     kandy.startVisitorHost(this, () => this._onKandyOpenedFrontDoor());
   }
 
@@ -318,7 +338,6 @@ class VisitorManager {
     this.sim.world.setDoorOpen('front', true);
     this.sim.soundFx.playDoorOpen({ forced: true });
 
-    // Ensure Kandy is standing cleanly beside the front door welcoming Hope!
     kandy.resumeVisitorHost(this);
     kandy.waypoints = [];
     kandy.onArrive = null;
@@ -326,36 +345,475 @@ class VisitorManager {
     kandy.posture = 'open_door';
     kandy.mood = 'laugh';
     kandy.cardStage = '';
-    kandy.setSpeech('HOPE!! COME IN!! 🎉');
-    kandy.setStatus('Answering doorbell for Hope!');
-    kandy._dirtyPose = true;
 
-    // Spawn Hope right in the sunlit open KANDY Front Doorway!
     if (this.activeVisitor) this.activeVisitor.destroy();
     this.activeVisitor = new VisitorActor(this.activeId, this.sim, 1148, 578);
     this.activeVisitor.facing = -1;
-    this.activeVisitor.setSpeech('UNCLE KANDY!! 🦋');
-    this.activeVisitor.setStatus('Arriving at the front door!');
 
     this.phase = 'entering';
-    this.phaseTimer = 4.5; // Watchdog safety for Hope walking inside
+    this.phaseTimer = 4.5;
 
-    // Immediately alert Rani & Milo to keep away, and Raja & Billie to show affection!
-    this._triggerPetReactionsOnArrival();
+    if (this.activeId === 'maggie') {
+      kandy.setSpeech('MAGGIE!! COME IN!! 💐');
+      kandy.setStatus('Answering doorbell for Maggie!');
+      kandy._dirtyPose = true;
 
-    // Hope skips inside onto the sunny open living room floorboards while Kandy welcomes her!
-    this.activeVisitor.walkToFloor(1062, 668, 168, () => {
-      if (this.phase !== 'entering') return;
-      this.sim.world.setDoorOpen('front', false);
-      this.sim.soundFx.playDoorClose({ forced: true });
-      this._startExcitedJumpGreeting();
+      this.activeVisitor.setSpeech('Kandy!! Lovely to see you! 💐');
+      this.activeVisitor.setStatus('Arriving at the front door!');
+      // Cats go about their own business when Maggie visits!
+      this.activeVisitor.walkToFloor(1042, 656, 132, () => {
+        if (this.phase !== 'entering') return;
+        this.sim.world.setDoorOpen('front', false);
+        this.sim.soundFx.playDoorClose({ forced: true });
+        this._startMaggieHug();
+      });
+    } else {
+      // HOPE arrival!
+      kandy.setSpeech('HOPE!! COME IN!! 🎉');
+      kandy.setStatus('Answering doorbell for Hope!');
+      kandy._dirtyPose = true;
+
+      this.activeVisitor.setSpeech('UNCLE KANDY!! 🦋');
+      this.activeVisitor.setStatus('Arriving at the front door!');
+      this._triggerHopePetReactionsOnArrival();
+
+      this.activeVisitor.walkToFloor(1062, 668, 168, () => {
+        if (this.phase !== 'entering') return;
+        this.sim.world.setDoorOpen('front', false);
+        this.sim.soundFx.playDoorClose({ forced: true });
+        this._startExcitedJumpGreeting();
+      });
+    }
+  }
+
+  // =========================================================================
+  // VISITOR #2: MAGGIE 💐 (Milo's Mum — Hug, Milo Jumps Into Arms, Tea, Sofa & New Kitchen Chat, 10s Door Bark!)
+  // =========================================================================
+  _startMaggieHug() {
+    const kandy = this.sim.kandy;
+    const maggie = this.activeVisitor;
+    if (!kandy || !maggie) return;
+
+    this.sim.world.setDoorOpen('front', false);
+    this.phase = 'maggie_hug';
+    this.phaseTimer = MAGGIE_HUG_SECONDS;
+    this._tick = 0;
+
+    maggie.waypoints = [];
+    maggie.onArrive = null;
+    maggie.facing = -1;
+    maggie.posture = 'stand';
+    maggie.setSpeech('Give us a hug, Kandy! ♥');
+    maggie.setStatus('Hugging Kandy hello! ♥');
+    maggie._dirtyPose = true;
+
+    if (kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.walkToFloor(982, 656, 155, () => {
+        if (this.phase !== 'maggie_hug') return;
+        kandy.facing = 1;
+        kandy.posture = 'hug';
+        kandy.mood = 'fond';
+        kandy.setSpeech('Great to see you! ♥');
+        kandy.setStatus('Hugging Maggie hello! ♥');
+        kandy._dirtyPose = true;
+
+        maggie.facing = -1;
+        maggie.posture = 'hug';
+        maggie.mood = 'laugh';
+        maggie.setSpeech('Lovely to see you! ♥');
+        maggie._dirtyPose = true;
+
+        this.sim.world.spawnParticles(1012, 520, 'heart', 6);
+      });
+    }
+  }
+
+  _startMiloJumpToMaggie() {
+    const kandy = this.sim.kandy;
+    const maggie = this.activeVisitor;
+    const milo = this.sim.cats.milo;
+    if (!maggie) return;
+
+    this.phase = 'maggie_milo_jump';
+    this.phaseTimer = 5.5; // Watchdog safety
+    this._tick = 0;
+
+    maggie.facing = -1;
+    maggie.posture = 'stand';
+    maggie.mood = 'laugh';
+    maggie.setSpeech("Where's my baby Milo?! 🎀");
+    maggie.setStatus('Calling Milo over for a cuddle!');
+    maggie._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.facing = 1;
+      kandy.posture = 'stand';
+      kandy.mood = 'happy';
+      kandy.holding = 'thumbsup';
+      kandy.setSpeech("Look who's here, Milo! ♥");
+      kandy.setStatus('Watching Milo rush to Maggie');
+      kandy._dirtyPose = true;
+    }
+
+    if (!milo) {
+      this._scoopMiloIntoMaggieArms();
+      return;
+    }
+
+    // Clear any active social script involving Milo so he can sprint straight to his Mum!
+    if (this.sim.activeSocialScript) {
+      for (const cid of ['rani', 'raja', 'billie', 'milo']) {
+        const c = this.sim.cats[cid];
+        if (c && c.inSocialScript && c.state !== 'rani_outside_trip') {
+          c.inSocialScript = false;
+          c.setSpeech('');
+        }
+      }
+      this.sim.activeSocialScript = null;
+    }
+
+    milo.inSocialScript = true;
+    milo.visible = true;
+    milo.el.style.opacity = '1';
+    milo.setUnderBlanket(false);
+    milo.releaseSpot();
+    milo.waypoints = [];
+    milo.onArrive = null;
+    milo.jumpData = null;
+
+    milo.setSpeech('MUM!! ARF ARF!!');
+    milo.setStatus('Sprinting to Mum Maggie!! ♥');
+    this.sim.soundFx.playHappyBark({ forced: true });
+
+    const runTarget = ROOM.clampToWalkableFloor(maggie.x - 46, maggie.y + 8);
+    milo.walkToFloor(runTarget.x, runTarget.y, 'run', () => {
+      if (this.phase !== 'maggie_milo_jump') return;
+      milo.setSpeech('MUM!! ♥');
+      this.sim.soundFx.playHappyBark({ forced: true });
+      // Parabolic joyful leap RIGHT UP into Maggie's arms!!
+      milo.jumpTo(maggie.x - 6, maggie.y - 102, 0.72, 0.48, () => {
+        if (this.phase !== 'maggie_milo_jump') return;
+        this._scoopMiloIntoMaggieArms();
+      });
     });
   }
 
-  _triggerPetReactionsOnArrival() {
+  _scoopMiloIntoMaggieArms() {
+    const maggie = this.activeVisitor;
+    const milo = this.sim.cats.milo;
+    if (!maggie) return;
+
+    this._miloHeld = true;
+    maggie.holdingMilo = true;
+    maggie.posture = 'stand';
+    maggie.mood = 'laugh';
+    maggie.setSpeech('Aww my baby boy Milo!! ♥');
+    maggie.setStatus('Holding Milo in her arms! ♥');
+    maggie._dirtyPose = true;
+
+    if (milo) {
+      milo.inSocialScript = true;
+      milo.state = 'held_by_visitor';
+      milo.waypoints = [];
+      milo.onArrive = null;
+      milo.jumpData = null;
+      milo.visible = false;
+      milo.el.style.opacity = '0';
+      milo.setSpeech('');
+      milo.setStatus("Snuggled in Mum Maggie's arms! ♥");
+    }
+
+    this.sim.world.spawnParticles(maggie.x, maggie.y - 140, 'heart', 6);
+    this.sim.soundFx.playHappyBark({ forced: true });
+
+    // Brief beat of delight, then head to kitchen to pop the kettle on for tea!
+    this._startMaggieMoveToTea();
+  }
+
+  _startMaggieMoveToTea() {
+    const kandy = this.sim.kandy;
+    const maggie = this.activeVisitor;
+    if (!maggie) return;
+
+    this.phase = 'maggie_move_tea';
+    this.phaseTimer = 8.5; // Watchdog safety
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    const teaSpot = ROOM.KANDY_SPOTS.kitchen_tea;
+    const coffeeSpot = ROOM.KANDY_SPOTS.kitchen_coffee;
+
+    maggie.holdingMilo = true;
+    maggie.setSpeech("I'll pop the kettle on! ☕");
+    maggie.setStatus('Heading to kitchen to make tea');
+    maggie.walkToFloor(teaSpot.x, teaSpot.y, 128, () => {
+      if (this.phase !== 'maggie_move_tea') return;
+      this._hopeReady = true;
+      maggie.facing = teaSpot.facing;
+      maggie.posture = 'make_tea';
+      maggie._dirtyPose = true;
+      if (this._kandyReady) this._beginMaggieMakeTea();
+    });
+
+    if (kandy && kandy.flushQueuedDoorRequest()) {
+      return;
+    }
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech("I'll grab a coffee too! ☕");
+      kandy.setStatus('Heading to kitchen with Maggie');
+      kandy.walkToFloor(coffeeSpot.x - 28, coffeeSpot.y, 138, () => {
+        if (this.phase !== 'maggie_move_tea') return;
+        this._kandyReady = true;
+        kandy.facing = coffeeSpot.facing;
+        kandy.posture = 'coffee';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginMaggieMakeTea();
+      });
+    }
+  }
+
+  _beginMaggieMakeTea() {
+    const kandy = this.sim.kandy;
+    const maggie = this.activeVisitor;
+    if (!maggie) return;
+
+    this.phase = 'maggie_make_tea';
+    this.phaseTimer = MAGGIE_TEA_SECONDS;
+    this._tick = 0;
+
+    maggie.waypoints = [];
+    maggie.onArrive = null;
+    maggie.facing = -1;
+    maggie.holdingMilo = true;
+    maggie.posture = 'make_tea';
+    maggie.mood = 'happy';
+    maggie.setSpeech("Kettle's on for tea! ☕");
+    maggie.setStatus('Making tea in the kitchen (holding Milo!)');
+    maggie._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.facing = -1;
+      kandy.posture = 'coffee';
+      kandy.mood = 'happy';
+      kandy.setSpeech('Fresh coffee! ☕');
+      kandy.setStatus('Making coffee with Maggie');
+      kandy._dirtyPose = true;
+    }
+
+    this.sim.soundFx.playCoffeeBrew({ forced: true });
+    this.sim.world.spawnParticles(410, 405, 'steam', 4);
+    this.sim.world.spawnParticles(306, 396, 'steam', 4);
+  }
+
+  _startMaggieMoveToSofa() {
+    const kandy = this.sim.kandy;
+    const maggie = this.activeVisitor;
+    if (!maggie) return;
+
+    this.phase = 'maggie_move_sofa';
+    this.phaseTimer = 8.5; // Watchdog safety
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    // Politely move any cats sitting on the navy sofa, armchair, or coffee table!
+    this._furnitureReserved = true;
+    this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    maggie.holdingMilo = true;
+    maggie.holding = 'tea';
+    maggie.setSpeech('Feet up on the sofa! ☕');
+    maggie.setStatus('Heading to sofa with tea & Milo');
+    maggie.walkToFloor(sofaSpot.x, sofaSpot.y, 124, () => {
+      if (this.phase !== 'maggie_move_sofa') return;
+      this._hopeReady = true;
+      maggie.x = sofaSpot.x;
+      maggie.y = sofaSpot.y;
+      maggie.scale = ROOM.depthScale(maggie.y) * (maggie.profile.scale || 0.93);
+      maggie.facing = sofaSpot.facing;
+      maggie.posture = 'sofa_feet_up';
+      maggie._dirtyPose = true;
+      if (this._kandyReady) this._beginMaggieSofaChat();
+    });
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.holding = 'coffee';
+      kandy.setSpeech('Grab the sofa, Maggie! ☕');
+      kandy.setStatus('Heading to armchair with coffee');
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 134, () => {
+        if (this.phase !== 'maggie_move_sofa') return;
+        this._kandyReady = true;
+        kandy.x = chairSpot.x;
+        kandy.y = chairSpot.y;
+        kandy.scale = ROOM.depthScale(kandy.y);
+        kandy.facing = chairSpot.facing;
+        kandy.posture = 'sit_armchair_coffee';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginMaggieSofaChat();
+      });
+    }
+  }
+
+  _beginMaggieSofaChat() {
+    const kandy = this.sim.kandy;
+    const maggie = this.activeVisitor;
+    if (!maggie) return;
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    this.phase = 'maggie_sofa_chat';
+    this.phaseTimer = MAGGIE_SOFA_CHAT_SECONDS;
+    this._beatIdx = 0;
+
+    // Make sure furniture stays clear of cats
+    this._furnitureReserved = true;
+    this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+
+    maggie.waypoints = [];
+    maggie.onArrive = null;
+    maggie.x = sofaSpot.x;
+    maggie.y = sofaSpot.y;
+    maggie.scale = ROOM.depthScale(maggie.y) * (maggie.profile.scale || 0.93);
+    maggie.facing = sofaSpot.facing;
+    maggie.holdingMilo = true;
+    maggie.holding = 'tea';
+    maggie.posture = 'sofa_feet_up';
+    maggie.mood = 'laugh';
+    maggie.setSpeech('Wait till you see my new kitchen!! ✨');
+    maggie.setStatus('Chatting about her new expensive kitchen! ☕');
+    maggie._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.x = chairSpot.x;
+      kandy.y = chairSpot.y;
+      kandy.scale = ROOM.depthScale(kandy.y);
+      kandy.facing = chairSpot.facing;
+      kandy.posture = 'sit_armchair_coffee';
+      kandy.mood = 'laugh';
+      kandy.setSpeech('Ooh tell me all about it! ☕');
+      kandy.setStatus('Drinking coffee & listening to Maggie');
+      kandy._dirtyPose = true;
+    }
+
+    this.sim.world.spawnParticles(maggie.x + 56, maggie.y - 122, 'steam', 3);
+    this.sim.world.spawnParticles(chairSpot.x - 42, chairSpot.y - 120, 'steam', 3);
+  }
+
+  _startMaggieMoveToExit() {
+    const kandy = this.sim.kandy;
+    const maggie = this.activeVisitor;
+    if (!maggie) return;
+
+    if (this._furnitureReserved) {
+      this._furnitureReserved = false;
+      this.sim.releaseFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+    }
+
+    this.phase = 'maggie_move_exit';
+    this.phaseTimer = 8.0; // Watchdog safety
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    maggie.holding = '';
+    maggie.holdingMilo = true;
+    maggie.setSpeech('Better head off, Kandy! 💐');
+    maggie.setStatus('Heading to the front door with Milo');
+    maggie.walkToFloor(1106, 618, 128, () => {
+      if (this.phase !== 'maggie_move_exit') return;
+      this._hopeReady = true;
+      maggie.facing = -1;
+      maggie.posture = 'stand';
+      maggie._dirtyPose = true;
+      if (this._kandyReady) this._startMiloJumpDown();
+    });
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.holding = '';
+      kandy.setSpeech('Walk you to the door, Maggie! ♥');
+      kandy.setStatus('Walking Maggie to the door');
+      const sp = ROOM.KANDY_SPOTS.front_door_service;
+      kandy.walkToFloor(sp.x - 24, sp.y + 8, 136, () => {
+        if (this.phase !== 'maggie_move_exit') return;
+        this._kandyReady = true;
+        kandy.facing = 1;
+        kandy.posture = 'stand';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._startMiloJumpDown();
+      });
+    }
+  }
+
+  _startMiloJumpDown() {
+    const maggie = this.activeVisitor;
+    const milo = this.sim.cats.milo;
+    if (!maggie) {
+      this._finishVisit();
+      return;
+    }
+
+    this.phase = 'maggie_milo_down';
+    this.phaseTimer = 2.0; // Watchdog safety
+
+    this._miloHeld = false;
+    maggie.holdingMilo = false;
+    maggie.facing = -1;
+    maggie.posture = 'stand';
+    maggie.mood = 'fond';
+    maggie.setSpeech('Stay with Kandy, Milo! ♥');
+    maggie.setStatus('Putting Milo gently down');
+    maggie._dirtyPose = true;
+
+    if (milo) {
+      milo.visible = true;
+      milo.el.style.opacity = '1';
+      milo.x = maggie.x - 16;
+      milo.y = maggie.y - 98;
+      milo.scale = 0.76;
+      milo.facing = -1;
+      milo.setSpeech('WAIT MUM!!');
+      milo.setStatus('Jumping down from Maggie!');
+      const landPt = ROOM.clampToWalkableFloor(1058, 652);
+      milo.jumpTo(landPt.x, landPt.y, ROOM.depthScale(landPt.y) * milo.profile.scale, 0.46, () => {
+        milo.pulseSquash(0.16);
+        milo.facing = 1;
+        milo.posture = 'sit';
+        milo.mood = 'yap';
+        milo.state = 'action';
+        milo.activeAction = 'sit';
+        milo.stateTimer = 4.0;
+        milo.setSpeech('MUM?! ARF!');
+        milo._dirtyPose = true;
+        this.sim.soundFx.playBark({ forced: true });
+        if (this.phase === 'maggie_milo_down') {
+          this._beginLeavingDoor();
+        }
+      });
+    } else {
+      this._beginLeavingDoor();
+    }
+  }
+
+  // =========================================================================
+  // VISITOR #1: HOPE 🦋 (Excited Jump, 15s Cards, Cuddle Pile, 15s VR Co-Op!)
+  // =========================================================================
+  _triggerHopePetReactionsOnArrival() {
     const rani = this.sim.cats.rani;
     const milo = this.sim.cats.milo;
-    // Rani & Milo immediately prefer keeping their distance from bouncy energetic Hope!
     if (rani && rani.visible && !rani.inSocialScript && !rani.isBusyOutsideOrDoor() && rani.x > 520) {
       rani.setSpeech('Too bouncy! 👑');
       rani.setStatus('Keeping away from Hope');
@@ -384,7 +842,6 @@ class VisitorManager {
     this.phaseTimer = JUMP_GREET_SECONDS;
     this._tick = 0;
 
-    // Hope jumps excitedly immediately!
     hope.waypoints = [];
     hope.onArrive = null;
     hope.facing = -1;
@@ -397,7 +854,6 @@ class VisitorManager {
     if (this.sim.soundFx.playPortalOpen) this.sim.soundFx.playPortalOpen();
     hope._dirtyPose = true;
 
-    // Kandy steps smoothly beside Hope and jumps up & down excitedly with her!
     if (kandy.state !== 'door_service') {
       kandy.resumeVisitorHost(this);
       kandy.walkToFloor(950, 668, 170, () => {
@@ -419,9 +875,8 @@ class VisitorManager {
     const hope = this.activeVisitor;
     if (!kandy || !hope) return;
 
-    // If Queen Rani queued a door request while Hope was entering, let Kandy serve Rani cleanly first!
     this.phase = 'move_cards';
-    this.phaseTimer = 6.5; // Watchdog guarantees transition to open_cards!
+    this.phaseTimer = 6.5;
     this._hopeReady = false;
     this._kandyReady = false;
 
@@ -438,10 +893,7 @@ class VisitorManager {
       if (this._kandyReady) this._beginOpenCardsAction();
     });
 
-    if (kandy.flushQueuedDoorRequest()) {
-      // Kandy popped off for Queen Rani — he'll automatically walk to cards in onKandyReturnedFromRani()!
-      return;
-    }
+    if (kandy.flushQueuedDoorRequest()) return;
 
     if (kandy.state !== 'door_service') {
       kandy.resumeVisitorHost(this);
@@ -467,7 +919,6 @@ class VisitorManager {
     this.phaseTimer = CARD_ACTION_SECONDS; // Exact 15 seconds!
     this._beatIdx = 0;
 
-    // Beat 0 (0s–3.8s): Ripping open Marvel booster packs!
     hope.waypoints = [];
     hope.onArrive = null;
     hope.facing = -1;
@@ -532,8 +983,6 @@ class VisitorManager {
       kandy._dirtyPose = true;
     }
 
-    // Call BOTH Raja & Billie right over to Hope's sides to smother her with purrs & hearts!
-    // Never interrupt a cat that is currently outside or heading through the cat flap!
     const raja = this.sim.cats.raja;
     const billie = this.sim.cats.billie;
 
@@ -593,7 +1042,7 @@ class VisitorManager {
     if (!hope) return;
 
     this.phase = 'move_vr';
-    this.phaseTimer = 6.5; // Watchdog safety
+    this.phaseTimer = 6.5;
     this._hopeReady = false;
     this._kandyReady = false;
 
@@ -666,7 +1115,7 @@ class VisitorManager {
     if (!hope) return;
 
     this.phase = 'move_exit';
-    this.phaseTimer = 6.5; // Watchdog safety
+    this.phaseTimer = 6.5;
     this._hopeReady = false;
     this._kandyReady = false;
 
@@ -699,10 +1148,13 @@ class VisitorManager {
     }
   }
 
+  // =========================================================================
+  // SHARED EXIT & CLEANUP (plus Milo's 10-second front-door bark after Maggie leaves!)
+  // =========================================================================
   _beginLeavingDoor() {
     const kandy = this.sim.kandy;
-    const hope = this.activeVisitor;
-    if (!hope) {
+    const visitor = this.activeVisitor;
+    if (!visitor) {
       this._finishVisit();
       return;
     }
@@ -710,6 +1162,7 @@ class VisitorManager {
     this.phase = 'leaving';
     this.phaseTimer = 2.6;
 
+    const isMaggie = this.activeId === 'maggie';
     if (kandy && kandy.state !== 'door_service') {
       kandy.resumeVisitorHost(this);
       kandy.waypoints = [];
@@ -717,18 +1170,18 @@ class VisitorManager {
       kandy.facing = 1;
       kandy.posture = 'open_door';
       kandy.mood = 'fond';
-      kandy.setSpeech('Bye Hope! Come back soon! ♥');
-      kandy.setStatus('Saying goodbye to Hope');
+      kandy.setSpeech(isMaggie ? 'Bye Maggie! Lovely catch-up! ♥' : 'Bye Hope! Come back soon! ♥');
+      kandy.setStatus(isMaggie ? 'Saying goodbye to Maggie' : 'Saying goodbye to Hope');
       kandy._dirtyPose = true;
     }
 
     this.sim.world.setDoorOpen('front', true);
     this.sim.soundFx.playDoorOpen({ forced: true });
 
-    hope.facing = 1;
-    hope.setSpeech('Bye Uncle Kandy! 🦋');
-    hope.setStatus('Heading home!');
-    hope.walkToFloor(1152, 578, 145, () => {
+    visitor.facing = 1;
+    visitor.setSpeech(isMaggie ? 'Bye Kandy! Bye Milo! 💐' : 'Bye Uncle Kandy! 🦋');
+    visitor.setStatus('Heading home!');
+    visitor.walkToFloor(1152, 578, isMaggie ? 132 : 145, () => {
       if (this.activeVisitor) {
         this.activeVisitor.visible = false;
         this.activeVisitor.el.style.opacity = '0';
@@ -737,7 +1190,36 @@ class VisitorManager {
   }
 
   _finishVisit() {
+    const wasMaggie = this.activeId === 'maggie';
     this._releaseCuddleCats();
+    if (this._furnitureReserved) {
+      this._furnitureReserved = false;
+      this.sim.releaseFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+    }
+
+    // Safety: ensure Milo is ALWAYS visibly back inside on the floor if Maggie left!
+    const milo = this.sim.cats.milo;
+    if (wasMaggie && milo) {
+      this._miloHeld = false;
+      milo.inSocialScript = false;
+      milo.visible = true;
+      milo.el.style.opacity = '1';
+      milo.jumpData = null;
+      milo.waypoints = [];
+      milo.onArrive = null;
+      if (milo.state === 'held_by_visitor') {
+        milo.x = 1068;
+        milo.y = 636;
+        milo.scale = ROOM.depthScale(milo.y) * milo.profile.scale;
+      }
+      // Milo stays inside and barks faithfully at the closed KANDY Front Door for 10 full seconds!!
+      const doorMat = ROOM.SPOTS.front_door_mat;
+      milo.walkToFloor(doorMat.x - 10, doorMat.y + 8, 'run', () => {
+        milo.facing = 1;
+        milo.startSpotAction(doorMat, 'door_bark_maggie');
+      });
+    }
+
     this.sim.world.setDoorOpen('front', false);
     this.sim.world.setVisitorDoorbell(false);
     this.sim.soundFx.playDoorClose();
@@ -758,16 +1240,17 @@ class VisitorManager {
       if (kandy.state === 'hosting_visitor') {
         kandy.endVisitorHost();
       }
-      // Flush any Rani door request that waited while Hope exited!
       kandy.flushQueuedDoorRequest();
     }
   }
 
-  // If Queen Rani calls Kandy to a door mid-visit, Hope waits warmly & Kandy rejoins seamlessly right after!
+  // =========================================================================
+  // FULL MID-VISIT RECOVERY IF QUEEN RANI CALLS KANDY TO A DOOR!
+  // =========================================================================
   onKandyTemporarilyInterrupted() {
     if (this.phase === 'ringing') return;
     if (this.activeVisitor && this.phase !== 'leaving') {
-      this.activeVisitor.setSpeech('Hi Queen Rani! 👑');
+      this.activeVisitor.setSpeech(this.activeId === 'maggie' ? 'Hello Rani! 👑' : 'Hi Queen Rani! 👑');
     }
   }
 
@@ -791,7 +1274,6 @@ class VisitorManager {
     if (this.phase === 'entering') {
       kandy.facing = 1;
       kandy.posture = 'open_door';
-      kandy.setSpeech('HOPE!! COME IN!! 🎉');
       kandy._dirtyPose = true;
     } else if (this.phase === 'jump_greet') {
       kandy.walkToFloor(950, 668, 165, () => {
@@ -847,6 +1329,51 @@ class VisitorManager {
         kandy.setStatus('Playing VR headset with Hope!');
         kandy._dirtyPose = true;
       });
+    } else if (this.phase === 'maggie_hug') {
+      kandy.walkToFloor(982, 656, 150, () => {
+        if (this.phase !== 'maggie_hug') return;
+        kandy.facing = 1; kandy.posture = 'hug'; kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'maggie_milo_jump') {
+      kandy.facing = 1; kandy.posture = 'stand'; kandy._dirtyPose = true;
+    } else if (this.phase === 'maggie_move_tea') {
+      const coffeeSpot = ROOM.KANDY_SPOTS.kitchen_coffee;
+      kandy.walkToFloor(coffeeSpot.x - 14, coffeeSpot.y, 145, () => {
+        if (this.phase !== 'maggie_move_tea') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._beginMaggieMakeTea();
+      });
+    } else if (this.phase === 'maggie_make_tea') {
+      const coffeeSpot = ROOM.KANDY_SPOTS.kitchen_coffee;
+      kandy.walkToFloor(coffeeSpot.x - 14, coffeeSpot.y, 145, () => {
+        if (this.phase !== 'maggie_make_tea') return;
+        kandy.facing = -1; kandy.posture = 'coffee'; kandy.setSpeech('Back to my coffee! ☕'); kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'maggie_move_sofa') {
+      const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 145, () => {
+        if (this.phase !== 'maggie_move_sofa') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._beginMaggieSofaChat();
+      });
+    } else if (this.phase === 'maggie_sofa_chat') {
+      const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 145, () => {
+        if (this.phase !== 'maggie_sofa_chat') return;
+        kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+        kandy.scale = ROOM.depthScale(kandy.y);
+        kandy.facing = chairSpot.facing;
+        kandy.posture = 'sit_armchair_coffee';
+        kandy.setSpeech('Carry on about the kitchen! ☕');
+        kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'maggie_move_exit') {
+      const sp = ROOM.KANDY_SPOTS.front_door_service;
+      kandy.walkToFloor(sp.x - 24, sp.y + 8, 148, () => {
+        if (this.phase !== 'maggie_move_exit') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._startMiloJumpDown();
+      });
     } else if (this.phase === 'move_exit') {
       const sp = ROOM.KANDY_SPOTS.front_door_service;
       kandy.walkToFloor(sp.x, sp.y, 150, () => {
@@ -859,6 +1386,9 @@ class VisitorManager {
     }
   }
 
+  // =========================================================================
+  // MAIN TICK UPDATE
+  // =========================================================================
   update(dt) {
     if (this.activeVisitor) {
       this.activeVisitor.update(dt);
@@ -884,40 +1414,36 @@ class VisitorManager {
         this._tick = 0;
         this.sim.soundFx.playDoorbell();
       }
-      if (this.phaseTimer <= 0) {
-        this._onKandyOpenedFrontDoor();
-      }
+      if (this.phaseTimer <= 0) this._onKandyOpenedFrontDoor();
     } else if (this.phase === 'entering') {
       if (this.phaseTimer <= 0) {
-        // Safety watchdog: ensure Hope completes entry & starts jump greeting!
         if (this.activeVisitor) {
-          this.activeVisitor.x = 1062;
-          this.activeVisitor.y = 668;
           this.activeVisitor.waypoints = [];
           this.activeVisitor.onArrive = null;
         }
-        this._startExcitedJumpGreeting();
+        if (this.activeId === 'maggie') {
+          if (this.activeVisitor) { this.activeVisitor.x = 1042; this.activeVisitor.y = 656; }
+          this._startMaggieHug();
+        } else {
+          if (this.activeVisitor) { this.activeVisitor.x = 1062; this.activeVisitor.y = 668; }
+          this._startExcitedJumpGreeting();
+        }
       }
+    // ---------- HOPE PHASES ----------
     } else if (this.phase === 'jump_greet') {
       if (this._tick >= 1.5) {
         this._tick = 0;
         this.sim.world.spawnParticles(1006, 535, 'confetti', 6);
       }
-      if (this.phaseTimer <= 0) {
-        this._startMoveToCards();
-      }
+      if (this.phaseTimer <= 0) this._startMoveToCards();
     } else if (this.phase === 'move_cards') {
-      if (this.phaseTimer <= 0) {
-        // Watchdog: never get stuck walking to cards!
-        this._beginOpenCardsAction();
-      }
+      if (this.phaseTimer <= 0) this._beginOpenCardsAction();
     } else if (this.phase === 'open_cards') {
       const elapsed = CARD_ACTION_SECONDS - this.phaseTimer;
       const kandy = this.sim.kandy;
       const hope = this.activeVisitor;
       const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
 
-      // Synchronized 15-second 4-beat Trading Card Pack Rip & Rainbow Holo Celebration!
       if (this._beatIdx === 0 && elapsed >= 3.8) {
         this._beatIdx = 1;
         if (hope) { hope.cardStage = 'reveal'; hope.setSpeech('OMG RAINBOW HOLO!! 🌈'); hope._dirtyPose = true; }
@@ -941,10 +1467,7 @@ class VisitorManager {
         this.sim.world.spawnParticles(815, 555, 'confetti', 12);
         this.sim.soundFx.playPortalOpen();
       }
-
-      if (this.phaseTimer <= 0) {
-        this._startCatCuddlePile();
-      }
+      if (this.phaseTimer <= 0) this._startCatCuddlePile();
     } else if (this.phase === 'cuddle_pile') {
       if (this._tick >= 1.9) {
         this._tick = 0;
@@ -954,20 +1477,15 @@ class VisitorManager {
         }
         this.sim.soundFx.playPurr('billie');
       }
-      if (this.phaseTimer <= 0) {
-        this._startMoveToVr();
-      }
+      if (this.phaseTimer <= 0) this._startMoveToVr();
     } else if (this.phase === 'move_vr') {
-      if (this.phaseTimer <= 0) {
-        this._beginVrPlayAction();
-      }
+      if (this.phaseTimer <= 0) this._beginVrPlayAction();
     } else if (this.phase === 'vr_play') {
       const elapsed = VR_ACTION_SECONDS - this.phaseTimer;
       const kandy = this.sim.kandy;
       const hope = this.activeVisitor;
       const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
 
-      // Synchronized 15-second 4-beat VR Headset Co-Op Adventure!
       if (this._beatIdx === 0 && elapsed >= 3.8) {
         this._beatIdx = 1;
         if (hope) hope.setSpeech('WHOA!! DUCK!! 🥽');
@@ -987,18 +1505,69 @@ class VisitorManager {
         this.sim.world.spawnParticles(815, 555, 'confetti', 12);
         this.sim.soundFx.playPortalOpen();
       }
+      if (this.phaseTimer <= 0) this._startGoodbyeAndLeave();
+    // ---------- MAGGIE PHASES ----------
+    } else if (this.phase === 'maggie_hug') {
+      if (this._tick >= 1.5) {
+        this._tick = 0;
+        this.sim.world.spawnParticles(1012, 520, 'heart', 4);
+      }
+      if (this.phaseTimer <= 0) this._startMiloJumpToMaggie();
+    } else if (this.phase === 'maggie_milo_jump') {
+      if (this.phaseTimer <= 0) this._scoopMiloIntoMaggieArms();
+    } else if (this.phase === 'maggie_move_tea') {
+      if (this.phaseTimer <= 0) this._beginMaggieMakeTea();
+    } else if (this.phase === 'maggie_make_tea') {
+      if (this._tick >= 1.6) {
+        this._tick = 0;
+        this.sim.world.spawnParticles(410, 405, 'steam', 3);
+        this.sim.world.spawnParticles(306, 396, 'steam', 3);
+      }
+      if (this.phaseTimer <= 0) this._startMaggieMoveToSofa();
+    } else if (this.phase === 'maggie_move_sofa') {
+      if (this.phaseTimer <= 0) this._beginMaggieSofaChat();
+    } else if (this.phase === 'maggie_sofa_chat') {
+      const elapsed = MAGGIE_SOFA_CHAT_SECONDS - this.phaseTimer;
+      const kandy = this.sim.kandy;
+      const maggie = this.activeVisitor;
+      const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
 
-      if (this.phaseTimer <= 0) {
-        this._startGoodbyeAndLeave();
+      if (this._tick >= 2.2) {
+        this._tick = 0;
+        if (maggie) this.sim.world.spawnParticles(maggie.x + 56, maggie.y - 122, 'steam', 2);
+        if (kandyHere) this.sim.world.spawnParticles(kandy.x - 42, kandy.y - 120, 'steam', 2);
       }
+
+      // 5-beat animated chat about Maggie's brand-new expensive kitchen!!
+      if (this._beatIdx === 0 && elapsed >= 3.6) {
+        this._beatIdx = 1;
+        if (maggie) maggie.setSpeech('Italian quartz worktops & gold taps!! 😍');
+        if (kandyHere) kandy.setSpeech('Sounds dead posh, Maggie! 😂');
+      } else if (this._beatIdx === 1 && elapsed >= 7.2) {
+        this._beatIdx = 2;
+        if (maggie) maggie.setSpeech('Soft-close cupboards & boiling tap!! ✨');
+        if (kandyHere) kandy.setSpeech('Cost a small fortune then! 😅');
+      } else if (this._beatIdx === 2 && elapsed >= 10.8) {
+        this._beatIdx = 3;
+        if (maggie) maggie.setSpeech('Worth every penny! Best kitchen ever!! ☕');
+        if (kandyHere) kandy.setSpeech('Haha love it! Cheers, Maggie! ♥');
+      } else if (this._beatIdx === 3 && elapsed >= 14.4) {
+        this._beatIdx = 4;
+        if (maggie) maggie.setSpeech('Come see it soon, Kandy! ♥');
+        if (kandyHere) kandy.setSpeech("Definitely! Kettle's on next time! ☕");
+        if (maggie) this.sim.world.spawnParticles(maggie.x + 20, maggie.y - 140, 'heart', 3);
+      }
+
+      if (this.phaseTimer <= 0) this._startMaggieMoveToExit();
+    } else if (this.phase === 'maggie_move_exit') {
+      if (this.phaseTimer <= 0) this._startMiloJumpDown();
+    } else if (this.phase === 'maggie_milo_down') {
+      if (this.phaseTimer <= 0) this._beginLeavingDoor();
+    // ---------- SHARED EXIT ----------
     } else if (this.phase === 'move_exit') {
-      if (this.phaseTimer <= 0) {
-        this._beginLeavingDoor();
-      }
+      if (this.phaseTimer <= 0) this._beginLeavingDoor();
     } else if (this.phase === 'leaving') {
-      if (this.phaseTimer <= 0) {
-        this._finishVisit();
-      }
+      if (this.phaseTimer <= 0) this._finishVisit();
     }
   }
 }
