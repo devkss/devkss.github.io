@@ -31,6 +31,10 @@ const MAGGIE_TEA_SECONDS = 5.2;
 const MAGGIE_SOFA_CHAT_SECONDS = 18.0;
 const MAGGIE_FURNITURE_SPOTS = ['sofa_seat', 'sofa_top', 'armchair', 'coffee_table'];
 
+// Gavin timing constants
+const GAVIN_PARTY_SECONDS = 16.0;
+const KANDY_DRUNK_WANDER_SECONDS = 30.0;
+
 function rand(lo, hi) {
   return lo + Math.random() * (hi - lo);
 }
@@ -103,6 +107,11 @@ class VisitorActor {
       const cheers = ['Lovely cuppa! ☕', 'Wait till you see my new kitchen! ✨', 'My sweet Milo! ♥', 'Lovely seeing Kandy! 💐'];
       this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
       if (this.holdingMilo) this.sim.soundFx.playHappyBark({ forced: true });
+    } else if (this.id === 'gavin') {
+      this.sim.world.spawnParticles(this.x, this.y - 165, 'note', 4);
+      const cheers = ['Cheers mate!! 🍻', 'Shades stay ON! 🕶️', 'Turn the tunes up!! 🎶', 'Top night, Kandy! 🕺'];
+      this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
+      if (this.sim.soundFx.playClinkCheers) this.sim.soundFx.playClinkCheers({ forced: true });
     } else {
       this.sim.world.spawnParticles(this.x, this.y - 140, 'confetti', 6);
       const cheers = ['Hi!! 🦋', 'Look at my holo! ✨', 'Uncle Kandy is the best!', 'So much fun! 🎉'];
@@ -112,13 +121,13 @@ class VisitorActor {
     this._dirtyPose = true;
   }
 
-  walkToFloor(tx, ty, speed = 136, onArrive = null) {
+  walkToFloor(tx, ty, speed = 136, onArrive = null, postureOverride = 'walk') {
     const clamped = ROOM.clampToWalkableFloor(tx, ty);
     this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
     this.onArrive = onArrive;
     this.moveSpeed = speed;
     this.cardStage = '';
-    this.posture = 'walk';
+    this.posture = postureOverride || 'walk';
     this.mood = 'happy';
     this._dirtyPose = true;
   }
@@ -137,8 +146,8 @@ class VisitorActor {
     }
 
     const animSpd = this.waypoints.length > 0
-      ? (this.id === 'hope' ? 7.6 : 6.0)
-      : (this.posture === 'jump_excited' || this.posture === 'vr_play' ? 2.5 : 2.1);
+      ? (this.posture === 'drunk_crawl' ? 4.8 : (this.id === 'hope' ? 7.6 : 6.0))
+      : (this.posture === 'jump_excited' || this.posture === 'vr_play' || this.posture === 'party_drink_smoke' ? 2.6 : 2.1);
     this.phase += dt * animSpd;
 
     if (this.waypoints.length > 0) {
@@ -235,6 +244,8 @@ class VisitorManager {
     this._hopeReady = false;
     this._kandyReady = false;
     this._cuddleCats = [];
+    this._partyDanceCats = [];
+    this._partyHidePets = [];
     this._miloHeld = false;
     this._furnitureReserved = false;
     this._pendingDoorbellAfterRani = false;
@@ -249,7 +260,7 @@ class VisitorManager {
 
   // True whenever a visitor actively occupies the KANDY Front Doorway (prevents Rani door-service collisions!)
   isUsingFrontDoor() {
-    return this.phase === 'ringing' || this.phase === 'entering' || this.phase === 'maggie_milo_down' || this.phase === 'leaving';
+    return this.phase === 'ringing' || this.phase === 'entering' || this.phase === 'maggie_milo_down' || this.phase === 'gavin_drunk_crawl' || this.phase === 'leaving';
   }
 
   hasPendingDoorbell() {
@@ -366,6 +377,20 @@ class VisitorManager {
         this.sim.world.setDoorOpen('front', false);
         this.sim.soundFx.playDoorClose({ forced: true });
         this._startMaggieHug();
+      });
+    } else if (this.activeId === 'gavin') {
+      kandy.setSpeech('GAVIN!! GET IN HERE MATE!! 🍻');
+      kandy.setStatus('Answering doorbell for Gavin!');
+      kandy._dirtyPose = true;
+
+      this.activeVisitor.holding = 'pint';
+      this.activeVisitor.setSpeech('Alright mate!! Disco time?! 🕶️');
+      this.activeVisitor.setStatus('Arriving for loud music & drinks!');
+      this.activeVisitor.walkToFloor(1028, 668, 140, () => {
+        if (this.phase !== 'entering') return;
+        this.sim.world.setDoorOpen('front', false);
+        this.sim.soundFx.playDoorClose({ forced: true });
+        this._startGavinMoveToParty();
       });
     } else {
       // HOPE arrival!
@@ -809,6 +834,255 @@ class VisitorManager {
   }
 
   // =========================================================================
+  // VISITOR #3: GAVIN 🕶️ (Best Friend — Loud Music, Disco Lights, Drinks/Smokes,
+  //   Rani & Billie Dance, Milo & Raja Hide, Gavin Crawls Out Drunk, Kandy Wanders Drunk 30s!)
+  // =========================================================================
+  _startGavinMoveToParty() {
+    const kandy = this.sim.kandy;
+    const gavin = this.activeVisitor;
+    if (!gavin) return;
+
+    this.sim.world.setDoorOpen('front', false);
+    this.phase = 'gavin_move_party';
+    this.phaseTimer = 6.5;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    // BLAST THE DISCO LIGHTS & LOUD MUSIC IMMEDIATELY!!
+    this.sim.world.setDiscoMode(true);
+    this.sim.soundFx.playDiscoBar({ forced: true });
+    this.sim.world.spawnParticles(842, 160, 'note', 6);
+
+    // Milo & Raja HIDE from the loud noise; Billie & Rani strut over to DANCE with Kandy & Gavin!!
+    this._triggerGavinPetPartyReactions();
+
+    gavin.holding = 'pint';
+    gavin.setSpeech('TURN THE TUNES UP!! 🎶🕶️');
+    gavin.setStatus('Cranking up loud disco music!');
+    gavin.walkToFloor(918, 694, 145, () => {
+      if (this.phase !== 'gavin_move_party') return;
+      this._hopeReady = true;
+      gavin.facing = -1;
+      gavin.posture = 'party_drink_smoke';
+      gavin._dirtyPose = true;
+      if (this._kandyReady) this._beginGavinDiscoParty();
+    });
+
+    if (kandy && kandy.flushQueuedDoorRequest()) return;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech('KITCHEN DISCO TIME!! 🍻🕺');
+      kandy.setStatus('Cranking disco lights with Gavin!');
+      kandy.walkToFloor(770, 694, 150, () => {
+        if (this.phase !== 'gavin_move_party') return;
+        this._kandyReady = true;
+        kandy.facing = 1;
+        kandy.posture = 'party_drink_smoke';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginGavinDiscoParty();
+      });
+    }
+  }
+
+  _triggerGavinPetPartyReactions() {
+    this._partyDanceCats = [];
+    this._partyHidePets = [];
+
+    // 1. MILO hides underneath the navy sofa from the loud disco noise!
+    const milo = this.sim.cats.milo;
+    if (milo && milo.visible && !milo.isBusyOutsideOrDoor()) {
+      this._partyHidePets.push(milo);
+      milo.inSocialScript = true;
+      milo.releaseSpot();
+      milo.ensureOnFloor(() => {
+        if (!this.sim.world.discoActive) { milo.inSocialScript = false; return; }
+        milo.setSpeech('TOO LOUD!! 🙉');
+        milo.setStatus('Hiding under sofa from loud music!');
+        milo.walkToFloor(ROOM.SPOTS.under_sofa.x, ROOM.SPOTS.under_sofa.y, 'run', () => {
+          if (!this.sim.world.discoActive) { milo.inSocialScript = false; return; }
+          milo.claimSpot('under_sofa');
+          milo.state = 'being_petted'; // stays tucked safely under sofa while disco plays!
+          milo.posture = 'sofa_hide';
+          milo.mood = 'scared';
+          milo.facing = 1;
+          milo.setSpeech('is the disco over?!');
+          milo.setStatus('Hiding under sofa from loud music!');
+          milo._dirtyPose = true;
+          this.sim.soundFx.playWhimper();
+        });
+      });
+    }
+
+    // 2. RAJA spooks & hides high up on top of the fridge / kitchen corner away from the loud noise!
+    const raja = this.sim.cats.raja;
+    if (raja && raja.visible && !raja.isBusyOutsideOrDoor()) {
+      this._partyHidePets.push(raja);
+      raja.inSocialScript = true;
+      raja.setSpeech('EEK! TOO LOUD!!');
+      raja.setStatus('Hiding from the loud disco!');
+      this.sim.soundFx.playSpook('raja');
+      const hideSpotId = raja.isSpotFree('fridge_top') ? 'fridge_top' : 'kitchen_counter';
+      const sp = ROOM.SPOTS[hideSpotId];
+      raja.ensureOnFloor(() => {
+        if (!this.sim.world.discoActive) { raja.inSocialScript = false; return; }
+        raja.walkToFloor(sp.jumpFrom.x, sp.jumpFrom.y, 'run', () => {
+          if (!this.sim.world.discoActive) { raja.inSocialScript = false; return; }
+          raja.claimSpot(hideSpotId);
+          raja.jumpTo(sp.x, sp.y, (sp.scale || 0.84) * raja.profile.scale, 0.52, () => {
+            if (!this.sim.world.discoActive) { raja.inSocialScript = false; return; }
+            raja.state = 'being_petted'; // stays tucked high out of the noise while disco plays!
+            raja.posture = 'sit';
+            raja.mood = 'spook';
+            raja.facing = 1;
+            raja.setSpeech('too noisy!! 🙉');
+            raja.setStatus('Hiding on fridge from loud music!');
+            raja._dirtyPose = true;
+          });
+        });
+      });
+    }
+
+    // 3. RANI & BILLIE love the disco — strutting onto the dance floor to BOOGIE with Kandy & Gavin!!
+    const summonDancer = (cat, dx, dy, facing, speech, status) => {
+      if (!cat || !cat.visible || cat.isBusyOutsideOrDoor()) return;
+      this._partyDanceCats.push(cat);
+      cat.inSocialScript = true;
+      cat.ensureOnFloor(() => {
+        if (!this.sim.world.discoActive) { cat.inSocialScript = false; return; }
+        const pt = ROOM.clampToWalkableFloor(dx, dy);
+        cat.setStatus('Strutting onto the dance floor! 🎵');
+        cat.walkToFloor(pt.x, pt.y, 'walk', () => {
+          if (!this.sim.world.discoActive) { cat.inSocialScript = false; return; }
+          cat.state = 'being_petted';
+          cat.waypoints = [];
+          cat.onArrive = null;
+          cat.speed = 0;
+          cat.currentVel = 0;
+          cat.facing = facing;
+          cat.posture = 'dance';
+          cat.mood = 'happy';
+          cat.setSpeech(speech);
+          cat.setStatus(status);
+          cat._dirtyPose = true;
+          this.sim.world.spawnParticles(cat.x, cat.y - 80, 'note', 3);
+        });
+      });
+    };
+
+    summonDancer(this.sim.cats.rani, 610, 718, 1, 'DISCO QUEEN!! 👑🎵', 'Dancing with Kandy & Gavin! 🕺');
+    summonDancer(this.sim.cats.billie, 1020, 704, -1, 'GROOVY!! 🕺🎶', 'Dancing with Kandy & Gavin! 🕺');
+  }
+
+  _releaseGavinPartyPets() {
+    for (const pet of [...this._partyDanceCats, ...this._partyHidePets]) {
+      pet.inSocialScript = false;
+      if (pet.state === 'being_petted') {
+        pet.setSpeech('');
+        pet.posture = 'sit';
+        pet.mood = pet.profile.defaultMood;
+        pet.state = 'idle';
+        pet.stateTimer = rand(0.9, 2.0);
+        pet._dirtyPose = true;
+      }
+    }
+    this._partyDanceCats = [];
+    this._partyHidePets = [];
+  }
+
+  _beginGavinDiscoParty() {
+    const kandy = this.sim.kandy;
+    const gavin = this.activeVisitor;
+    if (!gavin) return;
+
+    this.phase = 'gavin_disco_party';
+    this.phaseTimer = GAVIN_PARTY_SECONDS;
+    this._beatIdx = 0;
+    this._tick = 0;
+
+    this.sim.world.setDiscoMode(true);
+    this.sim.soundFx.playDiscoBar({ forced: true });
+    this.sim.soundFx.playClinkCheers({ forced: true });
+
+    gavin.waypoints = [];
+    gavin.onArrive = null;
+    gavin.facing = -1;
+    gavin.posture = 'party_drink_smoke';
+    gavin.mood = 'laugh';
+    gavin.setSpeech('CHEERS MATE!! 🍻🕶️');
+    gavin.setStatus('Drinking, smoking & dancing with Kandy!');
+    gavin._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.facing = 1;
+      kandy.posture = 'party_drink_smoke';
+      kandy.mood = 'laugh';
+      kandy.setSpeech('KITCHEN DISCO!! 🍻🕺');
+      kandy.setStatus('Drinking, smoking & dancing with Gavin!');
+      kandy._dirtyPose = true;
+    }
+
+    this.sim.world.spawnParticles(844, 520, 'note', 5);
+    this.sim.world.spawnParticles(750, 560, 'smoke', 3);
+    this.sim.world.spawnParticles(938, 560, 'smoke', 3);
+  }
+
+  _startGavinDrunkCrawlOut() {
+    const kandy = this.sim.kandy;
+    const gavin = this.activeVisitor;
+    if (!gavin) {
+      this._finishVisit();
+      return;
+    }
+
+    // Turn OFF disco music & lights and release dancing/hiding pets cleanly!
+    this.sim.world.setDiscoMode(false);
+    this._releaseGavinPartyPets();
+
+    this.phase = 'gavin_drunk_crawl';
+    this.phaseTimer = 9.5; // Watchdog guarantees Gavin finishes crawling out!
+    this._tick = 0;
+
+    // Open the KANDY Front Door as Kandy staggers over drunkenly!
+    this.sim.world.setDoorOpen('front', true);
+    this.sim.soundFx.playDoorOpen({ forced: true });
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.facing = 1;
+      kandy.posture = 'drunk_wander';
+      kandy.setSpeech('Mind the step, Gav! *hic* 🍺');
+      kandy.setStatus('Drunkenly seeing Gavin out!');
+      kandy.walkToFloor(1056, 626, 78, () => {
+        if (this.phase !== 'gavin_drunk_crawl') return;
+        kandy.facing = 1;
+        kandy.posture = 'drunk_wander';
+        kandy.setSpeech("G'night mate... hic! 😵‍💫");
+        kandy._dirtyPose = true;
+      });
+    }
+
+    // COMEDY FINALE: Gavin drops to hands & knees (shades STILL on!) & crawls all the way to the front door!!
+    gavin.facing = 1;
+    gavin.holding = '';
+    gavin.setSpeech('Crawling home... *hic* 🕶️');
+    gavin.setStatus('Crawling drunkenly to the front door!');
+    this.sim.soundFx.playHiccup({ forced: true });
+    gavin.walkToFloor(1152, 578, 52, () => {
+      if (this.activeVisitor) {
+        this.activeVisitor.visible = false;
+        this.activeVisitor.el.style.opacity = '0';
+      }
+      if (this.phase === 'gavin_drunk_crawl') {
+        this._finishVisit();
+      }
+    }, 'drunk_crawl');
+  }
+
+  // =========================================================================
   // VISITOR #1: HOPE 🦋 (Excited Jump, 15s Cards, Cuddle Pile, 15s VR Co-Op!)
   // =========================================================================
   _triggerHopePetReactionsOnArrival() {
@@ -1191,7 +1465,10 @@ class VisitorManager {
 
   _finishVisit() {
     const wasMaggie = this.activeId === 'maggie';
+    const wasGavin = this.activeId === 'gavin';
     this._releaseCuddleCats();
+    this._releaseGavinPartyPets();
+    this.sim.world.setDiscoMode(false);
     if (this._furnitureReserved) {
       this._furnitureReserved = false;
       this.sim.releaseFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
@@ -1237,7 +1514,10 @@ class VisitorManager {
     const kandy = this.sim.kandy;
     if (kandy) {
       kandy.cardStage = '';
-      if (kandy.state === 'hosting_visitor') {
+      if (wasGavin) {
+        // After Gavin crawls home, Kandy wanders around hilariously drunk for 30 seconds before returning to normal!
+        kandy.startDrunkWander(KANDY_DRUNK_WANDER_SECONDS);
+      } else if (kandy.state === 'hosting_visitor') {
         kandy.endVisitorHost();
       }
       kandy.flushQueuedDoorRequest();
@@ -1374,6 +1654,24 @@ class VisitorManager {
         this._kandyReady = true;
         if (this._hopeReady) this._startMiloJumpDown();
       });
+    } else if (this.phase === 'gavin_move_party') {
+      kandy.walkToFloor(770, 694, 150, () => {
+        if (this.phase !== 'gavin_move_party') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._beginGavinDiscoParty();
+      });
+    } else if (this.phase === 'gavin_disco_party') {
+      kandy.walkToFloor(770, 694, 150, () => {
+        if (this.phase !== 'gavin_disco_party') return;
+        kandy.facing = 1;
+        kandy.posture = this._beatIdx >= 2 ? 'drunk_wander' : 'party_drink_smoke';
+        kandy.setSpeech('Back to the party!! 🍻');
+        kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'gavin_drunk_crawl') {
+      kandy.facing = 1;
+      kandy.posture = 'drunk_wander';
+      kandy._dirtyPose = true;
     } else if (this.phase === 'move_exit') {
       const sp = ROOM.KANDY_SPOTS.front_door_service;
       kandy.walkToFloor(sp.x, sp.y, 150, () => {
@@ -1424,6 +1722,9 @@ class VisitorManager {
         if (this.activeId === 'maggie') {
           if (this.activeVisitor) { this.activeVisitor.x = 1042; this.activeVisitor.y = 656; }
           this._startMaggieHug();
+        } else if (this.activeId === 'gavin') {
+          if (this.activeVisitor) { this.activeVisitor.x = 1028; this.activeVisitor.y = 668; }
+          this._startGavinMoveToParty();
         } else {
           if (this.activeVisitor) { this.activeVisitor.x = 1062; this.activeVisitor.y = 668; }
           this._startExcitedJumpGreeting();
@@ -1563,6 +1864,67 @@ class VisitorManager {
       if (this.phaseTimer <= 0) this._startMiloJumpDown();
     } else if (this.phase === 'maggie_milo_down') {
       if (this.phaseTimer <= 0) this._beginLeavingDoor();
+    // ---------- GAVIN PHASES ----------
+    } else if (this.phase === 'gavin_move_party') {
+      if (this.phaseTimer <= 0) this._beginGavinDiscoParty();
+    } else if (this.phase === 'gavin_disco_party') {
+      const elapsed = GAVIN_PARTY_SECONDS - this.phaseTimer;
+      const kandy = this.sim.kandy;
+      const gavin = this.activeVisitor;
+      const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
+
+      // Repeating funky disco beats + music notes + smoke wisps throughout the party!
+      if (this._tick >= 1.8) {
+        this._tick = 0;
+        if (this._beatIdx < 2) {
+          this.sim.soundFx.playDiscoBar();
+          this.sim.world.spawnParticles(844, 515, 'note', 4);
+          this.sim.world.spawnParticles(752, 558, 'smoke', 2);
+          this.sim.world.spawnParticles(936, 558, 'smoke', 2);
+          for (const cat of this._partyDanceCats) {
+            this.sim.world.spawnParticles(cat.x, cat.y - 78, 'note', 2);
+          }
+        } else {
+          this.sim.soundFx.playHiccup();
+          this.sim.world.spawnParticles(844, 535, 'confetti', 4);
+        }
+      }
+
+      // 3-beat escalation: Drinks & Smokes -> Wild Disco Dancing with Rani & Billie -> Hilariously Drunk!!
+      if (this._beatIdx === 0 && elapsed >= 5.2) {
+        this._beatIdx = 1;
+        if (gavin) gavin.setSpeech('LOOK AT BILLIE & RANI GO!! 😂🎶');
+        if (kandyHere) kandy.setSpeech('BEST DISCO EVER!! 🕺🍻');
+        if (this.sim.cats.rani?.posture === 'dance') this.sim.cats.rani.setSpeech('BOOGIE!! 👑🎵');
+        if (this.sim.cats.billie?.posture === 'dance') this.sim.cats.billie.setSpeech('yeah baby. 🕺');
+        this.sim.soundFx.playClinkCheers();
+      } else if (this._beatIdx === 1 && elapsed >= 11.0) {
+        // Now both Kandy & Gavin become hilariously drunk!!
+        this._beatIdx = 2;
+        if (gavin) {
+          gavin.posture = 'drunk_sway';
+          gavin.setSpeech("Whoa... I'm hammered! *hic* 🕶️");
+          gavin.setStatus('Hilariously drunk with Kandy! 🍺');
+          gavin._dirtyPose = true;
+        }
+        if (kandyHere) {
+          kandy.posture = 'drunk_wander';
+          kandy.setSpeech('One pint too many... *hic* 😵‍💫');
+          kandy.setStatus('Getting tipsy with Gavin! 🍺');
+          kandy._dirtyPose = true;
+        }
+        this.sim.soundFx.playHiccup({ forced: true });
+      }
+
+      if (this.phaseTimer <= 0) this._startGavinDrunkCrawlOut();
+    } else if (this.phase === 'gavin_drunk_crawl') {
+      if (this._tick >= 2.1) {
+        this._tick = 0;
+        const lines = ['Crawling home... *hic* 🕶️', "Shades still on... 😵‍💫", "See ya mate... *hic*"];
+        this.activeVisitor?.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
+        this.sim.soundFx.playHiccup();
+      }
+      if (this.phaseTimer <= 0) this._finishVisit();
     // ---------- SHARED EXIT ----------
     } else if (this.phase === 'move_exit') {
       if (this.phaseTimer <= 0) this._beginLeavingDoor();

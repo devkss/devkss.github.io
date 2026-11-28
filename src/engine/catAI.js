@@ -491,7 +491,8 @@ class PetActor {
 
     // 2. Coordinated Multi-Pet Social Scripts!
     const hopeVisiting = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'hope';
-    if (this.socialCooldown <= 0 && !this.sim.activeSocialScript) {
+    const gavinDisco = Boolean(this.sim.world.discoActive);
+    if (this.socialCooldown <= 0 && !this.sim.activeSocialScript && !gavinDisco) {
       if (this.id === 'raja') {
         const roll = Math.random();
         if (!hopeVisiting && roll < 0.28 && this.sim.tryStartRajaBothersRani()) return;
@@ -826,7 +827,7 @@ class PetActor {
       }
     }
 
-    const clockSpeed = this.speed > 1.5 ? 9.6 : (this.speed > 0.1 ? 6.0 : 2.2);
+    const clockSpeed = this.posture === 'dance' ? 3.2 : (this.speed > 1.5 ? 9.6 : (this.speed > 0.1 ? 6.0 : 2.2));
     this.phase += dt * clockSpeed;
 
     // Bulletproof Outdoor Watchdog & Zero-Ghost Guarantee:

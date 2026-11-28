@@ -2,7 +2,7 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
-const APP_VERSION = 'V1.11';
+const APP_VERSION = 'V1.12';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {
@@ -251,11 +251,29 @@ const CAT_PROFILES = {
       blepOnSleep: false,
     },
   },
+
+  gavin: {
+    id: 'gavin',
+    species: 'visitor',
+    name: 'Gavin',
+    title: "Kandy's Best Friend",
+    badgeIcon: '🕶️',
+    gender: 'male',
+    coatType: 'striped-short-sleeve-jeans',
+    accessory: 'shades',
+    scale: 0.99, // Slim 59-year-old best mate build, always wearing dark sunglasses!
+    defaultMood: 'laugh',
+    personality: {
+      summary: "Kandy's 59-year-old best friend in his striped short-sleeve shirt, jeans & ever-present dark sunglasses! Turns on loud disco music & flashing disco lights to drink, smoke & dance with Kandy while Billie & Rani boogie alongside them and Milo & Raja hide from the noise — before crawling hilariously drunk to the front door while Kandy wanders around tipsy for 30 seconds!",
+      favoriteSpots: ['living_center'],
+      blepOnSleep: false,
+    },
+  },
 };
 
 const CAT_ORDER = ['rani', 'raja', 'billie', 'milo'];
 const CAST_ORDER = ['rani', 'raja', 'billie', 'milo', 'kandy'];
-const VISITOR_ORDER = ['maggie', 'hope'];
+const VISITOR_ORDER = ['gavin', 'maggie', 'hope'];
 
 global.BiddyBoo = global.BiddyBoo || {};
 global.BiddyBoo.APP_VERSION = APP_VERSION;

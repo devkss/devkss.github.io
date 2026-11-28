@@ -602,6 +602,62 @@ function init() {
 
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
+  } else if (demoMode === 'gavin_party' || demoMode === 'gavin_crawl' || demoMode === 'kandy_drunk') {
+    // Showcase Gavin's loud disco party (with Rani & Billie dancing, Milo & Raja hiding), Gavin crawling out drunk, & Kandy wandering drunk 30s!
+    sim._introDoorTimer = 0;
+    const vm = sim.visitorManager;
+    const VisitorActor = global.BiddyBoo.VisitorActor;
+    vm.nextVisitCooldown = 999;
+
+    if (demoMode === 'gavin_party') {
+      vm.activeId = 'gavin'; vm.phase = 'gavin_disco_party'; vm.phaseTimer = 16;
+      world.setDiscoMode(true);
+      vm.activeVisitor = new VisitorActor('gavin', sim, 918, 694);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'party_drink_smoke'; vm.activeVisitor.phase = 0.55;
+      vm.activeVisitor.setSpeech('CHEERS MATE!! 🍻🕶️'); vm.activeVisitor.setStatus('Drinking, smoking & dancing with Kandy!');
+      sim.kandy.x = 770; sim.kandy.y = 694; sim.kandy.scale = ROOM.depthScale(694);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'party_drink_smoke'; sim.kandy.phase = 0.55;
+      sim.kandy.setSpeech('KITCHEN DISCO!! 🍻🕺'); sim.kandy.setStatus('Drinking, smoking & dancing with Gavin!');
+
+      // Rani & Billie dancing on their hind legs flanking Kandy & Gavin!
+      sim.cats.rani.x = 610; sim.cats.rani.y = 718; sim.cats.rani.scale = ROOM.depthScale(718);
+      sim.cats.rani.state = 'being_petted'; sim.cats.rani.facing = 1; sim.cats.rani.posture = 'dance'; sim.cats.rani.phase = 0.4;
+      sim.cats.rani.setSpeech('DISCO QUEEN!! 👑🎵'); sim.cats.rani.setStatus('Dancing with Kandy & Gavin! 🕺');
+      sim.cats.billie.x = 1024; sim.cats.billie.y = 704; sim.cats.billie.scale = ROOM.depthScale(704) * sim.cats.billie.profile.scale;
+      sim.cats.billie.state = 'being_petted'; sim.cats.billie.facing = -1; sim.cats.billie.posture = 'dance'; sim.cats.billie.phase = 0.7;
+      sim.cats.billie.setSpeech('GROOVY!! 🕺🎶'); sim.cats.billie.setStatus('Dancing with Kandy & Gavin! 🕺');
+
+      // Milo hiding under sofa & Raja hiding high on top of the fridge from the loud music!
+      sim.cats.milo.x = ROOM.SPOTS.under_sofa.x; sim.cats.milo.y = ROOM.SPOTS.under_sofa.y;
+      sim.cats.milo.scale = ROOM.depthScale(sim.cats.milo.y) * sim.cats.milo.profile.scale;
+      sim.cats.milo.state = 'being_petted'; sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sofa_hide'; sim.cats.milo.mood = 'scared';
+      sim.cats.milo.setSpeech('is the disco over?!'); sim.cats.milo.setStatus('Hiding under sofa from loud music!');
+      sim.cats.raja.x = ROOM.SPOTS.fridge_top.x; sim.cats.raja.y = ROOM.SPOTS.fridge_top.y; sim.cats.raja.scale = 0.84 * sim.cats.raja.profile.scale;
+      sim.cats.raja.claimSpot('fridge_top');
+      sim.cats.raja.state = 'being_petted'; sim.cats.raja.facing = 1; sim.cats.raja.posture = 'sit'; sim.cats.raja.mood = 'spook';
+      sim.cats.raja.setSpeech('too noisy!! 🙉'); sim.cats.raja.setStatus('Hiding on fridge from loud music!');
+      world.spawnParticles(844, 510, 'note', 6);
+    } else if (demoMode === 'gavin_crawl') {
+      vm.activeId = 'gavin'; vm.phase = 'gavin_drunk_crawl'; vm.phaseTimer = 12;
+      world.setDoorOpen('front', true);
+      vm.activeVisitor = new VisitorActor('gavin', sim, 1020, 646);
+      vm.activeVisitor.facing = 1; vm.activeVisitor.posture = 'drunk_crawl'; vm.activeVisitor.phase = 0.6;
+      vm.activeVisitor.setSpeech('Crawling home... *hic* 🕶️'); vm.activeVisitor.setStatus('Crawling drunkenly to the front door!');
+      sim.kandy.x = 890; sim.kandy.y = 666; sim.kandy.scale = ROOM.depthScale(666);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'drunk_wander'; sim.kandy.phase = 0.7;
+      sim.kandy.setSpeech('Mind the step, Gav! *hic* 🍺'); sim.kandy.setStatus('Drunkenly seeing Gavin out!');
+      sim.cats.rani.x = 340; sim.cats.rani.y = 630; sim.cats.rani.posture = 'sit'; sim.cats.rani.setSpeech('');
+    } else {
+      // kandy_drunk: Kandy wobbling around drunk for 30 seconds after Gavin leaves!
+      vm.activeId = null; vm.phase = 'idle';
+      sim.kandy.startDrunkWander(30.0);
+      sim.kandy.x = 760; sim.kandy.y = 690; sim.kandy.scale = ROOM.depthScale(690); sim.kandy.phase = 0.65;
+      sim.kandy.setSpeech("Whoa... floor's moving! 😵‍💫");
+      sim.cats.rani.x = 340; sim.cats.rani.y = 630; sim.cats.rani.posture = 'sit'; sim.cats.rani.setSpeech('');
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
   } else if (demoMode === 'portal') {
     // Showcase the Trading Card Display wall hotspot glowing & armed with tooltip!
     sim._introDoorTimer = 0;

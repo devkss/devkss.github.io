@@ -76,6 +76,9 @@ class KandyActor {
     this.petTarget = null;
     this.visitorMgr = null;
     this.inSocialScript = false;
+    this.drunkTimer = 0;
+    this._drunkTick = 0;
+    this._drunkPause = 0;
 
     this._renderAccum = 0;
     this._dirtyPose = true;
@@ -114,6 +117,12 @@ class KandyActor {
   // User clicked Kandy (or his top pill!)
   handleClick() {
     if (this.state === 'door_service' || this.state === 'hosting_visitor') return;
+    if (this.state === 'drunk_wander') {
+      this.setSpeech('Whoa... hic!! 🍺😵‍💫');
+      this.sim.soundFx.playHiccup({ forced: true });
+      this._dirtyPose = true;
+      return;
+    }
     if (this.state === 'upstairs') {
       // Call Kandy back downstairs!
       this.setStatus('Coming right down!');
@@ -276,11 +285,100 @@ class KandyActor {
     this.visitorMgr = null;
     this.inSocialScript = false;
     this.holding = '';
+    this.cardStage = '';
     this.setSpeech('');
     this.state = 'idle';
     this.posture = 'stand';
     this.stateTimer = rand(0.9, 1.8);
     this._dirtyPose = true;
+  }
+
+  // =========================================================================
+  // KANDY'S 30-SECOND DRUNK WANDERING AFTER GAVIN CRAWLS HOME!
+  // =========================================================================
+  startDrunkWander(duration = 30.0) {
+    this._cancelCurrentTask();
+    this.visitorMgr = null;
+    this.drunkTimer = duration;
+    this._drunkTick = 0;
+    this._drunkPause = 0;
+    this.state = 'drunk_wander';
+    this.posture = 'drunk_wander';
+    this.mood = 'laugh';
+    this.setSpeech("Whoa... room's spinning! 😵‍💫");
+    this.setStatus('Wandering around drunk! 🍺');
+    this.sim.soundFx.playHiccup({ forced: true });
+    this._pickDrunkWaypoint();
+    this._dirtyPose = true;
+  }
+
+  _pickDrunkWaypoint() {
+    const tx = rand(260, 1080);
+    const ty = rand(618, 725);
+    const clamped = ROOM.clampToWalkableFloor(tx, ty);
+    this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
+    this.moveSpeed = 68; // slow tipsy staggering wobble!
+    this.posture = 'drunk_wander';
+    this._dirtyPose = true;
+  }
+
+  _updateDrunkWander(dt) {
+    this.drunkTimer -= dt;
+    this._drunkTick += dt;
+
+    if (this._drunkTick >= 4.2) {
+      this._drunkTick = 0;
+      const lines = [
+        'hic! Great night, Gav! 🍺',
+        "Whoa... floor's moving! 😵‍💫",
+        'Totally walking straight... *hic*',
+        'Shhh... Rani, stop spinning! 👑',
+        'Need a giant coffee... ☕',
+      ];
+      this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
+      this.sim.soundFx.playHiccup();
+    }
+
+    if (this.drunkTimer <= 0) {
+      this.drunkTimer = 0;
+      this.waypoints = [];
+      this.onArrive = null;
+      this.currentVel = 0;
+      this.state = 'action';
+      this.activeAction = 'stand';
+      this.posture = 'stand';
+      this.mood = 'happy';
+      this.stateTimer = 2.6;
+      this.setSpeech('Phew!! Back to normal! ☕');
+      this.setStatus('Back to normal!');
+      this._dirtyPose = true;
+      return;
+    }
+
+    if (this.waypoints.length === 0) {
+      this._drunkPause -= dt;
+      if (this._drunkPause <= 0) {
+        this._drunkPause = rand(0.5, 1.1);
+        this._pickDrunkWaypoint();
+      }
+      return;
+    }
+
+    const wp = this.waypoints[0];
+    const dx = wp.x - this.x;
+    const dy = wp.y - this.y;
+    const dist = Math.hypot(dx, dy);
+    if (Math.abs(dx) > 4) this.facing = dx >= 0 ? 1 : -1;
+    const step = this.moveSpeed * dt;
+    if (dist <= step + 2) {
+      this.x = wp.x;
+      this.y = wp.y;
+      this.waypoints.shift();
+    } else {
+      this.x += (dx / dist) * step;
+      this.y += (dy / dist) * step;
+    }
+    this.scale = ROOM.depthScale(this.y);
   }
 
   _executeDoorService() {
@@ -373,7 +471,15 @@ class KandyActor {
         this.visitorMgr.onKandyReturnedFromRani();
         return;
       }
-      // 3. If a visitor doorbell was waiting for Rani to finish, ring it right away!
+      // 3. If Kandy still has drunk wandering time left after serving Rani, resume wobbling!
+      if (this.drunkTimer > 0) {
+        this.state = 'drunk_wander';
+        this.posture = 'drunk_wander';
+        this.setStatus('Still wandering around drunk! 🍺');
+        this._pickDrunkWaypoint();
+        return;
+      }
+      // 4. If a visitor doorbell was waiting for Rani to finish, ring it right away!
       if (this.visitorMgr && this.visitorMgr.hasPendingDoorbell && this.visitorMgr.hasPendingDoorbell()) {
         this.state = 'idle';
         this.visitorMgr.triggerPendingDoorbell();
@@ -848,13 +954,15 @@ class KandyActor {
 
     const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door' || (this.state === 'hosting_visitor' && this.waypoints.length > 0))
       ? (this.moveSpeed > 155 ? 8.2 : 6.2)
-      : (this.state === 'stairs_up' || this.state === 'stairs_down' ? 6.8 : 2.2);
+      : (this.state === 'drunk_wander' ? 4.4 : (this.state === 'stairs_up' || this.state === 'stairs_down' ? 6.8 : 2.2));
     this.phase += dt * animSpeed;
 
     if (this.state === 'door_service') {
       this._updateDoorService(dt);
     } else if (this.state === 'hosting_visitor') {
       if (this.waypoints.length > 0 || this.onArrive) this._stepWalkWaypoints(dt);
+    } else if (this.state === 'drunk_wander') {
+      this._updateDrunkWander(dt);
     } else if (this.state === 'stairs_up' || this.state === 'stairs_down') {
       this._updateStairs(dt);
     } else if (this.state === 'upstairs') {

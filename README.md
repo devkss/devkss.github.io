@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.11`)
+# www.biddyboo.co.uk 🐾 (`V1.12`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,13 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.12
+- Added Special Visitor #3: **Gavin** 🕶️ (*Kandy's 59-year-old best friend*, `gavinSvgBuilder.js`), slim build in his striped short-sleeved button-down shirt, blue jeans, and permanent dark sunglasses!
+- Built a full **Kitchen Disco Party Mode** (`world.setDiscoMode` + `playDiscoBar`, `playClinkCheers`, `playHiccup`):
+  - Drops a spinning silver mirror disco ball with rotating colored spotlight beams and funky 4-on-the-floor disco music!
+  - **Kandy & Gavin** drink frothy pints, smoke cigarettes, and dance together — while **Queen Rani & Billie** stand up on their hind legs boogieing alongside them (`posture: 'dance'`) and **Milo & Raja** hide from the loud noise (Milo under the sofa, Raja high on the fridge!).
+  - **Hilarious Finale**: Both get tipsy with spinning dizzy stars; **Gavin crawls on hands & knees all the way out the KANDY Front Door** (shades still on!) while **Kandy wanders around hilariously drunk for 30 seconds** before returning cleanly to normal!
 
 ## What's New in V1.11
 - Added Special Visitor #2: **Maggie** 💐 (*Milo's 68-year-old mum & Kandy's dear friend*, `maggieSvgBuilder.js`), dressed in her ocean-teal & cobalt blue floral V-neck dress with shoulder-length honey-blonde hair and silver bangles.

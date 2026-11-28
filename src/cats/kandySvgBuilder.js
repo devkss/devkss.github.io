@@ -222,6 +222,15 @@ function renderArm(p, sx, sy, ex, ey, hx, hy, isFar = false, handStyle = 'normal
       <circle cx="${(hx + 6).toFixed(1)}" cy="${(hy - 5).toFixed(1)}" r="8.8" fill="#d9f03d" stroke="${OUTLINE}" stroke-width="2.2"/>
       <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
     `;
+  } else if (handStyle === 'pint') {
+    handExtra = `
+      <g transform="translate(${(hx + 7).toFixed(1)}, ${(hy - 10).toFixed(1)})">
+        <polygon points="-8,-14 9,-14 6,13 -5,13" fill="#d9822b" stroke="${OUTLINE}" stroke-width="2.1" stroke-linejoin="round"/>
+        <path d="M -8.5,-13 C -9,-19 -2,-20 0,-18 C 3,-21 10,-19 9.5,-13 Z" fill="#fffaf0" stroke="${OUTLINE}" stroke-width="1.8"/>
+        <line x1="-4" y1="-9" x2="-2.5" y2="9" stroke="#ffe49e" stroke-width="2.2" stroke-linecap="round" opacity="0.72"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
   } else if (handStyle === 'cigarette') {
     // Classic cel-cartoon cigarette held casually between fingers with tiny glowing ember tip
     handExtra = `
@@ -554,6 +563,73 @@ function renderKandySVG(pose = {}) {
     `;
     speechY = headY - 56;
     speechX = 102;
+  } else if (posture === 'party_drink_smoke') {
+    // Partying & dancing with best mate Gavin: frothy pint glass + cigarette + disco groove!!
+    const beat = Math.sin(phase * 4.4);
+    const bounce = Math.abs(beat) * 10;
+    const sway = beat * 8;
+    const torsoY = 106 - bounce;
+    const headY = 74 - bounce;
+    const cigHx = 66 + beat * 8;
+    const cigHy = torsoY + 32 - Math.max(0, -beat) * 18;
+    const smokeOff = (phase * 16) % 26;
+
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="${(42 - bounce * 0.4).toFixed(1)}" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 130 + sway * 0.4, torsoY + 18, 160, torsoY + 14 - Math.max(0, beat) * 14, 178, torsoY - 10 - Math.max(0, beat) * 20, true, 'pint')}
+      ${renderJeansPelvis(p, 110 + sway * 0.3, 198 - bounce * 0.4)}
+      ${renderLeg(p, 120 + sway * 0.3, 198 - bounce * 0.4, 134, 246, 136, 295 - Math.max(0, beat) * 8, true)}
+      ${renderLeg(p, 98 + sway * 0.3, 198 - bounce * 0.4, 86, 246, 84, 295 - Math.max(0, -beat) * 8, false)}
+      ${renderHoodieTorso(p, 110 + sway * 0.5, torsoY, sway * 0.9, sway * 0.3)}
+      ${renderKandyHead(p, { cx: 114 + sway * 0.7, cy: headY, tilt: sway * 1.1, mood: 'laugh', blink })}
+      ${renderArm(p, 88 + sway * 0.4, torsoY + 18, 68, torsoY + 42, cigHx, cigHy, false, 'cigarette')}
+      <g fill="none" stroke="#dde3eb" stroke-width="2.4" stroke-linecap="round" opacity="0.78">
+        <path d="M ${(cigHx + 22).toFixed(1)},${(cigHy - 10 - smokeOff * 0.65).toFixed(1)}
+                 Q ${(cigHx + 28).toFixed(1)},${(cigHy - 20 - smokeOff * 0.65).toFixed(1)}
+                   ${(cigHx + 21).toFixed(1)},${(cigHy - 30 - smokeOff * 0.65).toFixed(1)}"/>
+      </g>
+    `;
+    speechY = headY - 56;
+  } else if (posture === 'drunk_wander') {
+    // Hilarious tipsy wobble & stagger for 30 seconds after Gavin crawls home — spinning dizzy stars & rosy blush!!
+    const s = Math.sin(phase * 1.25);
+    const wobble = Math.sin(phase * 2.1);
+    const lean = wobble * 13;
+    const stride = 20;
+    const liftA = Math.max(0, Math.cos(phase * 1.25)) * 12;
+    const liftB = Math.max(0, -Math.cos(phase * 1.25)) * 12;
+    const torsoY = 108 + Math.abs(wobble) * 5;
+    const headY = 76 + Math.abs(wobble) * 5;
+    const starA1 = phase * 3.8;
+    const starA2 = starA1 + 2.1;
+    const starA3 = starA1 + 4.2;
+    const scx = 114 + lean * 0.85;
+    const scy = headY - 46;
+    const starAt = (a, col) => {
+      const sx = scx + Math.cos(a) * 28;
+      const sy = scy + Math.sin(a) * 8;
+      return `<path d="M ${sx.toFixed(1)},${(sy - 5).toFixed(1)} L ${(sx + 1.8).toFixed(1)},${(sy - 1.5).toFixed(1)} L ${(sx + 5.5).toFixed(1)},${sy.toFixed(1)} L ${(sx + 1.8).toFixed(1)},${(sy + 1.5).toFixed(1)} L ${sx.toFixed(1)},${(sy + 5).toFixed(1)} L ${(sx - 1.8).toFixed(1)},${(sy + 1.5).toFixed(1)} L ${(sx - 5.5).toFixed(1)},${sy.toFixed(1)} L ${(sx - 1.8).toFixed(1)},${(sy - 1.5).toFixed(1)} Z"
+                    fill="${col}" stroke="${OUTLINE}" stroke-width="1.2"/>`;
+    };
+
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="42" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 130 + lean * 0.4, torsoY + 18, 160, torsoY + 34 + wobble * 14, 178, torsoY + 24 + wobble * 18, true)}
+      ${renderJeansPelvis(p, 110 + lean * 0.3, 198)}
+      ${renderLeg(p, 120 + lean * 0.2, 198, 114 - s * 11, 246 - liftB * 0.5, 114 - s * stride, 295 - liftB, true)}
+      ${renderLeg(p, 98 + lean * 0.2, 198, 108 + s * 11, 246 - liftA * 0.5, 108 + s * stride, 295 - liftA, false)}
+      ${renderHoodieTorso(p, 110 + lean * 0.45, torsoY, lean, wobble * 4)}
+      ${renderKandyHead(p, { cx: 114 + lean * 0.8, cy: headY, tilt: lean * 1.2, mood: 'laugh', blink })}
+      <!-- Rosy tipsy cheek blushes & spinning cartoon dizzy stars! -->
+      <ellipse cx="${(100 + lean * 0.8).toFixed(1)}" cy="${(headY + 6).toFixed(1)}" rx="6.5" ry="3.8" fill="#f07e86" opacity="0.62"/>
+      <ellipse cx="${(132 + lean * 0.8).toFixed(1)}" cy="${(headY + 6).toFixed(1)}" rx="6.5" ry="3.8" fill="#f07e86" opacity="0.62"/>
+      <ellipse cx="${scx.toFixed(1)}" cy="${scy.toFixed(1)}" rx="28" ry="8" fill="none" stroke="#ffd84d" stroke-width="1.8" stroke-dasharray="5 5" opacity="0.8"/>
+      ${starAt(starA1, '#ffe14a')}
+      ${starAt(starA2, '#ff7ec4')}
+      ${starAt(starA3, '#5ae8ff')}
+      ${renderArm(p, 88 + lean * 0.4, torsoY + 18, 60, torsoY + 34 - wobble * 14, 44, torsoY + 26 - wobble * 18, false)}
+    `;
+    speechY = headY - 68;
   } else if (posture === 'vr_play') {
     // Playing VR headset co-op with Hope (sleek white-and-cyan VR visor + waving glowing controllers!)
     const waveA = Math.sin(phase * 4.4);

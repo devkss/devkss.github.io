@@ -580,6 +580,9 @@ function renderCatSVG(catId, opts = {}) {
   if (catId === 'maggie' && global.BiddyBoo.renderMaggieSVG) {
     return global.BiddyBoo.renderMaggieSVG(opts);
   }
+  if (catId === 'gavin' && global.BiddyBoo.renderGavinSVG) {
+    return global.BiddyBoo.renderGavinSVG(opts);
+  }
   const profile = CAT_PROFILES[catId];
   if (!profile) throw new Error(`Unknown catId: ${catId}`);
 
@@ -761,6 +764,50 @@ function renderCatSVG(catId, opts = {}) {
       ${renderHead(profile, 123, headY, { tilt: headTilt, mood: isGroom ? 'happy' : mood, posture: 'sit', blink: isGroom ? 1 : blink, phase, uid })}
     `;
     speechAnchor = { x: 168, y: 40 };
+  } else if (posture === 'dance') {
+    // Joyful disco boogie on hind legs (for Queen Rani & groovy Billie dancing with Kandy & Gavin!)
+    const beat = Math.sin(phase * 5.2);
+    const bounce = Math.abs(beat) * 11;
+    const sway = beat * 8;
+    const pawLiftA = -32 + beat * 24;
+    const pawLiftB = -32 - beat * 24;
+    const isChunky = id === 'billie';
+    const bodyPath = isChunky
+      ? `M 94,82 C 78,94 74,128 82,150 C 90,162 128,162 136,150 C 142,128 136,94 122,82 Z`
+      : `M 96,84 C 82,96 78,128 85,150 C 92,161 124,161 131,150 C 138,128 132,96 120,84 Z`;
+    const farWing = isAngel ? renderAngelWing(84, 102 - bounce, 18 + beat * 22, 0.78, true) : '';
+    const nearWing = isAngel ? renderAngelWing(82, 108 - bounce, -14 - beat * 22, 0.84, false) : '';
+    const pawCol = id === 'rani' ? p.darkPatch : p.base;
+
+    bodySvg = `
+      <ellipse cx="109" cy="167" rx="${(40 - bounce * 0.5).toFixed(1)}" ry="7.5" fill="#2b1e15" opacity="0.22"/>
+      ${renderTail(profile, 82, 146 - bounce, 'quadruped', phase * 2.2, 'playful')}
+      ${farWing}
+      <g transform="translate(${(sway * 0.5).toFixed(1)}, ${(-bounce).toFixed(1)}) rotate(${(sway * 0.9).toFixed(1)} 108 138)">
+        <!-- Back dancing paw raised in the air! -->
+        <g transform="translate(132, 104) rotate(${pawLiftA.toFixed(1)})">
+          <path d="M -4,-5 L 22,-7 C 27,-7 29,0 25,5 C 21,9 12,9 -4,9 Z" fill="${p.farLeg}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"/>
+          <ellipse cx="23" cy="-1" rx="7" ry="5" fill="${p.farLeg}" stroke="${OUTLINE}" stroke-width="2.1"/>
+        </g>
+        <!-- Standing hind legs grooving! -->
+        <path d="M 94,144 L 91,162 L 104,162 L 105,146 Z" fill="${p.farLeg}" stroke="${OUTLINE}" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M 114,144 L 116,162 L 129,162 L 126,144 Z" fill="${p.base}" stroke="${OUTLINE}" stroke-width="2.4" stroke-linejoin="round"/>
+        <ellipse cx="97" cy="163" rx="9" ry="5" fill="${p.farLeg}" stroke="${OUTLINE}" stroke-width="2.3"/>
+        <ellipse cx="123" cy="163" rx="9.5" ry="5.2" fill="${p.base}" stroke="${OUTLINE}" stroke-width="2.3"/>
+        <defs><clipPath id="${bodyClipId}"><path d="${bodyPath}"/></clipPath></defs>
+        <path d="${bodyPath}" fill="${p.base}"/>
+        <g clip-path="url(#${bodyClipId})">${renderBodyCoatDetails(profile, 'sit')}</g>
+        <path d="${bodyPath}" fill="none" stroke="${OUTLINE}" stroke-width="2.8" stroke-linejoin="round"/>
+        <!-- Front dancing paw waving high (showing Rani's blonde paw tip!) -->
+        <g transform="translate(88, 106) rotate(${(180 - pawLiftB).toFixed(1)})">
+          <path d="M -4,-5 L 22,-7 C 27,-7 29,0 25,5 C 21,9 12,9 -4,9 Z" fill="${pawCol}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"/>
+          <ellipse cx="23" cy="-1" rx="7.6" ry="5.4" fill="${id === 'rani' ? p.blondePaw : p.base}" stroke="${OUTLINE}" stroke-width="2.2"/>
+        </g>
+        ${nearWing}
+        ${renderHead(profile, 110, 66, { tilt: sway * 1.1, mood: 'happy', posture: 'sit', blink, phase, uid })}
+      </g>
+    `;
+    speechAnchor = { x: 148, y: 24 };
   } else {
     // QUADRUPED: Walking, Zoomies, Eating, Swatting, Spook Jump, Dig!
     const isSpook = mood === 'spook';

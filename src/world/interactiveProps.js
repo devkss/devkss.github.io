@@ -103,6 +103,31 @@ class RoomWorld {
       <!-- Glowing KITCHEN DISCO neon shimmer -->
       <div class="kitchen-disco-glow" id="kitchenDiscoGlow"></div>
 
+      <!-- Spinning Disco Mirror Ball & Colored Party Lights Overlay (activated when Gavin visits!) -->
+      <div class="disco-party-overlay" id="discoOverlay" aria-hidden="true">
+        <div class="disco-beams">
+          <div class="disco-beam disco-beam-1"></div>
+          <div class="disco-beam disco-beam-2"></div>
+          <div class="disco-beam disco-beam-3"></div>
+          <div class="disco-beam disco-beam-4"></div>
+        </div>
+        <div class="disco-ball-wrap">
+          <div class="disco-ball-cord"></div>
+          <svg class="disco-ball-svg" viewBox="-26 -26 52 52" width="48" height="48">
+            <circle cx="0" cy="0" r="22" fill="#d9e4f0" stroke="${OUTLINE}" stroke-width="2.6"/>
+            <path d="M -22,0 L 22,0 M -19,-11 L 19,-11 M -19,11 L 19,11 M 0,-22 L 0,22 M -10,-19 Q -14,0 -10,19 M 10,-19 Q 14,0 10,19"
+                  fill="none" stroke="${OUTLINE}" stroke-width="1.3" opacity="0.65"/>
+            <rect x="-14" y="-11" width="6" height="5" fill="#ff66c4" opacity="0.85"/>
+            <rect x="4" y="-11" width="6" height="5" fill="#46e8ff" opacity="0.85"/>
+            <rect x="-6" y="0" width="6" height="6" fill="#ffe156" opacity="0.9"/>
+            <rect x="10" y="0" width="6" height="6" fill="#a56eff" opacity="0.85"/>
+            <rect x="-12" y="11" width="6" height="5" fill="#68e37b" opacity="0.85"/>
+            <circle cx="-7" cy="-9" r="3" fill="#ffffff" opacity="0.9"/>
+          </svg>
+        </div>
+        <div class="disco-spots"></div>
+      </div>
+
       <!-- Animated TV screen under the stairs (clickable toggle!) -->
       <div class="tv-screen-overlay" id="tvOverlay" title="Click to toggle TV">
         <div class="tv-bars"></div>
@@ -503,6 +528,15 @@ class RoomWorld {
     if (el) el.classList.toggle('is-ringing', Boolean(active));
   }
 
+  setDiscoMode(active) {
+    const on = Boolean(active);
+    this.discoActive = on;
+    const discoEl = this.ambientLayer.querySelector('#discoOverlay');
+    const neonEl = this.ambientLayer.querySelector('#kitchenDiscoGlow');
+    if (discoEl) discoEl.classList.toggle('is-active', on);
+    if (neonEl) neonEl.classList.toggle('disco-boost', on);
+  }
+
   // Drop a playable cartoon yarn ball or cat treat onto the floor!
   spawnToy(type, x, y) {
     // Keep max 4 active toys/treats so the house stays tidy
@@ -566,8 +600,12 @@ class RoomWorld {
     for (let i = 0; i < count; i++) {
       const el = document.createElement('div');
       el.className = `particle particle-${kind}`;
-      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'smoke' || kind === 'heart' || kind === 'confetti';
+      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'smoke' || kind === 'heart' || kind === 'confetti' || kind === 'note';
       if (kind === 'heart') el.textContent = '♥';
+      if (kind === 'note') {
+        const notes = ['🎵', '🎶', '♪'];
+        el.textContent = notes[Math.floor(Math.random() * notes.length)];
+      }
       if (kind === 'confetti') {
         const colors = ['#ff6ba8', '#ffe156', '#46e8ff', '#a56eff', '#68e37b'];
         el.style.background = colors[Math.floor(Math.random() * colors.length)];
@@ -576,7 +614,7 @@ class RoomWorld {
         : (kind === 'drop' ? 6
         : (kind === 'bubble' ? 7 + Math.random() * 7
         : (kind === 'steam' || kind === 'smoke' ? 10 + Math.random() * 8 : 9 + Math.random() * 6)));
-      if (kind !== 'heart') {
+      if (kind !== 'heart' && kind !== 'note') {
         el.style.width = `${size}px`;
         el.style.height = `${size}px`;
       }

@@ -1259,6 +1259,122 @@ class SoundFx {
     osc.start(now);
     osc.stop(now + 0.26);
   }
+
+  // Punchy 4-on-the-floor disco bar (kick + hi-hat + funky octave bass + retro disco chord stab!) for Gavin's party!
+  playDiscoBar(opts = {}) {
+    if (!this._allowVoice('disco_bar', 1.4, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+    const beat = 0.44; // ~136 BPM lively kitchen disco!
+    const bassNotes = [110, 220, 130.8, 196, 146.8, 220, 130.8, 164.8];
+
+    // 4-on-the-floor disco kicks + offbeat open hats + groovy octave bass
+    for (let i = 0; i < 4; i++) {
+      const t = now + i * beat;
+      // Kick drum
+      const kick = ctx.createOscillator();
+      const kG = ctx.createGain();
+      kick.type = 'sine';
+      kick.frequency.setValueAtTime(140, t);
+      kick.frequency.exponentialRampToValueAtTime(44, t + 0.12);
+      kG.gain.setValueAtTime(0.20, t);
+      kG.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+      kick.connect(kG).connect(bus.input);
+      kick.start(t);
+      kick.stop(t + 0.18);
+
+      // Offbeat crisp disco hi-hat
+      const hatT = t + beat * 0.5;
+      const hSrc = ctx.createBufferSource();
+      hSrc.buffer = bus.noiseBuf;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(6500, hatT);
+      const hG = ctx.createGain();
+      hG.gain.setValueAtTime(0.055, hatT);
+      hG.gain.exponentialRampToValueAtTime(0.001, hatT + 0.065);
+      hSrc.connect(hp).connect(hG).connect(bus.input);
+      hSrc.start(hatT, Math.random() * 0.5);
+      hSrc.stop(hatT + 0.08);
+    }
+
+    // 8th-note funky disco bassline
+    bassNotes.forEach((f, idx) => {
+      const t = now + idx * (beat * 0.5);
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(f, t);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(640, t);
+      lp.frequency.exponentialRampToValueAtTime(220, t + 0.18);
+      g.gain.setValueAtTime(0.075, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+      osc.connect(lp).connect(g).connect(bus.input);
+      osc.start(t);
+      osc.stop(t + 0.21);
+    });
+
+    // Bright funky disco synth chord stabs on beats 2 & 4
+    [beat, beat * 3].forEach((off) => {
+      [440, 523.25, 659.25].forEach((f) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + off);
+        g.gain.setValueAtTime(0.001, now + off);
+        g.gain.linearRampToValueAtTime(0.036, now + off + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0008, now + off + 0.16);
+        osc.connect(g).connect(bus.input);
+        osc.start(now + off);
+        osc.stop(now + off + 0.18);
+      });
+    });
+  }
+
+  // Festive beer pint-glass cheers clink!
+  playClinkCheers(opts = {}) {
+    if (!this._allowVoice('cheers', 0.8, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [2150, 3290].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.014);
+      g.gain.setValueAtTime(0.001, now + i * 0.014);
+      g.gain.linearRampToValueAtTime(0.075, now + i * 0.014 + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + i * 0.014 + 0.24);
+      osc.connect(g).connect(bus.input);
+      osc.start(now + i * 0.014);
+      osc.stop(now + i * 0.014 + 0.26);
+    });
+  }
+
+  // Comical cartoon tipsy hiccup ("*hic!*")
+  playHiccup(opts = {}) {
+    if (!this._allowVoice('hiccup', 1.2, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.065);
+    osc.frequency.exponentialRampToValueAtTime(320, now + 0.12);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + 0.13);
+    osc.connect(g).connect(bus.input);
+    osc.start(now);
+    osc.stop(now + 0.15);
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};
