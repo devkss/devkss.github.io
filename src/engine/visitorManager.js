@@ -241,7 +241,7 @@ class VisitorActor {
       phase: this.phase,
       facing: this.facing,
       blink: this.blink,
-      speech: this.speech,
+      speech: this.sim.speechOverlay ? '' : this.speech,
       width: '100%',
       height: '100%',
     });

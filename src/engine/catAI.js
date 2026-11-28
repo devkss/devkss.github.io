@@ -1182,7 +1182,7 @@ class PetActor {
       phase: this.phase,
       facing: this.facing,
       blink: this.blink,
-      speech: this.speech,
+      speech: this.sim.speechOverlay ? '' : this.speech,
       jumpTilt: this.jumpTilt,
       underBlanket: this.underBlanket,
       width: '100%',
@@ -1201,6 +1201,9 @@ class CatHouseSimulation {
     this.catsLayer = document.createElement('div');
     this.catsLayer.className = 'layer-cats';
     this.stageEl.appendChild(this.catsLayer);
+
+    const SpeechOverlayManager = global.BiddyBoo.SpeechOverlayManager;
+    this.speechOverlay = SpeechOverlayManager ? new SpeechOverlayManager(this.stageEl) : null;
 
     this.occupiedSpots = new Map();
     this.activeSocialScript = null;
@@ -1897,6 +1900,9 @@ class CatHouseSimulation {
     }
     if (this.visitorManager) {
       this.visitorManager.update(dt);
+    }
+    if (this.speechOverlay) {
+      this.speechOverlay.update(this);
     }
 
     this._hudTimer += dt;

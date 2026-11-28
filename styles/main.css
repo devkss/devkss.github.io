@@ -131,10 +131,41 @@ html, body {
 .cat-pill-status {
   color: #654b38;
   font-weight: 700;
-  max-width: 108px;
+  max-width: 120px;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.pill-marquee-track {
+  display: inline-block;
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.is-scrolling {
+  text-overflow: clip;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 7px, #000 calc(100% - 10px), transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 7px, #000 calc(100% - 10px), transparent 100%);
+}
+
+.is-scrolling .pill-marquee-track {
+  padding-left: 3px;
+  padding-right: 6px;
+  animation: pillMarqueePingPong var(--marquee-dur, 7.5s) ease-in-out infinite;
+}
+
+.cat-pill:hover .is-scrolling .pill-marquee-track,
+.mobile-cat-card:hover .is-scrolling .pill-marquee-track,
+.visitor-live-pill:hover .is-scrolling .pill-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes pillMarqueePingPong {
+  0%, 18% { transform: translateX(0); }
+  74%, 90% { transform: translateX(var(--marquee-shift, 0px)); }
+  100% { transform: translateX(0); }
 }
 
 .cat-pill-kandy {
@@ -244,6 +275,7 @@ html, body {
 .layer-props,
 .layer-toys,
 .layer-cats,
+.layer-speech,
 .layer-particles {
   position: absolute;
   inset: 0;
@@ -255,7 +287,114 @@ html, body {
 .layer-props { z-index: 10; }
 .layer-toys { z-index: 12; }
 .layer-cats { z-index: 15; }
+.layer-speech { z-index: 940; }
 .layer-particles { z-index: 950; }
+
+/* ==================== LARGE COLLISION-FREE STAGE SPEECH BUBBLES (V1.15) ==================== */
+.stage-speech-bubble {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 268px;
+  padding: 6px 14px;
+  border-radius: 16px;
+  border: 2.8px solid var(--ink);
+  background: var(--speech-bg, #fffdf5);
+  color: var(--ink);
+  box-shadow: 0 3px 0 rgba(43, 30, 21, 0.92), 0 5px 12px rgba(43, 30, 21, 0.18);
+  font-family: 'Comic Sans MS', 'Trebuchet MS', 'Segoe UI', sans-serif;
+  font-size: 16.5px;
+  font-weight: 900;
+  line-height: 1.18;
+  text-align: center;
+  text-wrap: balance;
+  white-space: normal;
+  word-wrap: break-word;
+  pointer-events: none;
+  will-change: transform;
+}
+
+.stage-speech-text {
+  position: relative;
+  z-index: 2;
+}
+
+.stage-speech-tail {
+  position: absolute;
+  bottom: -9px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  background: var(--speech-bg, #fffdf5);
+  border-right: 2.8px solid var(--ink);
+  border-bottom: 2.8px solid var(--ink);
+  border-bottom-right-radius: 3px;
+  transform: translateX(-50%) rotate(45deg);
+  z-index: 1;
+}
+
+.speech-theme-cream   { --speech-bg: #fffdf5; }
+.speech-theme-white   { --speech-bg: #ffffff; }
+.speech-theme-sunny   { --speech-bg: #fff6c9; }
+.speech-theme-warm    { --speech-bg: #ffeaf2; }
+.speech-theme-purr    { --speech-bg: #ffeef5; }
+.speech-theme-startle { --speech-bg: #fff0a8; }
+.speech-theme-gold    { --speech-bg: #fff2be; }
+.speech-theme-sky     { --speech-bg: #e4f7ff; }
+.speech-theme-mint    { --speech-bg: #e8faee; }
+.speech-theme-disco   { --speech-bg: #f3e4ff; }
+.speech-theme-tipsy   { --speech-bg: #ffe9d8; }
+.speech-theme-action  {
+  --speech-bg: #ffdf4d;
+  color: #b81d1d;
+  font-size: 18px;
+  padding: 5px 15px;
+}
+
+.speech-theme-zzz {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0 4px;
+  font-size: 18px;
+  letter-spacing: 2px;
+}
+.speech-theme-zzz .stage-speech-tail { display: none; }
+.speech-theme-zzz .zzz-s {
+  font-size: 16px;
+  color: #ffffff;
+  -webkit-text-stroke: 3px var(--ink);
+  paint-order: stroke fill;
+}
+.speech-theme-zzz .zzz-m {
+  font-size: 21px;
+  color: #ffffff;
+  -webkit-text-stroke: 3.5px var(--ink);
+  paint-order: stroke fill;
+  position: relative;
+  top: -5px;
+}
+.speech-theme-zzz .zzz-l {
+  font-size: 26px;
+  color: #ffe77a;
+  -webkit-text-stroke: 4px var(--ink);
+  paint-order: stroke fill;
+  position: relative;
+  top: -11px;
+}
+
+.speech-theme-heart-only {
+  background: none;
+  border: none;
+  box-shadow: none;
+  padding: 0;
+  color: #ff4f81;
+  font-size: 26px;
+  line-height: 1;
+  -webkit-text-stroke: 2.5px var(--ink);
+  paint-order: stroke fill;
+}
+.speech-theme-heart-only .stage-speech-tail { display: none; }
 
 /* ==================== PORTRAIT MOBILE PET DECK ==================== */
 .mobile-cat-deck {
@@ -587,9 +726,11 @@ html, body {
 .visitor-pill-status {
   color: #6b3b55;
   font-weight: 700;
+  max-width: min(360px, 58vw);
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
+  display: inline-block;
+  vertical-align: middle;
 }
 
 .about-guests {
@@ -1201,7 +1342,7 @@ html, body {
 
 /* ==================== TABLET & COMPACT LANDSCAPE ==================== */
 @media (max-width: 1280px) {
-  .cat-pill-status { max-width: 72px; }
+  .cat-pill-status { max-width: 84px; }
 }
 
 @media (max-width: 1180px) {
@@ -1350,5 +1491,5 @@ html, body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .kitchen-disco-glow, .tv-screen-overlay, .about-modal-backdrop, .about-modal-card, .wall-portal-holo .wall-portal-sheen::after { animation: none; }
+  .kitchen-disco-glow, .tv-screen-overlay, .about-modal-backdrop, .about-modal-card, .wall-portal-holo .wall-portal-sheen::after, .is-scrolling .pill-marquee-track { animation: none; }
 }

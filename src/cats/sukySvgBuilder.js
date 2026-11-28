@@ -31,10 +31,10 @@ const SUKY_PALETTE = {
 
 function renderSukySpeech(text, x, y, facing) {
   if (!text) return '';
-  const padX = 11;
-  const charW = 6.9;
-  const boxW = Math.max(48, Math.min(242, text.length * charW + padX * 2));
-  const boxH = 26;
+  const padX = 14;
+  const charW = 8.8;
+  const boxW = Math.max(62, Math.min(280, text.length * charW + padX * 2));
+  const boxH = 34;
   const rx = Math.round(x - boxW / 2);
   const ry = Math.round(y - boxH / 2);
   const unflip = facing < 0
@@ -47,14 +47,14 @@ function renderSukySpeech(text, x, y, facing) {
 
   return `
     <g ${unflip}>
-      <rect x="${rx}" y="${ry}" width="${boxW}" height="${boxH}" rx="12"
-            fill="${bg}" stroke="${OUTLINE}" stroke-width="2.4"/>
-      <polygon points="${x - 6},${ry + boxH - 1} ${x + 4},${ry + boxH - 1} ${x - 2},${ry + boxH + 8}"
-               fill="${bg}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round"/>
-      <line x1="${x - 5}" y1="${ry + boxH - 1}" x2="${x + 3}" y2="${ry + boxH - 1}" stroke="${bg}" stroke-width="3.2"/>
-      <text x="${x}" y="${ry + 17}" text-anchor="middle"
-            font-family="'Trebuchet MS','Segoe UI',sans-serif"
-            font-size="11.2" font-weight="900" fill="${OUTLINE}">${text}</text>
+      <rect x="${rx}" y="${ry}" width="${boxW}" height="${boxH}" rx="15"
+            fill="${bg}" stroke="${OUTLINE}" stroke-width="2.6"/>
+      <polygon points="${x - 6},${ry + boxH - 1} ${x + 5},${ry + boxH - 1} ${x - 1},${ry + boxH + 9}"
+               fill="${bg}" stroke="${OUTLINE}" stroke-width="2.4" stroke-linejoin="round"/>
+      <line x1="${x - 5}" y1="${ry + boxH - 1}" x2="${x + 4}" y2="${ry + boxH - 1}" stroke="${bg}" stroke-width="3.5"/>
+      <text x="${x}" y="${ry + 22}" text-anchor="middle"
+            font-family="'Comic Sans MS','Trebuchet MS','Segoe UI',sans-serif"
+            font-size="14.5" font-weight="900" fill="${OUTLINE}">${text}</text>
     </g>
   `;
 }

@@ -245,13 +245,13 @@ function renderMiloSpeech(text, x, y) {
   }
   const isBurst = text === 'YAP!' || text === 'TA-DA!' || text === 'YIPE!!' || text === 'MY BALL!';
   const bg = text === 'TA-DA!' ? '#ffe45e' : (text === 'YIPE!!' ? '#ffd1dc' : (isBurst ? '#d7f7ff' : '#ffffff'));
-  const w = Math.max(54, text.length * 8.6 + 20);
+  const w = Math.max(62, text.length * 10.2 + 24);
   return `
     <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
-      <rect x="${(-w / 2).toFixed(1)}" y="-24" width="${w.toFixed(1)}" height="27" rx="12" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.4"/>
-      <path d="M -7,3 L -13,12 L 2,3 Z" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.4" stroke-linejoin="round"/>
-      <path d="M -6,2 L 1,2" stroke="${bg}" stroke-width="3.5"/>
-      <text x="0" y="-6" text-anchor="middle" font-family="'Comic Sans MS', 'Trebuchet MS', sans-serif" font-weight="900" font-size="12.2" fill="${OUTLINE}">${text}</text>
+      <rect x="${(-w / 2).toFixed(1)}" y="-30" width="${w.toFixed(1)}" height="33" rx="14" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.6"/>
+      <path d="M -7,3 L -13,13 L 2,3 Z" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"/>
+      <path d="M -6,2 L 1,2" stroke="${bg}" stroke-width="3.8"/>
+      <text x="0" y="-8" text-anchor="middle" font-family="'Comic Sans MS', 'Trebuchet MS', sans-serif" font-weight="900" font-size="14.8" fill="${OUTLINE}">${text}</text>
     </g>
   `;
 }

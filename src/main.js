@@ -178,7 +178,59 @@ function init() {
   // Build BOTH desktop top-bar pills AND portrait mobile cast cards (all 5 cast members: Rani, Raja, Billie, Milo & Kandy!)
   const statusEls = {};
   const mobileStatusEls = {};
+  const marqueeContainers = [];
   const castIds = CAST_ORDER || CAT_ORDER;
+
+  // Smart overflow-only scrolling marquee for action pills (never resets animation while text is unchanged!)
+  function measureMarquee(containerEl) {
+    if (!containerEl) return;
+    const track = containerEl.querySelector('.pill-marquee-track');
+    if (!track) return;
+    const availW = containerEl.clientWidth;
+    if (availW <= 0) {
+      containerEl.classList.remove('is-scrolling');
+      return;
+    }
+    const overflow = Math.ceil(track.scrollWidth - availW);
+    if (overflow > 3) {
+      const shift = -(overflow + 10);
+      const dur = Math.max(5.2, Math.min(13.0, overflow / 24 + 3.4));
+      containerEl.style.setProperty('--marquee-shift', `${shift}px`);
+      containerEl.style.setProperty('--marquee-dur', `${dur.toFixed(2)}s`);
+      containerEl.classList.add('is-scrolling');
+    } else {
+      containerEl.classList.remove('is-scrolling');
+      containerEl.style.removeProperty('--marquee-shift');
+      containerEl.style.removeProperty('--marquee-dur');
+    }
+  }
+
+  function setMarqueeStatus(containerEl, text, forceMeasure = false) {
+    if (!containerEl) return;
+    const track = containerEl.querySelector('.pill-marquee-track');
+    if (!track) {
+      containerEl.textContent = text;
+      return;
+    }
+    if (containerEl._lastMarqueeText !== text) {
+      containerEl._lastMarqueeText = text;
+      track.textContent = text;
+      containerEl.title = text;
+      // Reset scroll neatly to the start when a brand-new action begins!
+      containerEl.classList.remove('is-scrolling');
+      void containerEl.offsetWidth;
+      measureMarquee(containerEl);
+    } else if (forceMeasure) {
+      measureMarquee(containerEl);
+    }
+  }
+
+  function refreshAllMarquees() {
+    for (const el of marqueeContainers) measureMarquee(el);
+  }
+  window.addEventListener('resize', () => requestAnimationFrame(refreshAllMarquees));
+
+  if (visitorPillStatus) marqueeContainers.push(visitorPillStatus);
 
   function focusAndPet(id) {
     const actor = sim.actors?.[id] || sim.cats[id];
@@ -207,10 +259,11 @@ function init() {
     pill.innerHTML = `
       <span class="cat-pill-icon">${icon}</span>
       <span class="cat-pill-name">${p.name}</span>
-      <span class="cat-pill-status" id="status_${id}">...</span>
+      <span class="cat-pill-status" id="status_${id}"><span class="pill-marquee-track">...</span></span>
     `;
     hudCatsEl.appendChild(pill);
     statusEls[id] = pill.querySelector(`#status_${id}`);
+    marqueeContainers.push(statusEls[id]);
     pill.addEventListener('click', () => focusAndPet(id));
 
     // Mobile Portrait live card
@@ -222,10 +275,11 @@ function init() {
         <span>${icon}</span>
         <span>${p.name}</span>
       </div>
-      <div class="mobile-cat-card-status" id="mstatus_${id}">...</div>
+      <div class="mobile-cat-card-status" id="mstatus_${id}"><span class="pill-marquee-track">...</span></div>
     `;
     mobileDeckEl.appendChild(card);
     mobileStatusEls[id] = card.querySelector(`#mstatus_${id}`);
+    marqueeContainers.push(mobileStatusEls[id]);
     card.addEventListener('click', () => focusAndPet(id));
   }
 
@@ -234,15 +288,16 @@ function init() {
   const sim = new CatHouseSimulation(stageEl, world, soundFx, (actors, knockedCount, visitorBanner) => {
     for (const id of castIds) {
       const txt = actors[id]?.statusText || '';
-      if (statusEls[id]) statusEls[id].textContent = txt;
-      if (mobileStatusEls[id]) mobileStatusEls[id].textContent = txt;
+      if (statusEls[id]) setMarqueeStatus(statusEls[id], txt);
+      if (mobileStatusEls[id]) setMarqueeStatus(mobileStatusEls[id], txt);
     }
     if (visitorPill) {
       if (visitorBanner) {
+        const wasHidden = visitorPill.hidden;
         visitorPill.hidden = false;
         if (visitorPillIcon) visitorPillIcon.textContent = visitorBanner.icon;
         if (visitorPillName) visitorPillName.textContent = `Visiting: ${visitorBanner.name}`;
-        if (visitorPillStatus) visitorPillStatus.textContent = visitorBanner.status;
+        if (visitorPillStatus) setMarqueeStatus(visitorPillStatus, visitorBanner.status, wasHidden);
       } else {
         visitorPill.hidden = true;
       }

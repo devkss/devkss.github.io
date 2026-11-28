@@ -553,16 +553,16 @@ function renderSpeechBubble(text, x, y) {
   }
   const isAction = text === 'BAP!' || text === 'BONK!' || text === 'EEK!';
   const bg = isAction ? '#ffdf4d' : (text === 'purr~' ? '#ffeef4' : '#ffffff');
-  const w = Math.max(52, text.length * 8.6 + 20);
+  const w = Math.max(60, text.length * 10.2 + 24);
   return `
     <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)})">
       ${isAction
-        ? `<polygon points="-34,-16 -18,-26 -6,-19 8,-28 20,-18 35,-22 27,-6 35,6 16,6 8,15 -4,6 -22,12 -18,-2 -35,-4" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"/>`
-        : `<rect x="${(-w / 2).toFixed(1)}" y="-24" width="${w.toFixed(1)}" height="27" rx="12" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.4"/>
-           <path d="M -8,3 L -14,12 L 2,3 Z" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.4" stroke-linejoin="round"/>
-           <path d="M -7,2 L 1,2" stroke="${bg}" stroke-width="3.6"/>`
+        ? `<polygon points="-38,-18 -20,-30 -6,-21 9,-32 22,-20 39,-25 30,-7 39,7 18,7 9,17 -4,7 -25,14 -20,-2 -39,-5" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round"/>`
+        : `<rect x="${(-w / 2).toFixed(1)}" y="-30" width="${w.toFixed(1)}" height="33" rx="14" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.6"/>
+           <path d="M -8,3 L -14,13 L 2,3 Z" fill="${bg}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"/>
+           <path d="M -7,2 L 1,2" stroke="${bg}" stroke-width="3.8"/>`
       }
-      <text x="0" y="${isAction ? -3 : -6}" text-anchor="middle" font-family="'Comic Sans MS', 'Trebuchet MS', sans-serif" font-weight="900" font-size="${isAction ? 12.5 : 12.5}" fill="${isAction ? '#c82424' : OUTLINE}">${text}</text>
+      <text x="0" y="${isAction ? -3 : -8}" text-anchor="middle" font-family="'Comic Sans MS', 'Trebuchet MS', sans-serif" font-weight="900" font-size="15" fill="${isAction ? '#c82424' : OUTLINE}">${text}</text>
     </g>
   `;
 }

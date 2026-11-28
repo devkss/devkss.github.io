@@ -34,9 +34,9 @@ const MAGGIE_PALETTE = {
 
 function renderMaggieSpeech(text, cx, cy, facing) {
   if (!text) return '';
-  const padX = 11;
-  const estW = Math.max(54, text.length * 6.9 + padX * 2);
-  const h = 27;
+  const padX = 14;
+  const estW = Math.max(62, text.length * 9.0 + padX * 2);
+  const h = 34;
   const x = cx - estW / 2;
   const y = cy - h;
   const fill = text.includes('♥') || text.includes('Milo') ? '#ffe8f1'
@@ -45,14 +45,14 @@ function renderMaggieSpeech(text, cx, cy, facing) {
   const flipText = facing < 0 ? `transform="translate(${cx * 2}, 0) scale(-1, 1)"` : '';
   return `
     <g ${flipText}>
-      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${estW.toFixed(1)}" height="${h}" rx="12"
-            fill="${fill}" stroke="${OUTLINE}" stroke-width="2.4"/>
-      <polygon points="${(cx - 5).toFixed(1)},${(cy - 1).toFixed(1)} ${(cx + 5).toFixed(1)},${(cy - 1).toFixed(1)} ${cx.toFixed(1)},${(cy + 8).toFixed(1)}"
-               fill="${fill}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round"/>
-      <line x1="${(cx - 4).toFixed(1)}" y1="${(cy - 1).toFixed(1)}" x2="${(cx + 4).toFixed(1)}" y2="${(cy - 1).toFixed(1)}"
-            stroke="${fill}" stroke-width="3.2"/>
-      <text x="${cx.toFixed(1)}" y="${(y + 18).toFixed(1)}" text-anchor="middle"
-            font-family="'Comic Sans MS', 'Trebuchet MS', sans-serif" font-weight="900" font-size="11.2" fill="${OUTLINE}">${text}</text>
+      <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${estW.toFixed(1)}" height="${h}" rx="15"
+            fill="${fill}" stroke="${OUTLINE}" stroke-width="2.6"/>
+      <polygon points="${(cx - 6).toFixed(1)},${(cy - 1).toFixed(1)} ${(cx + 6).toFixed(1)},${(cy - 1).toFixed(1)} ${cx.toFixed(1)},${(cy + 9).toFixed(1)}"
+               fill="${fill}" stroke="${OUTLINE}" stroke-width="2.4" stroke-linejoin="round"/>
+      <line x1="${(cx - 5).toFixed(1)}" y1="${(cy - 1).toFixed(1)}" x2="${(cx + 5).toFixed(1)}" y2="${(cy - 1).toFixed(1)}"
+            stroke="${fill}" stroke-width="3.5"/>
+      <text x="${cx.toFixed(1)}" y="${(y + 23).toFixed(1)}" text-anchor="middle"
+            font-family="'Comic Sans MS', 'Trebuchet MS', sans-serif" font-weight="900" font-size="14.5" fill="${OUTLINE}">${text}</text>
     </g>
   `;
 }

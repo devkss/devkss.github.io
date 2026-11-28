@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.14`)
+# www.biddyboo.co.uk 🐾 (`V1.15`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,13 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.15
+- **Large, Effortless-to-Read Speech Bubbles + Collision-Free Layout Engine (`speechLayout.js`)**:
+  - Upgraded all live house speech bubbles to a dedicated top-stage overlay (`16.5px` bold comic text — crisp and consistent regardless of character scale or room depth!), plus enlarged standalone SVG bubbles for `avatar-showcase.html`.
+  - Built a real-time **2D Anti-Overlap Resolver** so Kandy, every Special Visitor, and nearby pets NEVER clash or cover each other's dialogue (smart horizontal parting for side-by-side conversations, crisp vertical staggering for sofa/armchair scenes, wall-edge clamping, and dynamically aimed speech tails!).
+- **Smart Smooth-Scrolling Character Action Pills**:
+  - Top roof cast pills (`Rani`, `Raja`, `Billie`, `Milo`, `Kandy`), the floating Visitor pill, and mobile cards now automatically detect overflowing action text and smoothly glide left & back with soft edge fades so long status text is always 100% readable (short statuses stay calmly still, and hovering pauses the scroll!).
 
 ## What's New in V1.14
 - Added Special Visitor #5: **Suky** 🪷 (*Kandy's 60-year-old sister*, `sukySvgBuilder.js`), dressed in a vibrant colourful pink & gold Indian silk sari with draped diagonal pallu, shimmering zari borders, gold hoop earrings, crimson bindi, gold bangles, and sleek shoulder-length dark hair!
