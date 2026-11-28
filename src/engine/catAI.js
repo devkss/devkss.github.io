@@ -149,11 +149,12 @@ class PetActor {
     return !owner || owner === this.id;
   }
 
-  // True whenever this pet is outside, mid-cat-flap, actively demanding a door, or being carried by Maggie!
+  // True whenever this pet is outside, mid-cat-flap, actively demanding a door, carried by Maggie, or Rani avoiding Lacy!
   isBusyOutsideOrDoor() {
     return !this.visible
       || this.state === 'cat_flap_trip'
       || this.state === 'rani_outside_trip'
+      || this.state === 'rani_avoiding_lacy'
       || this.state === 'held_by_visitor'
       || this.activeAction === 'door_meow'
       || this.activeAction === 'door_bark_maggie'
@@ -518,19 +519,22 @@ class PetActor {
     // 4. Cat Behavior Menu (Rani, Raja, Billie)
     const choices = [];
     const hopeInside = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'hope';
+    const lacyInside = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'lacy';
     const hopeActor = hopeInside ? this.sim.visitorManager.activeVisitor : null;
+    const adoreActor = (hopeInside || lacyInside) ? this.sim.visitorManager.activeVisitor : null;
 
-    // While Hope is visiting: Raja & Billie LOVE smothering Hope with cuddles & purrs!
-    if (hopeActor && (this.id === 'raja' || this.id === 'billie')) {
+    // While Hope OR Lacy is visiting: Raja & Billie LOVE smothering them with cuddles & purrs!
+    if (adoreActor && (this.id === 'raja' || this.id === 'billie')) {
+      const targetName = lacyInside ? 'Lacy' : 'Hope';
       choices.push({
         w: 38,
         fn: () => {
           const offsetX = this.id === 'raja' ? -56 : 58;
-          const pt = ROOM.clampToWalkableFloor(hopeActor.x + offsetX, hopeActor.y + 8);
+          const pt = ROOM.clampToWalkableFloor(adoreActor.x + offsetX, adoreActor.y + 8);
           this.ensureOnFloor(() => {
-            this.setStatus('Trotting over to love Hope! ♥');
+            this.setStatus(`Trotting over to love ${targetName}! ♥`);
             this.walkToFloor(pt.x, pt.y, this.id === 'raja' ? 'run' : 'walk', () => {
-              this.facing = hopeActor.x >= this.x ? 1 : -1;
+              this.facing = adoreActor.x >= this.x ? 1 : -1;
               this.state = 'action';
               this.activeAction = 'sit';
               this.posture = 'sit';
@@ -538,7 +542,7 @@ class PetActor {
               this.speed = 0;
               this.stateTimer = rand(3.5, 5.2);
               this.setSpeech(this.id === 'raja' ? 'prrr-ip ♥' : 'mrow ♥♥');
-              this.setStatus('Smothering Hope with love! ♥');
+              this.setStatus(lacyInside ? 'Adoring Lacy! ♥' : 'Smothering Hope with love! ♥');
               this.sim.world.spawnParticles(this.x, this.y - 58, 'heart', 3);
               if (this.id === 'raja') this.sim.soundFx.playChirp('raja');
               else this.sim.soundFx.playPurr('billie');
@@ -831,10 +835,15 @@ class PetActor {
     this.phase += dt * clockSpeed;
 
     // Bulletproof Outdoor Watchdog & Zero-Ghost Guarantee:
-    // 1. Exempt 'held_by_visitor' (e.g. Milo snuggled in Mum Maggie's arms for her entire visit!)
-    // 2. If a cat somehow lost its outdoor state while invisible, restore visibility immediately!
-    // 3. Hard 1-minute max outdoor cap (MAX_OUTSIDE_SECONDS = 60s) for Rani, Raja & Billie!
-    if (!this.visible && this.state !== 'held_by_visitor') {
+    // 1. Exempt 'held_by_visitor' (Milo snuggled in Mum Maggie's arms)
+    // 2. Exempt 'rani_avoiding_lacy' ONLY while Lacy is actively visiting — auto-returns Rani the instant Lacy leaves!
+    // 3. If a cat somehow lost its outdoor state while invisible, restore visibility immediately!
+    // 4. Hard 1-minute max outdoor cap (MAX_OUTSIDE_SECONDS = 60s) for normal Rani, Raja & Billie trips!
+    const lacyVisitingNow = this.sim.visitorManager?.activeId === 'lacy' && this.sim.visitorManager?.phase !== 'idle';
+    if (this.state === 'rani_avoiding_lacy' && !lacyVisitingNow) {
+      this.outsideElapsed = 0;
+      this.sim.onKandyOpenedDoorForRani('front', 'in');
+    } else if (!this.visible && this.state !== 'held_by_visitor' && this.state !== 'rani_avoiding_lacy') {
       this.outsideElapsed += dt;
       if (this.state !== 'cat_flap_trip' && this.state !== 'rani_outside_trip') {
         this.visible = true;
@@ -856,8 +865,8 @@ class PetActor {
       this.outsideElapsed = 0;
     }
 
-    if (this.state === 'being_petted' || this.state === 'held_by_visitor') {
-      // Held completely stationary while Kandy pets them or Mum Maggie carries Milo in her arms!
+    if (this.state === 'being_petted' || this.state === 'held_by_visitor' || this.state === 'rani_avoiding_lacy') {
+      // Held completely stationary while petted, carried by Maggie, or waiting outside until pretty Lacy leaves!
       this.speed = 0;
       this.currentVel = 0;
     } else if (this.state === 'walking') {
@@ -1828,7 +1837,9 @@ class CatHouseSimulation {
         }
       }
     }
-    // C. Visitor Reactions: While Hope is inside, Rani & Milo keep their distance whenever she gets near!
+    // C. Visitor Reactions:
+    //   - Hope: Rani & Milo keep their distance whenever Hope gets near!
+    //   - Lacy: Milo carries on as usual, calmly keeping his distance if Lacy is right beside him!
     if (this.visitorManager?.isVisitorInside() && this.visitorManager.activeId === 'hope') {
       const hope = this.visitorManager.activeVisitor;
       if (hope) {
@@ -1850,6 +1861,19 @@ class CatHouseSimulation {
               milo.startSpotAction({ label: 'Kitchen corner' }, 'sit');
             });
           }
+        }
+      }
+    } else if (this.visitorManager?.isVisitorInside() && this.visitorManager.activeId === 'lacy') {
+      const lacy = this.visitorManager.activeVisitor;
+      if (lacy && milo.visible && !milo.inSocialScript && milo.state !== 'walking' && milo.posture !== 'sofa_hide' && milo.posture !== 'sleep') {
+        if (Math.hypot(milo.x - lacy.x, milo.y - lacy.y) < 180) {
+          // Milo carries on as usual, simply trotting politely to a spot further away from Lacy!
+          const farX = lacy.x > 640 ? rand(230, 430) : rand(960, 1110);
+          milo.setSpeech('arf!');
+          milo.setStatus('Keeping distance from Lacy');
+          milo.walkToFloor(farX, rand(635, 710), 'walk', () => {
+            milo.startSpotAction({ label: farX < 495 ? 'the Kitchen' : 'the Living Room' }, 'sit');
+          });
         }
       }
     }

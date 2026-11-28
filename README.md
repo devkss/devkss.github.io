@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.12`)
+# www.biddyboo.co.uk 🐾 (`V1.13`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,15 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.13
+- Completed all 4 Special Visitors by adding **Lacy** 🌷 (*Kandy's neighbour & Hope's pretty mum*, `lacySvgBuilder.js`), dressed stylishly in her white lace-collar black knit sweater, pleated burgundy-rose skirt, knee-high leather boots, and dark cat-eye glasses!
+- Choreographed Lacy's full visit and pet reactions:
+  - **High Five at the Front Door** (`playHighFive`) + **Jealous Queen Rani** storming out of the house as soon as pretty Lacy arrives and refusing to come back inside until Lacy leaves!
+  - **Raja & Billie Adore Lacy** (and vice versa!) with heartfelt cuddles & purrs, while **Milo** carries on as usual while keeping a polite distance.
+  - **Sofa & Armchair LEGO Flower Build (`15s`)** (`playLegoClick`): Kandy & Lacy build a colourful LEGO Botanical Flower chatting about wonderful Hope and Kandy's lucky retired life while Lacy still works — and **Lacy proudly takes her completed LEGO flower home every time she leaves!**
+  - **Floor Jigsaw Puzzle (`15s`)**: Both sit on the sunny living-room floorboards putting together a colourful jigsaw puzzle mat (`#floorPuzzleOverlay`).
+- Updated Hope's dialogue so she calls Kandy simply **Kandy** (not "Uncle Kandy").
 
 ## What's New in V1.12
 - Added Special Visitor #3: **Gavin** 🕶️ (*Kandy's 59-year-old best friend*, `gavinSvgBuilder.js`), slim build in his striped short-sleeved button-down shirt, blue jeans, and permanent dark sunglasses!

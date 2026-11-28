@@ -35,6 +35,12 @@ const MAGGIE_FURNITURE_SPOTS = ['sofa_seat', 'sofa_top', 'armchair', 'coffee_tab
 const GAVIN_PARTY_SECONDS = 16.0;
 const KANDY_DRUNK_WANDER_SECONDS = 30.0;
 
+// Lacy timing constants
+const LACY_HIGH_FIVE_SECONDS = 3.2;
+const LACY_PET_LOVE_SECONDS = 5.8;
+const LACY_LEGO_SECONDS = 15.0;
+const LACY_PUZZLE_SECONDS = 15.0;
+
 function rand(lo, hi) {
   return lo + Math.random() * (hi - lo);
 }
@@ -61,6 +67,7 @@ class VisitorActor {
     this.holding = '';
     this.holdingMilo = false;
     this.cardStage = '';
+    this.legoStage = '';
     this.phase = 0.2;
     this.speech = '';
     this.statusText = 'Visiting!';
@@ -112,9 +119,14 @@ class VisitorActor {
       const cheers = ['Cheers mate!! 🍻', 'Shades stay ON! 🕶️', 'Turn the tunes up!! 🎶', 'Top night, Kandy! 🕺'];
       this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
       if (this.sim.soundFx.playClinkCheers) this.sim.soundFx.playClinkCheers({ forced: true });
+    } else if (this.id === 'lacy') {
+      this.sim.world.spawnParticles(this.x, this.y - 165, 'heart', 4);
+      const cheers = ['Hi Kandy!! 🌷', "Hope's such a sweetheart! ♥", 'Love my LEGO flower! 🌷', 'Lucky retired life! 😂'];
+      this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
+      if (this.sim.soundFx.playLegoClick) this.sim.soundFx.playLegoClick({ forced: true });
     } else {
       this.sim.world.spawnParticles(this.x, this.y - 140, 'confetti', 6);
-      const cheers = ['Hi!! 🦋', 'Look at my holo! ✨', 'Uncle Kandy is the best!', 'So much fun! 🎉'];
+      const cheers = ['Hi!! 🦋', 'Look at my holo! ✨', 'Kandy is the best!', 'So much fun! 🎉'];
       this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
       if (this.sim.soundFx.playPortalOpen) this.sim.soundFx.playPortalOpen({ forced: true });
     }
@@ -215,6 +227,7 @@ class VisitorActor {
       holding: this.holding,
       holdingMilo: this.holdingMilo,
       cardStage: this.cardStage || '',
+      legoStage: this.legoStage || '',
       phase: this.phase,
       facing: this.facing,
       blink: this.blink,
@@ -392,13 +405,29 @@ class VisitorManager {
         this.sim.soundFx.playDoorClose({ forced: true });
         this._startGavinMoveToParty();
       });
+    } else if (this.activeId === 'lacy') {
+      kandy.setSpeech('LACY!! Come on in! 🌷');
+      kandy.setStatus('Answering doorbell for Lacy!');
+      kandy._dirtyPose = true;
+
+      this.activeVisitor.setSpeech('Hey Kandy!! 🌷');
+      this.activeVisitor.setStatus('Arriving at the front door!');
+      // Jealous Queen Rani refuses to share the house with pretty Lacy — storms out until Lacy leaves!
+      this._triggerRaniJealousExitForLacy();
+
+      this.activeVisitor.walkToFloor(1060, 656, 136, () => {
+        if (this.phase !== 'entering') return;
+        this.sim.world.setDoorOpen('front', false);
+        this.sim.soundFx.playDoorClose({ forced: true });
+        this._startLacyHighFive();
+      });
     } else {
       // HOPE arrival!
       kandy.setSpeech('HOPE!! COME IN!! 🎉');
       kandy.setStatus('Answering doorbell for Hope!');
       kandy._dirtyPose = true;
 
-      this.activeVisitor.setSpeech('UNCLE KANDY!! 🦋');
+      this.activeVisitor.setSpeech('KANDY!! 🦋');
       this.activeVisitor.setStatus('Arriving at the front door!');
       this._triggerHopePetReactionsOnArrival();
 
@@ -1083,6 +1112,408 @@ class VisitorManager {
   }
 
   // =========================================================================
+  // VISITOR #4: LACY 🌷 (Pretty Neighbour & Hope's Mum — High Five, Rani Storms Out Jealous,
+  //   Raja & Billie Adore Her, Sofa/Armchair LEGO Flower to Take Home, Floor Jigsaw Puzzle!)
+  // =========================================================================
+  _triggerRaniJealousExitForLacy() {
+    const rani = this.sim.cats.rani;
+    if (!rani) return;
+
+    // Clear any waiting-outside bubble cleanly
+    this.sim.world.setRaniWaitingOutside('front', false);
+    this.sim.world.setRaniWaitingOutside('back', false);
+
+    if (!rani.visible) {
+      // Already outside — keep Rani outside until pretty Lacy leaves!
+      rani.inSocialScript = true;
+      rani.state = 'rani_avoiding_lacy';
+      rani.setStatus('Staying outside — jealous of pretty Lacy! 👑');
+      return;
+    }
+
+    // Rani sees pretty Lacy entering, glares jealously & storms straight out of the house!
+    rani.inSocialScript = true;
+    rani.releaseSpot();
+    rani.waypoints = [];
+    rani.onArrive = null;
+    rani.jumpData = null;
+    rani.setSpeech('HMPH! Too pretty! Leaving!! 👑');
+    rani.setStatus('Storming out — jealous of pretty Lacy! 👑');
+    this.sim.soundFx.playLoudMeow('rani');
+
+    const useBack = rani.x < 520;
+    const exitPt = useBack ? { x: 112, y: 646 } : { x: 1148, y: 582 };
+    rani.ensureOnFloor(() => {
+      if (this.activeId !== 'lacy' || this.phase === 'idle') {
+        rani.inSocialScript = false;
+        return;
+      }
+      if (useBack) this.sim.world.setDoorOpen('back', true);
+      rani.walkToFloor(exitPt.x, exitPt.y, 'run', () => {
+        if (useBack) this.sim.world.setDoorOpen('back', false);
+        if (this.activeId !== 'lacy' || this.phase === 'idle') {
+          rani.inSocialScript = false;
+          return;
+        }
+        rani.visible = false;
+        rani.el.style.opacity = '0';
+        rani.state = 'rani_avoiding_lacy';
+        rani.setSpeech('');
+        rani.setStatus('Left house — jealous of pretty Lacy! 👑');
+      });
+    });
+  }
+
+  _returnRaniAfterLacyLeaves() {
+    const rani = this.sim.cats.rani;
+    if (!rani) return;
+    if (rani.state === 'rani_avoiding_lacy' || (!rani.visible && rani.inSocialScript)) {
+      rani.inSocialScript = true;
+      rani.state = 'rani_outside_trip';
+      rani.subStep = 2;
+      rani._returnDoor = 'front';
+      rani._outsideDoor = 'front';
+      rani.stateTimer = 14.0;
+      rani._actionTick = 0;
+      this.sim.world.setRaniWaitingOutside('front', true);
+      this.sim.soundFx.playMeow('rani', { forced: true });
+      rani.setStatus('Back at Front Door now Lacy left! 👑');
+      this.sim.requestDoorService('front', 'in');
+    } else if (rani.inSocialScript && rani.visible) {
+      rani.inSocialScript = false;
+      rani.state = 'idle';
+      rani.stateTimer = 0.8;
+    }
+  }
+
+  _startLacyHighFive() {
+    const kandy = this.sim.kandy;
+    const lacy = this.activeVisitor;
+    if (!kandy || !lacy) return;
+
+    this.sim.world.setDoorOpen('front', false);
+    this.phase = 'lacy_high_five';
+    this.phaseTimer = LACY_HIGH_FIVE_SECONDS;
+    this._tick = 0;
+
+    lacy.waypoints = [];
+    lacy.onArrive = null;
+    lacy.facing = -1;
+    lacy.posture = 'stand';
+    lacy.setSpeech('High five, Kandy!! 🙌');
+    lacy.setStatus('High-fiving Kandy hello! 🙌');
+    lacy._dirtyPose = true;
+
+    if (kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.walkToFloor(942, 656, 155, () => {
+        if (this.phase !== 'lacy_high_five') return;
+        kandy.facing = 1;
+        kandy.posture = 'high_five';
+        kandy.mood = 'laugh';
+        kandy.setSpeech('Up top, Lacy!! 🙌');
+        kandy.setStatus('High-fiving Lacy hello! 🙌');
+        kandy._dirtyPose = true;
+
+        lacy.facing = -1;
+        lacy.posture = 'high_five';
+        lacy.mood = 'laugh';
+        lacy.setSpeech('HIGH FIVE!! ✨');
+        lacy._dirtyPose = true;
+
+        this.sim.soundFx.playHighFive({ forced: true });
+        this.sim.world.spawnBurst(1002, 372, 'HIGH FIVE! ✨', '#ffe57f');
+      });
+    }
+  }
+
+  _startLacyPetLove() {
+    const kandy = this.sim.kandy;
+    const lacy = this.activeVisitor;
+    if (!lacy) return;
+
+    this.phase = 'lacy_pet_love';
+    this.phaseTimer = LACY_PET_LOVE_SECONDS;
+    this._tick = 0;
+    this._cuddleCats = [];
+
+    lacy.waypoints = [];
+    lacy.onArrive = null;
+    lacy.facing = -1;
+    lacy.posture = 'pet_love';
+    lacy.mood = 'laugh';
+    lacy.setSpeech('Aww Raja & Billie!! I adore you!! ♥');
+    lacy.setStatus('Cuddling adoring Raja & Billie! ♥');
+    lacy._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.facing = 1;
+      kandy.posture = 'stand';
+      kandy.mood = 'fond';
+      kandy.holding = 'thumbsup';
+      kandy.setSpeech('Raja & Billie adore you, Lacy! ♥');
+      kandy.setStatus('Watching Raja & Billie love Lacy');
+      kandy._dirtyPose = true;
+    }
+
+    const summonCat = (cat, offsetX, speechText, statusText, sfxFn) => {
+      if (!cat || !cat.visible || cat.inSocialScript || cat.isBusyOutsideOrDoor()) return;
+      this._cuddleCats.push(cat);
+      cat.inSocialScript = true;
+      cat.ensureOnFloor(() => {
+        if (this.phase !== 'lacy_pet_love') { cat.inSocialScript = false; return; }
+        const pt = ROOM.clampToWalkableFloor(lacy.x + offsetX, lacy.y + 10);
+        cat.setStatus('Running to adore Lacy! ♥');
+        cat.walkToFloor(pt.x, pt.y, cat.id === 'raja' ? 'run' : 'walk', () => {
+          if (this.phase !== 'lacy_pet_love') { cat.inSocialScript = false; return; }
+          cat.state = 'being_petted';
+          cat.waypoints = [];
+          cat.onArrive = null;
+          cat.speed = 0;
+          cat.currentVel = 0;
+          cat.facing = lacy.x >= cat.x ? 1 : -1;
+          cat.posture = 'sit';
+          cat.mood = cat.id === 'billie' ? 'greet' : 'happy';
+          cat.setSpeech(speechText);
+          cat.setStatus(statusText);
+          cat._dirtyPose = true;
+          sfxFn();
+          this.sim.world.spawnParticles(cat.x, cat.y - 58, 'heart', 4);
+        });
+      });
+    };
+
+    summonCat(this.sim.cats.raja, -68, 'prrr-ip ♥♥', 'Adoring Lacy! ♥', () => this.sim.soundFx.playChirp('raja'));
+    summonCat(this.sim.cats.billie, 68, 'mrow ♥♥♥', 'Adoring Lacy! ♥', () => this.sim.soundFx.playPurr('billie'));
+  }
+
+  _startLacyMoveToLego() {
+    this._releaseCuddleCats();
+    const kandy = this.sim.kandy;
+    const lacy = this.activeVisitor;
+    if (!lacy) return;
+
+    this.phase = 'lacy_move_lego';
+    this.phaseTimer = 8.0;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    this._furnitureReserved = true;
+    this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    lacy.setSpeech("Let's make a LEGO flower! 🌷");
+    lacy.setStatus('Heading to sofa to build a LEGO flower');
+    lacy.walkToFloor(sofaSpot.x, sofaSpot.y, 130, () => {
+      if (this.phase !== 'lacy_move_lego') return;
+      this._hopeReady = true;
+      lacy.x = sofaSpot.x; lacy.y = sofaSpot.y;
+      lacy.scale = ROOM.depthScale(lacy.y) * (lacy.profile.scale || 0.94);
+      lacy.facing = sofaSpot.facing;
+      lacy.posture = 'sofa_lego';
+      lacy.legoStage = 'build';
+      lacy._dirtyPose = true;
+      if (this._kandyReady) this._beginLacySofaLego();
+    });
+
+    if (kandy && kandy.flushQueuedDoorRequest()) return;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech('Got the LEGO flower kit! 🌷');
+      kandy.setStatus('Heading to armchair with LEGO bricks');
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 138, () => {
+        if (this.phase !== 'lacy_move_lego') return;
+        this._kandyReady = true;
+        kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+        kandy.scale = ROOM.depthScale(kandy.y);
+        kandy.facing = chairSpot.facing;
+        kandy.posture = 'armchair_lego';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginLacySofaLego();
+      });
+    }
+  }
+
+  _beginLacySofaLego() {
+    const kandy = this.sim.kandy;
+    const lacy = this.activeVisitor;
+    if (!lacy) return;
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    this.phase = 'lacy_sofa_lego';
+    this.phaseTimer = LACY_LEGO_SECONDS; // 15 seconds building LEGO flower + chatting about Hope & retirement!
+    this._beatIdx = 0;
+    this._tick = 0;
+
+    this._furnitureReserved = true;
+    this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+
+    lacy.waypoints = [];
+    lacy.onArrive = null;
+    lacy.x = sofaSpot.x; lacy.y = sofaSpot.y;
+    lacy.scale = ROOM.depthScale(lacy.y) * (lacy.profile.scale || 0.94);
+    lacy.facing = sofaSpot.facing;
+    lacy.posture = 'sofa_lego';
+    lacy.legoStage = 'build';
+    lacy.mood = 'laugh';
+    lacy.setSpeech("Let's build this LEGO flower!! 🌷");
+    lacy.setStatus('Making a LEGO flower with Kandy! 🌷');
+    lacy._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+      kandy.scale = ROOM.depthScale(kandy.y);
+      kandy.facing = chairSpot.facing;
+      kandy.posture = 'armchair_lego';
+      kandy.mood = 'laugh';
+      kandy.setSpeech('Pass the pink petals, Lacy! 🧱');
+      kandy.setStatus('Making a LEGO flower with Lacy! 🌷');
+      kandy._dirtyPose = true;
+    }
+
+    this.sim.soundFx.playLegoClick({ forced: true });
+  }
+
+  _startLacyMoveToPuzzle() {
+    const kandy = this.sim.kandy;
+    const lacy = this.activeVisitor;
+    if (!lacy) return;
+
+    if (this._furnitureReserved) {
+      this._furnitureReserved = false;
+      this.sim.releaseFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+    }
+
+    this.phase = 'lacy_move_puzzle';
+    this.phaseTimer = 7.0;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    lacy.holding = 'lego_flower';
+    lacy.legoStage = 'done';
+    lacy.setSpeech('Jigsaw puzzle on the floor! 🧩');
+    lacy.setStatus('Heading to floor for a jigsaw puzzle');
+    lacy.walkToFloor(916, 696, 130, () => {
+      if (this.phase !== 'lacy_move_puzzle') return;
+      this._hopeReady = true;
+      lacy.facing = -1;
+      lacy.posture = 'floor_puzzle';
+      lacy._dirtyPose = true;
+      if (this._kandyReady) this._beginLacyFloorPuzzle();
+    });
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech("Let's do the jigsaw!! 🧩");
+      kandy.setStatus('Setting out floor jigsaw puzzle');
+      kandy.walkToFloor(756, 696, 138, () => {
+        if (this.phase !== 'lacy_move_puzzle') return;
+        this._kandyReady = true;
+        kandy.facing = 1;
+        kandy.posture = 'floor_puzzle';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginLacyFloorPuzzle();
+      });
+    }
+  }
+
+  _beginLacyFloorPuzzle() {
+    const kandy = this.sim.kandy;
+    const lacy = this.activeVisitor;
+    if (!lacy) return;
+
+    this.phase = 'lacy_floor_puzzle';
+    this.phaseTimer = LACY_PUZZLE_SECONDS; // 15 seconds floor jigsaw puzzle + Hope & retired banter!
+    this._beatIdx = 0;
+    this._tick = 0;
+
+    this.sim.world.setFloorPuzzle(true);
+
+    lacy.waypoints = [];
+    lacy.onArrive = null;
+    lacy.x = 916; lacy.y = 696;
+    lacy.scale = ROOM.depthScale(lacy.y) * (lacy.profile.scale || 0.94);
+    lacy.facing = -1;
+    lacy.posture = 'floor_puzzle';
+    lacy.mood = 'laugh';
+    lacy.setSpeech('Oooh a corner piece!! 🧩');
+    lacy.setStatus('Doing a floor jigsaw puzzle with Kandy! 🧩');
+    lacy._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.x = 756; kandy.y = 696;
+      kandy.scale = ROOM.depthScale(kandy.y);
+      kandy.facing = 1;
+      kandy.posture = 'floor_puzzle';
+      kandy.mood = 'laugh';
+      kandy.setSpeech('Nice find, Lacy!! ✨');
+      kandy.setStatus('Doing a floor jigsaw puzzle with Lacy! 🧩');
+      kandy._dirtyPose = true;
+    }
+
+    this.sim.soundFx.playLegoClick({ forced: true });
+  }
+
+  _startLacyGoodbyeWithFlower() {
+    this._releaseCuddleCats();
+    this.sim.world.setFloorPuzzle(false);
+    if (this._furnitureReserved) {
+      this._furnitureReserved = false;
+      this.sim.releaseFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+    }
+
+    const kandy = this.sim.kandy;
+    const lacy = this.activeVisitor;
+    if (!lacy) return;
+
+    this.phase = 'move_exit';
+    this.phaseTimer = 7.0;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    // Lacy proudly carries her completed LEGO flower home every time she leaves!!
+    lacy.holding = 'lego_flower';
+    lacy.legoStage = 'done';
+    lacy.setSpeech('Taking my LEGO flower home! 🌷');
+    lacy.setStatus('Taking her LEGO flower home! 🌷');
+    lacy.walkToFloor(1112, 612, 134, () => {
+      if (this.phase !== 'move_exit') return;
+      this._hopeReady = true;
+      lacy.facing = 1;
+      lacy.posture = 'stand';
+      lacy._dirtyPose = true;
+      if (this._kandyReady) this._beginLeavingDoor();
+    });
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech('Bye Lacy! Enjoy work tomorrow! 😂');
+      kandy.setStatus('Walking Lacy to the door');
+      const sp = ROOM.KANDY_SPOTS.front_door_service;
+      kandy.walkToFloor(sp.x, sp.y, 142, () => {
+        if (this.phase !== 'move_exit') return;
+        this._kandyReady = true;
+        kandy.facing = 1;
+        kandy.posture = 'stand';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginLeavingDoor();
+      });
+    }
+  }
+
+  // =========================================================================
   // VISITOR #1: HOPE 🦋 (Excited Jump, 15s Cards, Cuddle Pile, 15s VR Co-Op!)
   // =========================================================================
   _triggerHopePetReactionsOnArrival() {
@@ -1122,7 +1553,7 @@ class VisitorManager {
     hope.posture = 'jump_excited';
     hope.mood = 'excited';
     hope.cardStage = '';
-    hope.setSpeech('YAY!! UNCLE KANDY!! ✨');
+    hope.setSpeech('YAY!! KANDY!! ✨');
     hope.setStatus('Jumping excited with Kandy!');
     this.sim.world.spawnParticles(1056, 548, 'confetti', 8);
     if (this.sim.soundFx.playPortalOpen) this.sim.soundFx.playPortalOpen();
@@ -1437,6 +1868,7 @@ class VisitorManager {
     this.phaseTimer = 2.6;
 
     const isMaggie = this.activeId === 'maggie';
+    const isLacy = this.activeId === 'lacy';
     if (kandy && kandy.state !== 'door_service') {
       kandy.resumeVisitorHost(this);
       kandy.waypoints = [];
@@ -1444,8 +1876,10 @@ class VisitorManager {
       kandy.facing = 1;
       kandy.posture = 'open_door';
       kandy.mood = 'fond';
-      kandy.setSpeech(isMaggie ? 'Bye Maggie! Lovely catch-up! ♥' : 'Bye Hope! Come back soon! ♥');
-      kandy.setStatus(isMaggie ? 'Saying goodbye to Maggie' : 'Saying goodbye to Hope');
+      kandy.setSpeech(isMaggie ? 'Bye Maggie! Lovely catch-up! ♥'
+        : (isLacy ? 'Bye Lacy! 🌷' : 'Bye Hope! Come back soon! ♥'));
+      kandy.setStatus(isMaggie ? 'Saying goodbye to Maggie'
+        : (isLacy ? 'Saying goodbye to Lacy' : 'Saying goodbye to Hope'));
       kandy._dirtyPose = true;
     }
 
@@ -1453,9 +1887,11 @@ class VisitorManager {
     this.sim.soundFx.playDoorOpen({ forced: true });
 
     visitor.facing = 1;
-    visitor.setSpeech(isMaggie ? 'Bye Kandy! Bye Milo! 💐' : 'Bye Uncle Kandy! 🦋');
+    if (isLacy) visitor.holding = 'lego_flower';
+    visitor.setSpeech(isMaggie ? 'Bye Kandy! Bye Milo! 💐'
+      : (isLacy ? 'Taking it home! 🌷' : 'Bye Kandy! 🦋'));
     visitor.setStatus('Heading home!');
-    visitor.walkToFloor(1152, 578, isMaggie ? 132 : 145, () => {
+    visitor.walkToFloor(1152, 578, isMaggie || isLacy ? 132 : 145, () => {
       if (this.activeVisitor) {
         this.activeVisitor.visible = false;
         this.activeVisitor.el.style.opacity = '0';
@@ -1466,9 +1902,11 @@ class VisitorManager {
   _finishVisit() {
     const wasMaggie = this.activeId === 'maggie';
     const wasGavin = this.activeId === 'gavin';
+    const wasLacy = this.activeId === 'lacy';
     this._releaseCuddleCats();
     this._releaseGavinPartyPets();
     this.sim.world.setDiscoMode(false);
+    this.sim.world.setFloorPuzzle(false);
     if (this._furnitureReserved) {
       this._furnitureReserved = false;
       this.sim.releaseFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
@@ -1521,6 +1959,11 @@ class VisitorManager {
         kandy.endVisitorHost();
       }
       kandy.flushQueuedDoorRequest();
+    }
+
+    // The instant pretty Lacy leaves, jealous Queen Rani immediately returns demanding to come back inside!
+    if (wasLacy) {
+      this._returnRaniAfterLacyLeaves();
     }
   }
 
@@ -1672,6 +2115,41 @@ class VisitorManager {
       kandy.facing = 1;
       kandy.posture = 'drunk_wander';
       kandy._dirtyPose = true;
+    } else if (this.phase === 'lacy_high_five') {
+      kandy.walkToFloor(942, 656, 150, () => {
+        if (this.phase !== 'lacy_high_five') return;
+        kandy.facing = 1; kandy.posture = 'high_five'; kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'lacy_pet_love') {
+      kandy.facing = 1; kandy.posture = 'stand'; kandy.holding = 'thumbsup'; kandy._dirtyPose = true;
+    } else if (this.phase === 'lacy_move_lego') {
+      const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 145, () => {
+        if (this.phase !== 'lacy_move_lego') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._beginLacySofaLego();
+      });
+    } else if (this.phase === 'lacy_sofa_lego') {
+      const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 145, () => {
+        if (this.phase !== 'lacy_sofa_lego') return;
+        kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+        kandy.scale = ROOM.depthScale(kandy.y);
+        kandy.facing = chairSpot.facing;
+        kandy.posture = 'armchair_lego';
+        kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'lacy_move_puzzle') {
+      kandy.walkToFloor(762, 696, 145, () => {
+        if (this.phase !== 'lacy_move_puzzle') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._beginLacyFloorPuzzle();
+      });
+    } else if (this.phase === 'lacy_floor_puzzle') {
+      kandy.walkToFloor(762, 696, 145, () => {
+        if (this.phase !== 'lacy_floor_puzzle') return;
+        kandy.facing = 1; kandy.posture = 'floor_puzzle'; kandy._dirtyPose = true;
+      });
     } else if (this.phase === 'move_exit') {
       const sp = ROOM.KANDY_SPOTS.front_door_service;
       kandy.walkToFloor(sp.x, sp.y, 150, () => {
@@ -1725,6 +2203,9 @@ class VisitorManager {
         } else if (this.activeId === 'gavin') {
           if (this.activeVisitor) { this.activeVisitor.x = 1028; this.activeVisitor.y = 668; }
           this._startGavinMoveToParty();
+        } else if (this.activeId === 'lacy') {
+          if (this.activeVisitor) { this.activeVisitor.x = 1042; this.activeVisitor.y = 656; }
+          this._startLacyHighFive();
         } else {
           if (this.activeVisitor) { this.activeVisitor.x = 1062; this.activeVisitor.y = 668; }
           this._startExcitedJumpGreeting();
@@ -1925,6 +2406,83 @@ class VisitorManager {
         this.sim.soundFx.playHiccup();
       }
       if (this.phaseTimer <= 0) this._finishVisit();
+    // ---------- LACY PHASES ----------
+    } else if (this.phase === 'lacy_high_five') {
+      if (this.phaseTimer <= 0) this._startLacyPetLove();
+    } else if (this.phase === 'lacy_pet_love') {
+      if (this._tick >= 1.9) {
+        this._tick = 0;
+        for (const cat of this._cuddleCats) {
+          this.sim.world.spawnParticles(cat.x, cat.y - 58, 'heart', 3);
+        }
+        this.sim.soundFx.playPurr('billie');
+      }
+      if (this.phaseTimer <= 0) this._startLacyMoveToLego();
+    } else if (this.phase === 'lacy_move_lego') {
+      if (this.phaseTimer <= 0) this._beginLacySofaLego();
+    } else if (this.phase === 'lacy_sofa_lego') {
+      const elapsed = LACY_LEGO_SECONDS - this.phaseTimer;
+      const kandy = this.sim.kandy;
+      const lacy = this.activeVisitor;
+      const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
+
+      if (this._tick >= 2.2) {
+        this._tick = 0;
+        this.sim.soundFx.playLegoClick();
+      }
+
+      if (this._beatIdx === 0 && elapsed >= 3.8) {
+        this._beatIdx = 1;
+        if (lacy) lacy.setSpeech("Hope's such a wonderful kid! ♥");
+        if (kandyHere) kandy.setSpeech('Best goddaughter ever!! ✨');
+      } else if (this._beatIdx === 1 && elapsed >= 7.6) {
+        this._beatIdx = 2;
+        if (lacy) lacy.setSpeech('So lucky being retired & free!! 😅');
+        if (kandyHere) kandy.setSpeech('Haha no alarm clock for me! 😎');
+      } else if (this._beatIdx === 2 && elapsed >= 11.4) {
+        this._beatIdx = 3;
+        if (lacy) {
+          lacy.legoStage = 'done';
+          lacy.holding = 'lego_flower';
+          lacy.setSpeech("While I've got work tomorrow! 😂🌷");
+          lacy._dirtyPose = true;
+        }
+        if (kandyHere) kandy.setSpeech('Ta-da! Take this flower home! 🌷✨');
+        this.sim.world.spawnParticles(760, 520, 'confetti', 8);
+        this.sim.soundFx.playPortalOpen();
+      }
+
+      if (this.phaseTimer <= 0) this._startLacyMoveToPuzzle();
+    } else if (this.phase === 'lacy_move_puzzle') {
+      if (this.phaseTimer <= 0) this._beginLacyFloorPuzzle();
+    } else if (this.phase === 'lacy_floor_puzzle') {
+      const elapsed = LACY_PUZZLE_SECONDS - this.phaseTimer;
+      const kandy = this.sim.kandy;
+      const lacy = this.activeVisitor;
+      const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
+
+      if (this._tick >= 2.3) {
+        this._tick = 0;
+        this.sim.soundFx.playLegoClick();
+      }
+
+      if (this._beatIdx === 0 && elapsed >= 3.8) {
+        this._beatIdx = 1;
+        if (lacy) lacy.setSpeech("Hope's gonna love my LEGO flower! 🌷");
+        if (kandyHere) kandy.setSpeech("She's an absolute star! ♥");
+      } else if (this._beatIdx === 1 && elapsed >= 7.6) {
+        this._beatIdx = 2;
+        if (lacy) lacy.setSpeech('Retired life really suits you! 😂');
+        if (kandyHere) kandy.setSpeech('Free every single day!! 😎');
+      } else if (this._beatIdx === 2 && elapsed >= 11.4) {
+        this._beatIdx = 3;
+        if (lacy) lacy.setSpeech('Last piece... PUZZLE DONE!! 🎉');
+        if (kandyHere) kandy.setSpeech('Dream team, Lacy!! 🙌');
+        this.sim.world.spawnParticles(836, 610, 'confetti', 10);
+        this.sim.soundFx.playPortalOpen();
+      }
+
+      if (this.phaseTimer <= 0) this._startLacyGoodbyeWithFlower();
     // ---------- SHARED EXIT ----------
     } else if (this.phase === 'move_exit') {
       if (this.phaseTimer <= 0) this._beginLeavingDoor();

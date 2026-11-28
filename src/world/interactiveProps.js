@@ -189,6 +189,24 @@ class RoomWorld {
 
       <!-- Clickable Front Doorbell trigger (click the KANDY door anytime to invite the next visitor!) -->
       <div class="front-door-bell-hit" id="frontDoorBellHit" title="Ring doorbell to invite a visitor! 🔔"></div>
+
+      <!-- Floor Jigsaw Puzzle Mat (appears when Kandy & Lacy sit on the living-room floor making a jigsaw puzzle!) -->
+      <div class="floor-puzzle-overlay" id="floorPuzzleOverlay" aria-hidden="true">
+        <svg viewBox="-64 -26 128 52" width="124" height="50">
+          <!-- Warm felt jigsaw mat on living-room floorboards -->
+          <ellipse cx="0" cy="4" rx="58" ry="20" fill="#f7eed8" stroke="${OUTLINE}" stroke-width="2.4"/>
+          <!-- Colorful interlocking cartoon jigsaw puzzle picture in center -->
+          <polygon points="-38,-6 36,-6 44,12 -44,12" fill="#5ce1e6" stroke="${OUTLINE}" stroke-width="2" stroke-linejoin="round"/>
+          <polygon points="-38,-6 0,-6 2,3 -41,3" fill="#ff7cb0" stroke="${OUTLINE}" stroke-width="1.5"/>
+          <polygon points="0,-6 36,-6 40,3 2,3" fill="#ffe156" stroke="${OUTLINE}" stroke-width="1.5"/>
+          <polygon points="-41,3 2,3 4,12 -44,12" fill="#68e37b" stroke="${OUTLINE}" stroke-width="1.5"/>
+          <polygon points="2,3 40,3 44,12 4,12" fill="#a56eff" stroke="${OUTLINE}" stroke-width="1.5"/>
+          <!-- Cute loose puzzle pieces scattered around mat edge -->
+          <rect x="-52" y="1" width="9" height="7" rx="1.5" transform="rotate(-14 -48 4)" fill="#ff7cb0" stroke="${OUTLINE}" stroke-width="1.4"/>
+          <rect x="44" y="-5" width="9" height="7" rx="1.5" transform="rotate(18 48 -2)" fill="#ffe156" stroke="${OUTLINE}" stroke-width="1.4"/>
+          <rect x="40" y="9" width="9" height="7" rx="1.5" transform="rotate(-10 44 12)" fill="#68e37b" stroke="${OUTLINE}" stroke-width="1.4"/>
+        </svg>
+      </div>
     `;
     this.stageEl.appendChild(this.ambientLayer);
 
@@ -535,6 +553,13 @@ class RoomWorld {
     const neonEl = this.ambientLayer.querySelector('#kitchenDiscoGlow');
     if (discoEl) discoEl.classList.toggle('is-active', on);
     if (neonEl) neonEl.classList.toggle('disco-boost', on);
+  }
+
+  setFloorPuzzle(active) {
+    const on = Boolean(active);
+    this.floorPuzzleActive = on;
+    const el = this.ambientLayer.querySelector('#floorPuzzleOverlay');
+    if (el) el.classList.toggle('is-active', on);
   }
 
   // Drop a playable cartoon yarn ball or cat treat onto the floor!

@@ -222,6 +222,30 @@ function renderArm(p, sx, sy, ex, ey, hx, hy, isFar = false, handStyle = 'normal
       <circle cx="${(hx + 6).toFixed(1)}" cy="${(hy - 5).toFixed(1)}" r="8.8" fill="#d9f03d" stroke="${OUTLINE}" stroke-width="2.2"/>
       <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
     `;
+  } else if (handStyle === 'lego_brick') {
+    handExtra = `
+      <g transform="translate(${(hx + 6).toFixed(1)}, ${(hy - 4).toFixed(1)}) rotate(-12)">
+        <rect x="-8" y="-5" width="16" height="10" rx="1.5" fill="#42c268" stroke="${OUTLINE}" stroke-width="1.8"/>
+        <rect x="-5.5" y="-8" width="4" height="3" rx="0.8" fill="#42c268" stroke="${OUTLINE}" stroke-width="1.3"/>
+        <rect x="1.5" y="-8" width="4" height="3" rx="0.8" fill="#42c268" stroke="${OUTLINE}" stroke-width="1.3"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
+  } else if (handStyle === 'puzzle_piece') {
+    handExtra = `
+      <g transform="translate(${(hx + 6).toFixed(1)}, ${(hy - 4).toFixed(1)}) rotate(-14)">
+        <rect x="-7" y="-7" width="14" height="14" rx="2" fill="#ffbe3b" stroke="${OUTLINE}" stroke-width="1.8"/>
+        <circle cx="0" cy="-8.5" r="3.2" fill="#ffbe3b" stroke="${OUTLINE}" stroke-width="1.5"/>
+        <circle cx="8.5" cy="0" r="3.2" fill="#ffbe3b" stroke="${OUTLINE}" stroke-width="1.5"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
+  } else if (handStyle === 'high_five') {
+    handExtra = `
+      <ellipse cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="7.8" ry="10.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.3"/>
+      <path d="M ${(hx - 3).toFixed(1)},${(hy - 8).toFixed(1)} L ${(hx - 4).toFixed(1)},${(hy - 16).toFixed(1)} M ${(hx + 1).toFixed(1)},${(hy - 9).toFixed(1)} L ${(hx + 1).toFixed(1)},${(hy - 17).toFixed(1)} M ${(hx + 5).toFixed(1)},${(hy - 7).toFixed(1)} L ${(hx + 6).toFixed(1)},${(hy - 14).toFixed(1)}"
+            stroke="${OUTLINE}" stroke-width="2.3" stroke-linecap="round"/>
+    `;
   } else if (handStyle === 'pint') {
     handExtra = `
       <g transform="translate(${(hx + 7).toFixed(1)}, ${(hy - 10).toFixed(1)})">
@@ -630,6 +654,54 @@ function renderKandySVG(pose = {}) {
       ${renderArm(p, 88 + lean * 0.4, torsoY + 18, 60, torsoY + 34 - wobble * 14, 44, torsoY + 26 - wobble * 18, false)}
     `;
     speechY = headY - 68;
+  } else if (posture === 'high_five') {
+    // Cheerful front-door High Five with neighbour Lacy!
+    const pop = Math.max(0, Math.sin(phase * 5.2)) * 8;
+    const torsoY = 106 - pop;
+    const headY = 74 - pop;
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="${(40 - pop * 0.4).toFixed(1)}" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 130, torsoY + 16, 158, torsoY - 12, 178, torsoY - 40 - pop * 0.4, true, 'high_five')}
+      ${renderJeansPelvis(p, 110, 198 - pop * 0.4)}
+      ${renderLeg(p, 120, 198 - pop * 0.4, 124, 246, 126, 295, true)}
+      ${renderLeg(p, 98, 198 - pop * 0.4, 94, 246, 92, 295, false)}
+      ${renderHoodieTorso(p, 110, torsoY, 6, 2)}
+      ${renderKandyHead(p, { cx: 114, cy: headY, tilt: 4, mood: 'laugh', blink })}
+      ${renderArm(p, 88, torsoY + 16, 74, torsoY + 46, 86, torsoY + 64, false)}
+    `;
+    speechY = headY - 56;
+  } else if (posture === 'armchair_lego') {
+    // Seated comfortably in the navy armchair snapping colourful LEGO flower bricks together with Lacy!
+    const snap = Math.sin(phase * 4.5) * 6;
+    const headY = 106 + breath * 0.5;
+    bodySvg = `
+      ${renderArm(p, 126, 152, 150, 174, 166 - snap * 0.5, 166, true, 'lego_brick')}
+      ${renderJeansPelvis(p, 104, 220)}
+      ${renderLeg(p, 114, 220, 148, 228, 144, 288, true)}
+      ${renderLeg(p, 96, 222, 132, 232, 126, 290, false)}
+      ${renderHoodieTorso(p, 100, 134 + breath * 0.4, -3, -1)}
+      ${renderKandyHead(p, { cx: 102, cy: headY, tilt: 3, mood: 'laugh', blink, lookY: 0.35 })}
+      ${renderArm(p, 80, 154, 112, 180, 146 + snap * 0.5, 170, false, 'lego_brick')}
+    `;
+    speechY = headY - 56;
+    speechX = 102;
+  } else if (posture === 'floor_puzzle') {
+    // Sitting happily on the sunny living-room floor placing jigsaw puzzle pieces opposite Lacy!
+    const place = Math.sin(phase * 3.8) * 7;
+    const torsoY = 166 + breath * 0.4;
+    const headY = 132 + breath * 0.4;
+    bodySvg = `
+      <ellipse cx="106" cy="296" rx="54" ry="8.5" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 126, torsoY + 16, 154, torsoY + 48, 178 + place, 282, true, 'puzzle_piece')}
+      ${renderJeansPelvis(p, 100, 260)}
+      ${renderLeg(p, 108, 260, 144, 280, 96, 292, true)}
+      ${renderLeg(p, 92, 262, 130, 286, 78, 294, false)}
+      ${renderHoodieTorso(p, 102, torsoY, 14, 2)}
+      ${renderKandyHead(p, { cx: 112, cy: headY, tilt: 14, mood: 'laugh', blink, lookY: 0.7 })}
+      ${renderArm(p, 86, torsoY + 18, 112, torsoY + 58, 148 - place * 0.4, 284, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 114;
   } else if (posture === 'vr_play') {
     // Playing VR headset co-op with Hope (sleek white-and-cyan VR visor + waving glowing controllers!)
     const waveA = Math.sin(phase * 4.4);

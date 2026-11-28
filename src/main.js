@@ -496,7 +496,7 @@ function init() {
       vm.phase = 'jump_greet'; vm.phaseTimer = 20;
       vm.activeVisitor = new VisitorActor('hope', sim, 1062, 668);
       vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'jump_excited'; vm.activeVisitor.phase = 0.38;
-      vm.activeVisitor.setSpeech('YAY!! UNCLE KANDY!! ✨'); vm.activeVisitor.setStatus('Jumping excited with Kandy!');
+      vm.activeVisitor.setSpeech('YAY!! KANDY!! ✨'); vm.activeVisitor.setStatus('Jumping excited with Kandy!');
       sim.kandy.x = 950; sim.kandy.y = 668; sim.kandy.scale = ROOM.depthScale(668);
       sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'jump_excited'; sim.kandy.phase = 0.38;
       sim.kandy.setSpeech('HOPE IS HERE!! 🎉'); sim.kandy.setStatus('Jumping excited with Hope!');
@@ -654,6 +654,72 @@ function init() {
       sim.kandy.x = 760; sim.kandy.y = 690; sim.kandy.scale = ROOM.depthScale(690); sim.kandy.phase = 0.65;
       sim.kandy.setSpeech("Whoa... floor's moving! 😵‍💫");
       sim.cats.rani.x = 340; sim.cats.rani.y = 630; sim.cats.rani.posture = 'sit'; sim.cats.rani.setSpeech('');
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
+  } else if (demoMode === 'lacy_highfive' || demoMode === 'lacy_lego' || demoMode === 'lacy_puzzle' || demoMode === 'lacy_leave') {
+    // Showcase Lacy (Neighbour & Hope's Mum): front-door High Five + Rani leaving jealous, Sofa/Armchair LEGO flower, Floor Jigsaw, & Taking Flower Home!
+    sim._introDoorTimer = 0;
+    const vm = sim.visitorManager;
+    const VisitorActor = global.BiddyBoo.VisitorActor;
+    vm.activeId = 'lacy';
+    vm.nextVisitCooldown = 999;
+
+    // Jealous Queen Rani has stormed outside while pretty Lacy is inside!
+    sim.cats.rani.visible = false; sim.cats.rani.el.style.opacity = '0';
+    sim.cats.rani.state = 'rani_avoiding_lacy'; sim.cats.rani.inSocialScript = true;
+    sim.cats.rani.setStatus('Left house — jealous of pretty Lacy! 👑');
+    // Milo carries on as usual at a polite distance in the kitchen!
+    sim.cats.milo.x = 320; sim.cats.milo.y = 656; sim.cats.milo.scale = ROOM.depthScale(656) * sim.cats.milo.profile.scale;
+    sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit'; sim.cats.milo.setSpeech('arf!'); sim.cats.milo.setStatus('Keeping distance from Lacy');
+
+    if (demoMode === 'lacy_highfive') {
+      vm.phase = 'lacy_high_five'; vm.phaseTimer = 15;
+      vm.activeVisitor = new VisitorActor('lacy', sim, 1060, 656);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'high_five'; vm.activeVisitor.phase = 0.35;
+      vm.activeVisitor.setSpeech('HIGH FIVE!! ✨'); vm.activeVisitor.setStatus('High-fiving Kandy hello! 🙌');
+      sim.kandy.x = 942; sim.kandy.y = 656; sim.kandy.scale = ROOM.depthScale(656);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'high_five'; sim.kandy.phase = 0.35;
+      sim.kandy.setSpeech('Up top, Lacy!! 🙌'); sim.kandy.setStatus('High-fiving Lacy hello! 🙌');
+      world.spawnBurst(1002, 372, 'HIGH FIVE! ✨', '#ffe57f');
+      // Raja & Billie already rushing over adoringly!
+      sim.cats.raja.x = 876; sim.cats.raja.y = 708; sim.cats.raja.facing = 1; sim.cats.raja.setSpeech('Lacy!! ♥');
+      sim.cats.billie.x = 1118; sim.cats.billie.y = 708; sim.cats.billie.facing = -1; sim.cats.billie.setSpeech('mrow ♥');
+    } else if (demoMode === 'lacy_lego') {
+      vm.phase = 'lacy_sofa_lego'; vm.phaseTimer = 15;
+      const sofaSp = ROOM.KANDY_SPOTS.sofa_maggie;
+      const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
+      vm.activeVisitor = new VisitorActor('lacy', sim, sofaSp.x, sofaSp.y);
+      vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_lego'; vm.activeVisitor.legoStage = 'done'; vm.activeVisitor.holding = 'lego_flower'; vm.activeVisitor.phase = 0.5;
+      vm.activeVisitor.setSpeech("I've got work tomorrow! 😂🌷"); vm.activeVisitor.setStatus('Making a LEGO flower with Kandy! 🌷');
+      sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'armchair_lego'; sim.kandy.phase = 0.5;
+      sim.kandy.setSpeech('Retired & free! Take it home! 🌷'); sim.kandy.setStatus('Making a LEGO flower with Lacy! 🌷');
+      sim.cats.raja.x = 768; sim.cats.raja.y = 706; sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit'; sim.cats.raja.setSpeech('prrr-ip ♥');
+      sim.cats.billie.x = 626; sim.cats.billie.y = 696; sim.cats.billie.facing = 1; sim.cats.billie.posture = 'sit'; sim.cats.billie.setSpeech('mrow ♥♥');
+      world.spawnParticles(760, 520, 'confetti', 8);
+    } else if (demoMode === 'lacy_puzzle') {
+      vm.phase = 'lacy_floor_puzzle'; vm.phaseTimer = 15;
+      world.setFloorPuzzle(true);
+      vm.activeVisitor = new VisitorActor('lacy', sim, 916, 696);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'floor_puzzle'; vm.activeVisitor.phase = 0.5;
+      vm.activeVisitor.setSpeech("Hope's such a wonderful kid! ♥"); vm.activeVisitor.setStatus('Doing a floor jigsaw puzzle with Kandy! 🧩');
+      sim.kandy.x = 756; sim.kandy.y = 696; sim.kandy.scale = ROOM.depthScale(696);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'floor_puzzle'; sim.kandy.phase = 0.5;
+      sim.kandy.setSpeech('Best goddaughter ever! ✨'); sim.kandy.setStatus('Doing a floor jigsaw puzzle with Lacy! 🧩');
+      sim.cats.raja.x = 998; sim.cats.raja.y = 710; sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit'; sim.cats.raja.setSpeech('prrr-ip ♥');
+      sim.cats.billie.x = 668; sim.cats.billie.y = 708; sim.cats.billie.facing = 1; sim.cats.billie.posture = 'sit'; sim.cats.billie.setSpeech('mrow ♥♥');
+    } else {
+      // lacy_leave: Lacy taking her completed LEGO flower home through the front door!
+      vm.phase = 'leaving'; vm.phaseTimer = 10;
+      world.setDoorOpen('front', true);
+      vm.activeVisitor = new VisitorActor('lacy', sim, 1126, 608);
+      vm.activeVisitor.facing = 1; vm.activeVisitor.posture = 'stand'; vm.activeVisitor.holding = 'lego_flower'; vm.activeVisitor.phase = 0.4;
+      vm.activeVisitor.setSpeech('Taking it home! 🌷'); vm.activeVisitor.setStatus('Taking her LEGO flower home! 🌷');
+      sim.kandy.x = 1018; sim.kandy.y = 616; sim.kandy.scale = ROOM.depthScale(616);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'open_door'; sim.kandy.phase = 0.4;
+      sim.kandy.setSpeech('Bye Lacy! 🌷'); sim.kandy.setStatus('Saying goodbye to Lacy');
     }
 
     sim.update(0.016);

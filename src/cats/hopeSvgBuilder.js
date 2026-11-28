@@ -324,7 +324,7 @@ function renderHopeSVG(pose = {}) {
     `;
     speechY = headY - 54;
   } else if (posture === 'jump_excited') {
-    // Joyful jumping up & down with Uncle Kandy (tucked sneakers, peace sign & sparkling card/wave!)
+    // Joyful jumping up & down with Kandy (tucked sneakers, peace sign & sparkling card/wave!)
     const hop = Math.abs(Math.sin(phase * 4.2));
     const lift = hop * 34;
     const hipY = 192 - lift;

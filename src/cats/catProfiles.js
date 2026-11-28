@@ -2,7 +2,7 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
-const APP_VERSION = 'V1.12';
+const APP_VERSION = 'V1.13';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {
@@ -269,11 +269,29 @@ const CAT_PROFILES = {
       blepOnSleep: false,
     },
   },
+
+  lacy: {
+    id: 'lacy',
+    species: 'visitor',
+    name: 'Lacy',
+    title: "Neighbour & Hope's Mum",
+    badgeIcon: '🌷',
+    gender: 'female',
+    coatType: 'pretty-skirt-boots',
+    accessory: 'flower',
+    scale: 0.94, // Pretty stylish neighbour in skirt & knee-high leather boots!
+    defaultMood: 'happy',
+    personality: {
+      summary: "Kandy's lovely neighbour & Hope's pretty mum in her lace-collar knit top, pleated burgundy skirt & knee-high boots! High-fives Kandy at the door, gets adored by Raja & Billie (while Milo keeps his distance and jealous Queen Rani storms out of the house until Lacy leaves!), builds a LEGO flower on the sofa to take home, and does a floor jigsaw puzzle chatting about wonderful Hope and Kandy's lucky retired life!",
+      favoriteSpots: ['sofa_maggie', 'living_center'],
+      blepOnSleep: false,
+    },
+  },
 };
 
 const CAT_ORDER = ['rani', 'raja', 'billie', 'milo'];
 const CAST_ORDER = ['rani', 'raja', 'billie', 'milo', 'kandy'];
-const VISITOR_ORDER = ['gavin', 'maggie', 'hope'];
+const VISITOR_ORDER = ['lacy', 'gavin', 'maggie', 'hope'];
 
 global.BiddyBoo = global.BiddyBoo || {};
 global.BiddyBoo.APP_VERSION = APP_VERSION;

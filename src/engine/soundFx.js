@@ -1375,6 +1375,48 @@ class SoundFx {
     osc.start(now);
     osc.stop(now + 0.15);
   }
+
+  // Crisp satisfying LEGO brick snap click!
+  playLegoClick(opts = {}) {
+    if (!this._allowVoice('lego_click', 0.45, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [0, 0.055].forEach((off, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(i === 0 ? 1850 : 2450, now + off);
+      osc.frequency.exponentialRampToValueAtTime(720, now + off + 0.032);
+      g.gain.setValueAtTime(0.08, now + off);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + 0.038);
+      osc.connect(g).connect(bus.input);
+      osc.start(now + off);
+      osc.stop(now + off + 0.045);
+    });
+  }
+
+  // Crisp joyful High-Five palm slap!
+  playHighFive(opts = {}) {
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const nSrc = ctx.createBufferSource();
+    nSrc.buffer = bus.noiseBuf;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1650, now);
+    bp.Q.value = 1.2;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.22, now + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+    nSrc.connect(bp).connect(g).connect(bus.input);
+    nSrc.start(now, Math.random() * 0.4);
+    nSrc.stop(now + 0.13);
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};
