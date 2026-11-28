@@ -7,6 +7,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="BiddyBoo" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <title>biddyboo.co.uk — Kandy, Rani, Raja, Billie &amp; Milo's House</title>
   <meta name="description" content="Welcome to www.biddyboo.co.uk — a living Saturday-morning cartoon house where Kandy, Rani, Raja, Billie, and Milo the Chihuahua roam, play, make coffee, and get up to mischief." />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='30' fill='%23ffcf48' stroke='%232b1e15' stroke-width='4'/%3E%3Cpath d='M16 34 L14 16 L26 24 L38 24 L50 16 L48 34 C48 45 41 50 32 50 C23 50 16 45 16 34 Z' fill='%238c4c24' stroke='%232b1e15' stroke-width='3.5' stroke-linejoin='round'/%3E%3Ccircle cx='25' cy='35' r='3.5' fill='%23a4ca94'/%3E%3Ccircle cx='39' cy='35' r='3.5' fill='%23a4ca94'/%3E%3C/svg%3E" />
@@ -51,6 +53,9 @@
         Click any pet or Kandy · Double-click the Trading Cards for Marvel Vault · Click Milo's ball, floor, TV, or lamp!
       </div>
       <div class="action-buttons">
+        <button type="button" class="btn btn-fullscreen" id="btnFullscreen" aria-pressed="false" title="Hide or restore browser URL bar (Fullscreen)">
+          ⛶ <span class="btn-label">Full</span>
+        </button>
         <button type="button" class="btn" id="btnYarn">🧶 <span class="btn-label">Yarn</span></button>
         <button type="button" class="btn" id="btnTreat">🐟 <span class="btn-label">Treat</span></button>
         <button type="button" class="btn" id="btnTidy" disabled>
@@ -82,7 +87,7 @@
           draggable="false"
         />
       </div>
-      <div class="about-version" id="aboutVersion">V1.15</div>
+      <div class="about-version" id="aboutVersion">V1.16</div>
       <p class="about-cast">Kandy 👓 · Rani 👑 · Raja 👼 · Billie 👼 · Milo 🎀</p>
       <p class="about-guests">Special Visitors: Hope 🦋 · Maggie 💐 · Gavin 🕶️ · Lacy 🌷 · Suky 🪷</p>
     </div>

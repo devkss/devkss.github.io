@@ -1,0 +1,17 @@
+{
+  "name": "BiddyBoo.co.uk — Kandy & The Gang",
+  "short_name": "BiddyBoo",
+  "description": "A living Saturday-morning cartoon house starring Kandy, Rani, Raja, Billie, Milo & Special Visitors.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#58aee6",
+  "theme_color": "#58aee6",
+  "icons": [
+    {
+      "src": "./assets/biddyboo_logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

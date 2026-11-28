@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.15`)
+# www.biddyboo.co.uk 🐾 (`V1.16`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,10 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.16
+- **Mobile Landscape Cinema Mode**: Redesigned phone landscape layout (`max-height: 540px`) from stacked top/bottom bars into sleek **Left Cast Rail + 100% Full-Height Maximized House Stage + Right Action Rail** — nearly **doubling** house size with the browser bar visible, and **2.6× larger** in fullscreen!
+- **1-Tap Fullscreen URL-Bar Toggle (`⛶ Full` / `✕ Exit`)**: Landscape-only button uses the native Fullscreen API (`navigationUI: 'hide'`) on Android Chrome / Pixel devices to hide Chrome's URL bar on demand and restore it with one tap (plus automatic restore when rotating back to portrait and a clean PWA `manifest.webmanifest` for Add-to-Home-Screen standalone mode!).
 
 ## What's New in V1.15
 - **Large, Effortless-to-Read Speech Bubbles + Collision-Free Layout Engine (`speechLayout.js`)**:

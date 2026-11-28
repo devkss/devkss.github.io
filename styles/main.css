@@ -179,10 +179,19 @@ html, body {
   flex-shrink: 0;
 }
 
-/* Portrait-only Pan/Fit toggle (hidden on wide desktop/landscape screens) */
-.btn.btn-view-mode {
+/* Portrait-only Pan/Fit toggle & Landscape-only Fullscreen toggle (hidden on wide desktop) */
+.btn.btn-view-mode,
+.btn.btn-fullscreen {
   display: none;
   flex-shrink: 0;
+}
+
+.btn.btn-fullscreen {
+  background: var(--gold);
+}
+
+.btn.btn-fullscreen.active {
+  background: #ffd3a8;
 }
 
 .btn.btn-about {
@@ -443,8 +452,9 @@ html, body {
   font-weight: 700;
   color: #654b38;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
 
@@ -1360,27 +1370,150 @@ html, body {
   .cat-pill-status { display: none; }
 }
 
-/* Short Phone Landscape (iPhone / Android held sideways!) */
-@media (max-height: 500px) and (orientation: landscape) {
+/* Phone Landscape Cinema Mode (Pixel 11 Pro, iPhone, Galaxy held sideways! V1.16)
+   Replaces stacked top+bottom bars with sleek slim Left Cast Rail + 100% Full-Height House + Right Action Rail
+   so the house cutaway is ~2x-2.6x larger and 1-tap Fullscreen hides/restores the Chrome URL bar! */
+@media (max-height: 540px) and (orientation: landscape) {
   .app-shell {
-    padding-top: max(5px, env(safe-area-inset-top));
-    padding-bottom: max(6px, env(safe-area-inset-bottom));
-    padding-left: max(10px, env(safe-area-inset-left));
-    padding-right: max(10px, env(safe-area-inset-right));
-    gap: 5px;
+    grid-template-rows: 1fr;
+    grid-template-columns: auto 1fr auto;
+    align-items: stretch;
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+    padding-left: max(6px, env(safe-area-inset-left));
+    padding-right: max(6px, env(safe-area-inset-right));
+    gap: 6px;
   }
-  .stage-viewport { padding: 0 18px; }
-  .visitor-live-pill { top: calc(max(5px, env(safe-area-inset-top)) + 34px); padding: 2px 10px 2px 8px; font-size: 11px; }
-  .brand-pill { font-size: 13px; padding: 3px 10px; box-shadow: 0 2px 0 var(--ink); }
-  .cat-pill { padding: 3px 9px; font-size: 12px; box-shadow: 0 2px 0 var(--ink); }
+
+  /* Left Slim Vertical Cast Rail */
+  .top-bar {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 5px;
+    width: 66px;
+    padding: 4px 0;
+  }
+  .brand-pill { display: none; }
+  .hud-cats {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    gap: 4px;
+    flex: 0 1 auto;
+    overflow: visible;
+  }
+  .cat-pill {
+    width: 100%;
+    justify-content: flex-start;
+    padding: 4px 6px;
+    gap: 4px;
+    border-width: 2px;
+    border-radius: 10px;
+    font-size: 11px;
+    box-shadow: 0 2px 0 var(--ink);
+  }
   .cat-pill-status { display: none; }
+  .top-actions {
+    flex-direction: column;
+    width: 100%;
+    margin-top: 2px;
+  }
+  .btn.btn-about {
+    width: 100%;
+    min-height: 28px;
+    padding: 3px 5px;
+    border-radius: 10px;
+    font-size: 11px;
+    border-width: 2px;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+
+  /* Center 100% Full-Height Maximized House Stage */
+  .stage-viewport {
+    padding: 0;
+  }
+  .stage-sizer {
+    border-width: 2.5px;
+    border-radius: 10px;
+    box-shadow:
+      0 6px 20px rgba(43, 30, 21, 0.38),
+      0 2px 0 rgba(43, 30, 21, 0.55),
+      0 0 0 2px rgba(255, 249, 236, 0.72);
+  }
+
+  /* Right Slim Vertical Action Rail (with 1-Tap Fullscreen URL-Bar Toggle at top!) */
+  .bottom-bar {
+    flex-direction: column;
+    justify-content: center;
+    align-items: stretch;
+    width: 68px;
+    padding: 4px 0;
+  }
   .hint-text { display: none; }
-  .bottom-bar { justify-content: center; }
-  .btn { min-height: 30px; padding: 3px 10px; font-size: 12px; box-shadow: 0 2px 0 var(--ink); }
-  .btn.btn-about { min-height: 30px; padding: 3px 10px; font-size: 12px; }
-  .stage-sizer { border-width: 2.5px; border-radius: 10px; }
+  .action-buttons {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    width: 100%;
+  }
+  .btn.btn-fullscreen {
+    display: inline-flex;
+  }
+  .action-buttons .btn {
+    width: 100%;
+    min-height: 31px;
+    padding: 3px 5px;
+    gap: 3px;
+    font-size: 11px;
+    border-width: 2px;
+    border-radius: 10px;
+    box-shadow: 0 2px 0 var(--ink);
+  }
+  .tidy-badge {
+    min-width: 16px;
+    height: 16px;
+    font-size: 10px;
+    padding: 0 3px;
+  }
+
+  /* Slim translucent Visitor Pill tucked neatly along the top edge (never blocking characters!) */
+  .visitor-live-pill {
+    top: max(6px, env(safe-area-inset-top));
+    padding: 2px 11px 2px 8px;
+    font-size: 11px;
+    border-width: 2px;
+    box-shadow: 0 2px 0 var(--ink);
+    max-width: calc(100vw - 166px);
+    background: rgba(255, 246, 252, 0.94);
+  }
+
+  /* Compact Zen fallback (used on iOS Safari where requestFullscreen isn't available) */
+  body.landscape-zen .top-bar,
+  body.landscape-zen .action-buttons .btn:not(.btn-fullscreen) {
+    display: none;
+  }
+  body.landscape-zen .app-shell {
+    grid-template-columns: 1fr;
+    padding: 2px;
+    gap: 0;
+  }
+  body.landscape-zen .bottom-bar {
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    right: max(8px, env(safe-area-inset-right));
+    width: auto;
+    padding: 0;
+    z-index: 980;
+  }
+  body.landscape-zen .btn.btn-fullscreen {
+    padding: 4px 10px;
+    min-height: 28px;
+    opacity: 0.88;
+  }
+
   .about-modal-card { max-width: 340px; padding: 14px 18px 14px; gap: 6px; }
-  .about-logo-wrap { width: 115px; padding: 4px; }
+  .about-logo-wrap { width: 110px; padding: 4px; }
   .about-title { font-size: 17px; }
 }
 
@@ -1457,6 +1590,9 @@ html, body {
     flex-shrink: 0;
   }
   .mobile-cat-card-kandy .mobile-cat-card-status {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
     text-align: right;
   }
 }

@@ -21,6 +21,7 @@ function init() {
   const btnTreat = document.getElementById('btnTreat');
   const btnTidy = document.getElementById('btnTidy');
   const btnSound = document.getElementById('btnSound');
+  const btnFullscreen = document.getElementById('btnFullscreen');
   const tidyBadge = document.getElementById('tidyBadge');
   const visitorPill = document.getElementById('visitorPill');
   const visitorPillIcon = document.getElementById('visitorPillIcon');
@@ -69,6 +70,68 @@ function init() {
     return window.innerHeight > window.innerWidth && window.innerWidth <= 900;
   }
 
+  function isLandscapePhone() {
+    return window.innerWidth > window.innerHeight && window.innerHeight <= 540;
+  }
+
+  // Landscape-only Fullscreen / URL-bar Hide Toggle (uses native Fullscreen API on Android Chrome / Pixel,
+  // with clean Zen-mode fallback on iOS Safari!)
+  function syncFullscreenButton() {
+    if (!btnFullscreen) return;
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const isZen = document.body.classList.contains('landscape-zen');
+    const active = isFs || isZen;
+    btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
+    btnFullscreen.classList.toggle('active', active);
+    btnFullscreen.innerHTML = active
+      ? '✕ <span class="btn-label">Exit</span>'
+      : '⛶ <span class="btn-label">Full</span>';
+    btnFullscreen.title = active ? 'Restore browser URL bar' : 'Hide browser URL bar (Fullscreen)';
+  }
+
+  async function toggleLandscapeFullscreen() {
+    const docEl = document.documentElement;
+    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+    const canFs = Boolean(docEl.requestFullscreen || docEl.webkitRequestFullscreen);
+
+    if (isFs) {
+      try {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } catch (_) {}
+      document.body.classList.remove('landscape-zen');
+    } else if (canFs) {
+      try {
+        if (docEl.requestFullscreen) {
+          await docEl.requestFullscreen({ navigationUI: 'hide' });
+        } else {
+          docEl.webkitRequestFullscreen();
+        }
+      } catch (_) {
+        // Fallback if browser blocks fullscreen in embedded view
+        document.body.classList.toggle('landscape-zen');
+      }
+    } else {
+      // iOS Safari fallback: hide side rails for maximum house view with 1-tap restore
+      document.body.classList.toggle('landscape-zen');
+    }
+    syncFullscreenButton();
+    setTimeout(fitStage, 80);
+  }
+
+  btnFullscreen?.addEventListener('click', toggleLandscapeFullscreen);
+  document.addEventListener('fullscreenchange', () => {
+    if (!document.fullscreenElement) document.body.classList.remove('landscape-zen');
+    syncFullscreenButton();
+    setTimeout(fitStage, 60);
+  });
+  document.addEventListener('webkitfullscreenchange', () => {
+    if (!document.webkitFullscreenElement) document.body.classList.remove('landscape-zen');
+    syncFullscreenButton();
+    setTimeout(fitStage, 60);
+  });
+  window.visualViewport?.addEventListener('resize', () => requestAnimationFrame(fitStage));
+
   function updateViewModeButton() {
     if (!btnViewMode) return;
     if (portraitViewMode === 'pan') {
@@ -109,7 +172,7 @@ function init() {
     const innerH = Math.max(100, rect.height - padT - padB);
 
     const portrait = isPortraitCompact();
-    const borderPx = 10; // account cleanly for stage-sizer comic border & outline
+    const borderPx = isLandscapePhone() ? 5 : 10; // exact border allowance (maximizes phone landscape height!)
     const availW = Math.max(100, innerW - borderPx);
     const availH = Math.max(100, innerH - borderPx);
 
@@ -162,6 +225,14 @@ function init() {
   window.addEventListener('resize', fitStage);
   window.addEventListener('orientationchange', () => {
     initialPanCentered = false;
+    // Automatically exit Zen/Fullscreen cleanly if rotating back to Portrait!
+    if (isPortraitCompact()) {
+      document.body.classList.remove('landscape-zen');
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      syncFullscreenButton();
+    }
     setTimeout(fitStage, 120);
   });
   fitStage();
