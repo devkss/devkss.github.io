@@ -35,7 +35,7 @@ function renderKandySpeech(text, cx, cy, facing) {
   `;
 }
 
-// Kandy's detailed cartoon head (matching his portrait 1:1 — glasses, salt-and-pepper beard, buzz cut & warm grin!)
+// Kandy's Clean 90s Cel Cartoon Head (Option 2 — crisp solid dark beard with smooth cel chin highlight, zero stripes!)
 function renderKandyHead(p, opts) {
   const {
     cx, cy, tilt = 0, mood = 'happy', blink = 0, lookY = 0,
@@ -50,89 +50,73 @@ function renderKandyHead(p, opts) {
       <path d="M -18,-3 Q -11.5,-6.5 -5,-3 M 6.5,-3 Q 13,-6.5 19.5,-3" fill="none" stroke="${OUTLINE}" stroke-width="2.6" stroke-linecap="round"/>
     `;
   } else {
-    const py = lookY * 2.2;
+    const py = lookY * 2.0;
     eyesSvg = `
-      <ellipse cx="-11" cy="-3.5" rx="6.6" ry="7.2" fill="#ffffff" stroke="${OUTLINE}" stroke-width="1.9"/>
-      <ellipse cx="12.5" cy="-3.5" rx="6.6" ry="7.2" fill="#ffffff" stroke="${OUTLINE}" stroke-width="1.9"/>
-      <circle cx="-9.5" cy="${(-2.8 + py).toFixed(1)}" r="3.6" fill="#3a2318"/>
-      <circle cx="14.0" cy="${(-2.8 + py).toFixed(1)}" r="3.6" fill="#3a2318"/>
-      <circle cx="-10.8" cy="${(-4.4 + py).toFixed(1)}" r="1.4" fill="#ffffff"/>
-      <circle cx="12.7" cy="${(-4.4 + py).toFixed(1)}" r="1.4" fill="#ffffff"/>
+      <ellipse cx="-10.5" cy="-3.8" rx="6.3" ry="7.1" fill="#ffffff" stroke="${OUTLINE}" stroke-width="1.9"/>
+      <ellipse cx="12.5" cy="-3.8" rx="6.3" ry="7.1" fill="#ffffff" stroke="${OUTLINE}" stroke-width="1.9"/>
+      <circle cx="-9.0" cy="${(-3.4 + py).toFixed(1)}" r="3.4" fill="#3a2318"/>
+      <circle cx="14.0" cy="${(-3.4 + py).toFixed(1)}" r="3.4" fill="#3a2318"/>
+      <circle cx="-10.3" cy="${(-4.9 + py).toFixed(1)}" r="1.4" fill="#ffffff"/>
+      <circle cx="12.7" cy="${(-4.9 + py).toFixed(1)}" r="1.4" fill="#ffffff"/>
     `;
   }
 
   const mouthSvg = mouthOpen
     ? `
-      <path d="M -9.5,14 Q 2,17 14,13.5 C 13.5,22.5 7,26.5 1.5,26 C -5,25.5 -10,21 -9.5,14 Z"
-            fill="#6b2528" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M -8,14.8 Q 2,17 12.2,14.4 L 11,17.8 Q 2,19.4 -7,17.8 Z" fill="#ffffff"/>
-      <path d="M -3,22 Q 2,19.4 7.5,22 Q 2,25.2 -3,22 Z" fill="#e57882"/>
+      <path d="M -8.5,14.2 Q 2.5,17.5 13,14.2 C 12.2,22.5 7.2,26 2.2,26 C -3.8,26 -8.5,21.8 -8.5,14.2 Z"
+            fill="#6b2528" stroke="${OUTLINE}" stroke-width="2.1" stroke-linejoin="round"/>
+      <path d="M -7,15 Q 2.5,17.5 11.5,15 L 10.6,18.4 Q 2.5,20 -6,18.4 Z" fill="#ffffff"/>
+      <path d="M -2.2,22.4 Q 2.2,20.2 6.8,22.4 Q 2.2,25 -2.2,22.4 Z" fill="#e57882"/>
     `
     : isFocused
-      ? `<path d="M -6,17 Q 2,18.8 10.5,16.8" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-linecap="round"/>`
-      : `<path d="M -8.5,15 Q 2,22.5 13,15" fill="none" stroke="#ffffff" stroke-width="3.3" stroke-linecap="round"/>
-         <path d="M -8.5,15 Q 2,22.5 13,15" fill="none" stroke="${OUTLINE}" stroke-width="1.4" stroke-linecap="round"/>`;
+      ? `<path d="M -5.5,17 Q 2.5,18.6 10,16.8" fill="none" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round"/>`
+      : `<path d="M -7.5,15.2 Q 2.5,22 12,15.2" fill="none" stroke="#ffffff" stroke-width="3.2" stroke-linecap="round"/>
+         <path d="M -7.5,15.2 Q 2.5,22 12,15.2" fill="none" stroke="${OUTLINE}" stroke-width="1.3" stroke-linecap="round"/>`;
 
   return `
     <g transform="translate(${cx.toFixed(1)}, ${cy.toFixed(1)}) rotate(${tilt.toFixed(1)})">
       <!-- Neck -->
-      <rect x="-12" y="25" width="24" height="16" rx="6" fill="${p.skinDark}" stroke="${OUTLINE}" stroke-width="2.6"/>
+      <rect x="-11.5" y="25" width="23" height="16" rx="6" fill="${p.skinDark}" stroke="${OUTLINE}" stroke-width="2.6"/>
 
       <!-- Left ear -->
-      <ellipse cx="-29" cy="2" rx="7.5" ry="11" fill="${p.skin}" stroke="${OUTLINE}" stroke-width="2.6"/>
-      <path d="M -31,-2 C -28,-3 -26,1 -28,6" fill="none" stroke="${p.skinDark}" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="-28.5" cy="2.5" rx="7" ry="9.8" fill="${p.skin}" stroke="${OUTLINE}" stroke-width="2.6"/>
+      <path d="M -30,-1 Q -26.8,2.5 -29.2,6.5" fill="none" stroke="${p.skinDark}" stroke-width="2" stroke-linecap="round"/>
 
-      <!-- Fuller friendly cartoon head silhouette -->
-      <path d="M -27,-12 C -28,-37 -14,-49 3,-48 C 19,-47 29,-34 29,-12 C 29,9 24,29 3,34 C -16,33 -26,16 -27,-12 Z"
+      <!-- Clean classic oval cartoon head -->
+      <path d="M -27.5,-10 C -27.5,-36.5 -13,-48 2.5,-47.2 C 18,-46.4 28.5,-35 28.5,-10 C 28.5,14.5 19.5,35.5 1.8,36.5 C -16.5,35.5 -27.5,16 -27.5,-10 Z"
             fill="${p.skin}" stroke="${OUTLINE}" stroke-width="2.8" stroke-linejoin="round"/>
-      <ellipse cx="4" cy="-30" rx="14" ry="8.5" fill="${p.skinLight}" opacity="0.54"/>
+      <ellipse cx="3.2" cy="-31.5" rx="12.5" ry="6.6" fill="${p.skinLight}" opacity="0.52"/>
 
-      <!-- Close-cropped salt-and-pepper buzz cut & receding side hairline -->
-      <path d="M -27,-12 C -28,-27 -22,-40 -12,-45 C -4,-48 6,-48 14,-45 C 22,-41 26,-35 27,-27
-               C 23,-34 14,-39 2,-39 C -8,-39 -15,-33 -18,-25 C -21,-19 -22,-9 -22,2 L -27,2 Z"
-            fill="${p.hairDark}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round"/>
-      <path d="M -24,-19 C -23,-29 -15,-39 -4,-42 M -24,-8 L -23,-2 M -19,-28 C -13,-37 -2,-40 9,-39"
-            fill="none" stroke="${p.beardGrey}" stroke-width="2.5" stroke-linecap="round" opacity="0.74"/>
+      <!-- Clean solid close-cropped buzz cut (Option 2 cel style) -->
+      <path d="M -27.5,-10 C -27.5,-27 -20.2,-40 -8.2,-44.8 C 0.8,-48 11.4,-47.2 19.5,-42.2 C 25.2,-38.2 27.6,-31.8 28.4,-24.4
+               C 22.8,-32.5 13,-36.6 1.8,-36.6 C -9,-36.6 -17,-31 -20.2,-21.2 C -22,-15.5 -22.8,-6.5 -22.8,3.2 L -27.5,3.2 Z"
+            fill="#3d3938" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round"/>
 
-      <!-- Friendly forehead smile lines -->
-      <path d="M -5,-31 Q 4,-33 14,-31 M -2,-26 Q 4,-27.5 12,-26"
-            fill="none" stroke="${p.skinDark}" stroke-width="1.5" stroke-linecap="round" opacity="0.75"/>
+      <!-- Clean 90s Cel Solid Charcoal Beard + ONE smooth soft chin cel-highlight (ZERO stripes!) -->
+      <path d="M -25.2,1.6 C -21.2,6.5 -15.5,10.5 -8.2,10.5 C -1.6,7.4 6.5,7.4 13,10.5 C 19.5,10.5 24.4,6.5 27.6,1.6
+               C 28.4,16.2 21.2,30.8 10.6,35.8 C 4,38.2 -3.2,38.2 -9.8,35.8 C -20.4,30.8 -26.8,16.2 -25.2,1.6 Z"
+            fill="#3a3635" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round"/>
+      <path d="M -14.6,23.6 C -9.8,31 -3.2,34.2 3.2,34.2 C 9.8,34.2 15.5,31 18.7,24.4 C 13,29.3 7.3,31 2.4,31 C -3.2,31 -9.8,28.5 -14.6,23.6 Z"
+            fill="#666261" opacity="0.68"/>
 
-      <!-- Full neatly-trimmed Salt-and-Pepper Beard & Moustache! -->
-      <path d="M -25,0 C -23,4 -17,9.5 -10.5,10.5 C -4,7.5 8,7.5 15,10.5 C 21.5,9.5 26,5 27,0
-               C 28,13 24,28 12,34 C 5.5,37 -3.5,37 -11,34 C -23,28 -27,14 -25,0 Z"
-            fill="${p.beardDark}" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"/>
-      <g stroke="${p.beardGrey}" stroke-width="2.2" stroke-linecap="round" opacity="0.9">
-        <line x1="-19.5" y1="8" x2="-16.5" y2="22"/>
-        <line x1="-13" y1="16" x2="-10.5" y2="29.5"/>
-        <line x1="-5.5" y1="25" x2="-4.5" y2="34"/>
-        <line x1="3" y1="26" x2="3" y2="35"/>
-        <line x1="11" y1="23" x2="10" y2="32"/>
-        <line x1="18.5" y1="12" x2="16.5" y2="25"/>
-        <line x1="-8.5" y1="10.5" x2="-1" y2="9.5"/>
-        <line x1="6.5" y1="9.5" x2="14" y2="10.5"/>
-      </g>
-
-      <!-- Expressive dark bushy eyebrows -->
-      <path d="M -19.5,-15 Q -11,-20 -2,-15" fill="none" stroke="${p.hairDark}" stroke-width="4.4" stroke-linecap="round"/>
-      <path d="M 4.5,-15 Q 13,-20 21.5,-14" fill="none" stroke="${p.hairDark}" stroke-width="4.4" stroke-linecap="round"/>
+      <!-- Clean friendly curved brows -->
+      <path d="M -18.8,-16.2 Q -10.6,-20.4 -2.4,-16.2" fill="none" stroke="${p.hairDark}" stroke-width="4.0" stroke-linecap="round"/>
+      <path d="M 5.6,-16.2 Q 13.8,-20.4 22,-15.4" fill="none" stroke="${p.hairDark}" stroke-width="4.0" stroke-linecap="round"/>
 
       ${eyesSvg}
 
-      <!-- Warm rounded nose -->
-      <path d="M 2.5,-5 C 6.5,0 9.5,5.5 6.5,9 C 4,11 -1,10 -2,8"
+      <!-- Simple clean warm cartoon nose -->
+      <path d="M 1.6,-5.6 C 5,-0.8 7.3,3.2 5.3,7.3 C 3.2,9.4 -0.8,9 -1.6,7"
             fill="${p.skin}" stroke="${OUTLINE}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
 
       ${mouthSvg}
 
-      <!-- Signature Bold Black Rectangular Eyeglasses -->
+      <!-- Sleek bold rectangular black eyeglasses -->
       <g>
-        <rect x="-22.5" y="-12.5" width="21" height="17.5" rx="4.2" fill="rgba(255,255,255,0.14)" stroke="${p.glasses}" stroke-width="3.7"/>
-        <rect x="2.5" y="-12.5" width="21" height="17.5" rx="4.2" fill="rgba(255,255,255,0.14)" stroke="${p.glasses}" stroke-width="3.7"/>
-        <path d="M -1.5,-6 Q 0.5,-8.5 2.5,-6" fill="none" stroke="${p.glasses}" stroke-width="3.5"/>
-        <line x1="-28.5" y1="-5.5" x2="-22.5" y2="-6.5" stroke="${p.glasses}" stroke-width="3.7" stroke-linecap="round"/>
-        <line x1="-18.5" y1="-9" x2="-15" y2="-5.5" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" opacity="0.68"/>
-        <line x1="6.5" y1="-9" x2="10" y2="-5.5" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" opacity="0.68"/>
+        <rect x="-21.5" y="-13" width="20.6" height="16.8" rx="4.2" fill="rgba(255,255,255,0.13)" stroke="${p.glasses}" stroke-width="3.5"/>
+        <rect x="3.2" y="-13" width="20.6" height="16.8" rx="4.2" fill="rgba(255,255,255,0.13)" stroke="${p.glasses}" stroke-width="3.5"/>
+        <path d="M -0.9,-7 Q 1.2,-9 3.2,-7" fill="none" stroke="${p.glasses}" stroke-width="3.4"/>
+        <line x1="-28" y1="-6.2" x2="-21.5" y2="-7" stroke="${p.glasses}" stroke-width="3.5" stroke-linecap="round"/>
       </g>
     </g>
   `;
@@ -225,6 +209,17 @@ function renderArm(p, sx, sy, ex, ey, hx, hy, isFar = false, handStyle = 'normal
   } else if (handStyle === 'ball') {
     handExtra = `
       <circle cx="${(hx + 6).toFixed(1)}" cy="${(hy - 5).toFixed(1)}" r="8.8" fill="#d9f03d" stroke="${OUTLINE}" stroke-width="2.2"/>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
+  } else if (handStyle === 'cigarette') {
+    // Classic cel-cartoon cigarette held casually between fingers with tiny glowing ember tip
+    handExtra = `
+      <g transform="translate(${(hx + 4).toFixed(1)}, ${(hy - 3).toFixed(1)}) rotate(-12)">
+        <rect x="-2" y="-2.2" width="7" height="4.4" rx="1" fill="#d99148" stroke="${OUTLINE}" stroke-width="1.5"/>
+        <rect x="5" y="-2.2" width="14" height="4.4" rx="1" fill="#faf7f0" stroke="${OUTLINE}" stroke-width="1.5"/>
+        <rect x="17.5" y="-2.1" width="3.5" height="4.2" rx="1" fill="#ff5c2b" stroke="${OUTLINE}" stroke-width="1.3"/>
+        <circle cx="20" cy="0" r="3.6" fill="#ff9e3d" opacity="0.45"/>
+      </g>
       <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
     `;
   } else {
@@ -381,15 +376,29 @@ function renderKandySVG(pose = {}) {
     speechY = headY - 56;
     speechX = 110;
   } else if (posture === 'sit_tv') {
-    const sip = Math.sin(phase * 1.1) > 0.7 ? 12 : 0;
+    // Relaxed on the navy sofa watching telly & having a casual smoke!
+    const puffCycle = Math.sin(phase * 0.95);
+    const raise = Math.max(0, puffCycle) * 28; // smoothly raises hand for a puff, then lowers!
+    const cigHx = 152 - raise * 0.48;
+    const cigHy = 176 - raise * 1.48;
+    const smokeOff = (phase * 15) % 28;
     const headY = 106 + breath * 0.5;
     bodySvg = `
-      ${renderArm(p, 126, 152, 148, 178, 158, 166 - sip, true, 'coffee')}
+      ${renderArm(p, 126, 152, 146, 178 - raise * 0.45, cigHx, cigHy, true, 'cigarette')}
+      <!-- Gentle curling cel-cartoon smoke wisps rising from the glowing tip -->
+      <g fill="none" stroke="#dde3eb" stroke-width="2.6" stroke-linecap="round" opacity="0.76">
+        <path d="M ${(cigHx + 22).toFixed(1)},${(cigHy - 10 - smokeOff * 0.65).toFixed(1)}
+                 Q ${(cigHx + 29).toFixed(1)},${(cigHy - 20 - smokeOff * 0.65).toFixed(1)}
+                   ${(cigHx + 21).toFixed(1)},${(cigHy - 31 - smokeOff * 0.65).toFixed(1)}"/>
+        <path d="M ${(cigHx + 26).toFixed(1)},${(cigHy - 18 - ((smokeOff + 14) % 28) * 0.6).toFixed(1)}
+                 Q ${(cigHx + 33).toFixed(1)},${(cigHy - 28 - ((smokeOff + 14) % 28) * 0.6).toFixed(1)}
+                   ${(cigHx + 26).toFixed(1)},${(cigHy - 38 - ((smokeOff + 14) % 28) * 0.6).toFixed(1)}" opacity="0.55"/>
+      </g>
       ${renderJeansPelvis(p, 104, 220)}
       ${renderLeg(p, 114, 220, 150, 228, 146, 288, true)}
       ${renderLeg(p, 96, 222, 134, 232, 128, 290, false)}
       ${renderHoodieTorso(p, 100, 134 + breath * 0.4, -7, -2)}
-      ${renderKandyHead(p, { cx: 99, cy: headY, tilt: -4, mood: 'happy', blink })}
+      ${renderKandyHead(p, { cx: 99, cy: headY, tilt: -4, mood: raise > 16 ? 'focus' : 'happy', blink })}
       ${renderArm(p, 80, 154, 94, 192, 118, 194, false)}
     `;
     speechY = headY - 56;

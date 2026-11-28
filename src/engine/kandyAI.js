@@ -147,11 +147,20 @@ class KandyActor {
     this.currentVel = 0;
     this.holding = '';
     this.stairClipTop = 0;
-    if (this.petTarget) {
-      this.petTarget.inSocialScript = false;
-      this.petTarget = null;
-    }
+    this._releasePetTarget();
     this.inSocialScript = false;
+  }
+
+  _releasePetTarget() {
+    if (!this.petTarget) return;
+    const pt = this.petTarget;
+    this.petTarget = null;
+    pt.inSocialScript = false;
+    if (pt.state === 'being_petted') {
+      pt.setSpeech('');
+      pt.state = 'idle';
+      pt.stateTimer = rand(0.9, 2.0);
+    }
   }
 
   walkToFloor(tx, ty, speed = 132, onArrive = null) {
@@ -386,7 +395,7 @@ class KandyActor {
       },
     });
 
-    // 2. Wash up at the kitchen sink!
+    // 2. Wash up at the kitchen sink (stands snug right beside the sink basin & tap!)
     choices.push({
       w: 15,
       fn: () => {
@@ -403,7 +412,7 @@ class KandyActor {
           this.setSpeech('Washing up! 🫧');
           this.setStatus('Washing up at the sink');
           this.sim.soundFx.playWaterSplash();
-          this.sim.world.spawnParticles(228, 434, 'bubble', 5);
+          this.sim.world.spawnParticles(246, 436, 'bubble', 5);
           this._dirtyPose = true;
         });
       },
@@ -465,7 +474,8 @@ class KandyActor {
           this._actionTick = 0;
           this.sim.world.setTvOn(true);
           this.setSpeech(Math.random() < 0.5 ? 'Telly time! 📺' : 'Cosy sofa time!');
-          this.setStatus('Sitting watching TV');
+          this.setStatus('Watching TV & having a smoke');
+          this.sim.world.spawnParticles(this.x + 42, this.y - 118, 'smoke', 2);
           this._dirtyPose = true;
         });
       },
@@ -530,11 +540,31 @@ class KandyActor {
   }
 
   _startPetInteraction(pet, kind) {
-    const side = pet.x > 640 ? -74 : 74;
-    const targetPt = ROOM.clampToWalkableFloor(pet.x + side, Math.max(610, Math.min(726, pet.y + 8)));
+    if (!pet || !pet.visible || pet.inSocialScript || pet.jumpData || this.doorRequest) return;
+
+    // Immediately pause the pet cleanly in place so they sit happily & NEVER walk away while Kandy walks over or pets them!
+    this._releasePetTarget();
+    this.petTarget = pet;
+    pet.inSocialScript = true;
+    pet.state = 'being_petted';
+    pet.waypoints = [];
+    pet.onArrive = null;
+    pet.jumpData = null;
+    pet.speed = 0;
+    pet.currentVel = 0;
+    pet.posture = 'sit';
+    pet.mood = kind === 'rani' ? 'happy' : 'greet';
+    pet.facing = this.x >= pet.x ? 1 : -1;
+    pet.setSpeech(kind === 'rani' ? 'purr?' : '♥');
+    pet.setStatus('Waiting happily for Kandy!');
+    pet._dirtyPose = true;
+
+    const side = pet.x > 640 ? -68 : 68;
+    const targetPt = ROOM.clampToWalkableFloor(pet.x + side, Math.max(605, Math.min(726, pet.y + 6)));
     this.setStatus(kind === 'rani' ? 'Going to fuss over Rani ♥' : 'Going to pet Billie ♥');
-    this.walkToFloor(targetPt.x, targetPt.y, 134, () => {
-      if (!pet.visible || pet.inSocialScript || this.doorRequest) {
+    this.walkToFloor(targetPt.x, targetPt.y, 138, () => {
+      if (!pet.visible || this.doorRequest || this.petTarget !== pet) {
+        this._releasePetTarget();
         this.state = 'idle';
         this.stateTimer = 0.5;
         return;
@@ -544,14 +574,15 @@ class KandyActor {
       this.activeAction = kind === 'rani' ? 'pet_rani' : 'pet_billie';
       this.posture = 'pet_pet';
       this.mood = 'fond';
-      this.stateTimer = rand(4.2, 5.6);
+      this.stateTimer = rand(4.4, 5.8);
       this._actionTick = 0;
 
-      // Gently engage the pet so they enjoy Kandy's pets!
-      this.petTarget = pet;
-      pet.inSocialScript = true;
+      // Keep pet locked stationary facing Kandy while enjoying full petting!
+      pet.state = 'being_petted';
       pet.waypoints = [];
+      pet.onArrive = null;
       pet.speed = 0;
+      pet.currentVel = 0;
       pet.facing = this.x >= pet.x ? 1 : -1;
       pet.posture = 'sit';
       pet.mood = kind === 'rani' ? 'happy' : 'greet';
@@ -560,9 +591,9 @@ class KandyActor {
       if (kind === 'rani') {
         const lines = ["Rani's my favourite ♥", "She's my favourite! 👑", "My favourite girl ♥"];
         this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
-        this.setStatus("Petting Rani (his favourite!)");
+        this.setStatus('Petting Rani (his favourite!)');
         pet.setSpeech('purr~ ♥');
-        pet.setStatus('Loving Kandy\'s royal pets!');
+        pet.setStatus("Loving Kandy's royal pets!");
         this.sim.soundFx.playPurr('rani');
       } else {
         const lines = ['Good boy, Billie ♥', 'Handsome old lad ♥', 'Chin scritches, Billie!'];
@@ -656,13 +687,16 @@ class KandyActor {
       if (this.stateTimer < 2.6) this.setSpeech('Ahh, lovely coffee! ☕');
     } else if (this.activeAction === 'wash_dishes' && this._actionTick >= 1.35) {
       this._actionTick = 0;
-      this.sim.world.spawnParticles(228, 434, 'bubble', 4);
+      this.sim.world.spawnParticles(246, 436, 'bubble', 4);
       this.sim.soundFx.playWaterSplash();
       if (this.stateTimer < 2.5) this.setSpeech('Sparkling clean!');
     } else if (this.activeAction === 'sit_pc' && this._actionTick >= 2.0) {
       this._actionTick = 0;
       this.sim.world.triggerKandyTyping();
       this.sim.soundFx.playKeyClick();
+    } else if (this.activeAction === 'sit_tv' && this._actionTick >= 1.55) {
+      this._actionTick = 0;
+      this.sim.world.spawnParticles(this.x + 42, this.y - 122, 'smoke', 2);
     } else if ((this.activeAction === 'pet_rani' || this.activeAction === 'pet_billie') && this._actionTick >= 1.7) {
       this._actionTick = 0;
       if (this.petTarget) {
@@ -678,14 +712,7 @@ class KandyActor {
     }
 
     if (this.stateTimer <= 0) {
-      if (this.petTarget) {
-        const pt = this.petTarget;
-        this.petTarget = null;
-        pt.inSocialScript = false;
-        pt.setSpeech('');
-        pt.state = 'idle';
-        pt.stateTimer = rand(1.0, 2.2);
-      }
+      this._releasePetTarget();
       this.holding = '';
       this.setSpeech('');
       this.state = 'idle';

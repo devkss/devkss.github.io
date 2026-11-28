@@ -238,7 +238,7 @@ class PetActor {
       this.sim.triggerMiloScaredToSofa();
       return;
     }
-    if (this.inSocialScript && this.state === 'spooked') return;
+    if (this.inSocialScript && (this.state === 'spooked' || this.state === 'being_petted')) return;
     if (!this.visible) return;
     this.spookCooldown = 5.5;
     this.releaseSpot();
@@ -740,7 +740,11 @@ class PetActor {
     const clockSpeed = this.speed > 1.5 ? 9.6 : (this.speed > 0.1 ? 6.0 : 2.2);
     this.phase += dt * clockSpeed;
 
-    if (this.state === 'walking') {
+    if (this.state === 'being_petted') {
+      // Held completely stationary while Kandy pets & fusses over them!
+      this.speed = 0;
+      this.currentVel = 0;
+    } else if (this.state === 'walking') {
       this._updateWalking(dt);
     } else if (this.state === 'jumping') {
       this._updateJumping(dt);

@@ -606,6 +606,12 @@ html, body {
   filter: blur(1.2px);
 }
 
+.particle-smoke {
+  background: rgba(226, 232, 240, 0.62);
+  border: 1px solid rgba(148, 160, 174, 0.35);
+  filter: blur(1.5px);
+}
+
 .particle-heart {
   background: none;
   border: none;

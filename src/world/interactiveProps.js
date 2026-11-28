@@ -454,12 +454,12 @@ class RoomWorld {
     for (let i = 0; i < count; i++) {
       const el = document.createElement('div');
       el.className = `particle particle-${kind}`;
-      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'heart';
+      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'smoke' || kind === 'heart';
       if (kind === 'heart') el.textContent = '♥';
       const size = kind === 'sand' ? 5 + Math.random() * 4
         : (kind === 'drop' ? 6
         : (kind === 'bubble' ? 7 + Math.random() * 7
-        : (kind === 'steam' ? 10 + Math.random() * 7 : 9 + Math.random() * 6)));
+        : (kind === 'steam' || kind === 'smoke' ? 10 + Math.random() * 8 : 9 + Math.random() * 6)));
       if (kind !== 'heart') {
         el.style.width = `${size}px`;
         el.style.height = `${size}px`;

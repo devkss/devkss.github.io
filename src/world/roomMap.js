@@ -334,8 +334,8 @@ const KANDY_SPOTS = {
   kitchen_sink: {
     id: 'kitchen_sink',
     room: 'kitchen',
-    x: 288,
-    y: 616,
+    x: 312,
+    y: 588,
     facing: -1,
     label: 'Kitchen Sink',
   },

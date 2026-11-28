@@ -454,17 +454,42 @@ function init() {
     sim.cats.rani.setStatus('Meowing outside Back Door!');
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'kandy_tv') {
+    // Showcase Kandy relaxing on the navy sofa watching TV with his cigarette & smoke wisps!
+    sim._introDoorTimer = 0;
+    world.setTvOn(true);
+    const sp = ROOM.KANDY_SPOTS.sofa_tv;
+    sim.kandy.x = sp.x; sim.kandy.y = sp.y; sim.kandy.scale = ROOM.depthScale(sp.y);
+    sim.kandy.facing = 1; sim.kandy.posture = 'sit_tv'; sim.kandy.mood = 'happy';
+    sim.kandy.phase = 0.6;
+    sim.kandy.state = 'action'; sim.kandy.activeAction = 'sit_tv'; sim.kandy.stateTimer = 12;
+    sim.kandy.setSpeech('Telly time! 📺'); sim.kandy.setStatus('Watching TV & having a smoke');
+    world.spawnParticles(sp.x + 42, sp.y - 122, 'smoke', 4);
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'kandy_wash') {
+    // Showcase Kandy washing up snug right beside the kitchen sink with Option 2 face!
+    sim._introDoorTimer = 0;
+    const sp = ROOM.KANDY_SPOTS.kitchen_sink;
+    sim.kandy.x = sp.x; sim.kandy.y = sp.y; sim.kandy.scale = ROOM.depthScale(sp.y);
+    sim.kandy.facing = -1; sim.kandy.posture = 'wash_dishes'; sim.kandy.mood = 'happy';
+    sim.kandy.state = 'action'; sim.kandy.activeAction = 'wash_dishes'; sim.kandy.stateTimer = 12;
+    sim.kandy.setSpeech('Washing up! 🫧'); sim.kandy.setStatus('Washing up at the sink');
+    world.spawnParticles(246, 436, 'bubble', 6);
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
   } else if (demoMode === 'kandy_rani') {
-    // Showcase Kandy petting Rani ("Rani's my favourite ♥")!
+    // Showcase Kandy petting Rani ("Rani's my favourite ♥") with Option 2 face & Rani locked stationary!
     sim._introDoorTimer = 0;
     sim.cats.rani.x = 890; sim.cats.rani.y = 696; sim.cats.rani.scale = ROOM.depthScale(696);
     sim.cats.rani.facing = -1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'happy';
-    sim.cats.rani.state = 'action'; sim.cats.rani.activeAction = 'sit'; sim.cats.rani.stateTimer = 12;
+    sim.cats.rani.state = 'being_petted'; sim.cats.rani.inSocialScript = true;
     sim.cats.rani.setSpeech('purr~ ♥'); sim.cats.rani.setStatus("Loving Kandy's royal pets!");
 
-    sim.kandy.x = 805; sim.kandy.y = 702; sim.kandy.scale = ROOM.depthScale(702);
+    sim.kandy.x = 814; sim.kandy.y = 702; sim.kandy.scale = ROOM.depthScale(702);
     sim.kandy.facing = 1; sim.kandy.posture = 'pet_pet'; sim.kandy.mood = 'fond';
     sim.kandy.state = 'action'; sim.kandy.activeAction = 'pet_rani'; sim.kandy.stateTimer = 12;
+    sim.kandy.petTarget = sim.cats.rani;
     sim.kandy.setSpeech("Rani's my favourite ♥"); sim.kandy.setStatus('Petting Rani (his favourite!)');
     world.spawnParticles(890, 636, 'heart', 4);
     sim.update(0.016);

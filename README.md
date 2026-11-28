@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.5`)
+# www.biddyboo.co.uk 🐾 (`V1.7`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,14 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.7
+- Added Kandy's realistic TV-watching cigarette puff animation with glowing ember tip and gentle curling cartoon smoke wisps while lounging on the navy sofa.
+
+## What's New in V1.6
+- Upgraded Kandy's face to **Option 2 (Clean 90s Cel)** — smooth solid dark charcoal beard with a clean chin cel-highlight matching the cats & house 1:1.
+- Moved Kandy's washing-up position right beside the kitchen sink basin and tap (matching his coffee-making stance).
+- Added a dedicated `being_petted` state so pets sit happily and stay completely still throughout Kandy's petting interactions (and release cleanly if Rani calls Kandy to a door).
 
 ## What's New in V1.5
 - Added **Kandy** (`kandySvgBuilder.js` + `kandyAI.js`) modeled directly from his cartoon portrait (glasses, salt-and-pepper beard & buzz cut, beige pullover hoodie, blue jeans, and sparkly holo card easter egg!).
