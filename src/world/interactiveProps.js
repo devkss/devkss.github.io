@@ -243,7 +243,7 @@ class RoomWorld {
     this.miloBall.vx = dir * (150 + Math.random() * 110);
     this.miloBall.vy = -145 - Math.random() * 55;
     this.miloBall.floorY = 672 + Math.random() * 52;
-    this.soundFx.playSqueak();
+    this.soundFx.playBallBounce();
   }
 
   _renderMiloBall() {

@@ -251,8 +251,8 @@ class PetActor {
     this.stateTimer = 0.95;
     this.pulseSquash(-0.18);
     this.setSpeech(Math.random() < 0.5 ? '!' : 'EEK!');
-    this.setStatus('Spooked! BOING!');
-    this.sim.soundFx.playBoing();
+    this.setStatus('Spooked! EEK!');
+    this.sim.soundFx.playSpook(this.id);
     this.sim.world.spawnParticles(this.x, this.y, 'dust', 6);
     this._fleeDir = fleeFromX !== null ? (this.x >= fleeFromX ? 1 : -1) : (Math.random() < 0.5 ? 1 : -1);
     this._dirtyPose = true;
@@ -274,7 +274,7 @@ class PetActor {
         this.hunger = Math.max(0, this.hunger - 0.6);
         this.setSpeech(this.id === 'rani' ? 'MEOW!' : (this.isDog ? 'hehe NOM' : 'NOM'));
         this.setStatus(this.isDog ? 'Sneaking cat food!' : 'Eating from bowl');
-        if (this.id === 'rani') this.sim.soundFx.playMeow(690);
+        if (this.id === 'rani') this.sim.soundFx.playMeow('rani');
         break;
 
       case 'drink':
@@ -303,19 +303,19 @@ class PetActor {
         this.stateTimer = rand(4.8, 7.0);
         this.setSpeech('MEOW!');
         this.setStatus(`Demanding ${spot.label} opened!`);
-        this.sim.soundFx.playMeow(680);
+        this.sim.soundFx.playMeow(this.id);
         break;
 
       case 'yap':
-        // Milo's energetic Chihuahua yapping!
+        // Milo's energetic Chihuahua barking!
         this.posture = 'sit';
         this.mood = 'yap';
         this.speed = 0;
         this.stateTimer = rand(3.5, 5.5);
         this.pulseSquash(-0.08);
-        this.setSpeech('YAP!');
-        this.setStatus('Yapping energetically!');
-        this.sim.soundFx.playYap();
+        this.setSpeech('ARF!');
+        this.setStatus('Barking energetically!');
+        this.sim.soundFx.playBark();
         break;
 
       case 'party_trick':
@@ -327,7 +327,7 @@ class PetActor {
         this.pulseSquash(-0.12);
         this.setSpeech('TA-DA!');
         this.setStatus('Party trick! (2 legs + tongue!)');
-        this.sim.soundFx.playYap();
+        this.sim.soundFx.playHappyBark();
         break;
 
       case 'sofa_hide':
@@ -338,6 +338,7 @@ class PetActor {
         this.stateTimer = rand(4.5, 6.5);
         this.setSpeech('is she gone?!');
         this.setStatus('Hiding under the sofa from Rani!');
+        this.sim.soundFx.playWhimper();
         break;
 
       case 'use_flap':
@@ -430,6 +431,7 @@ class PetActor {
         this.stateTimer = rand(4.0, 6.5);
         this.setSpeech('ek-ek-ek');
         this.setStatus('Birdwatching out the window');
+        this.sim.soundFx.playChatter();
         break;
 
       default:
@@ -649,7 +651,8 @@ class PetActor {
       const first = this.x < 720 ? p2 : p1;
       const second = this.x < 720 ? p1 : p2;
       this.setStatus(this.isDog ? 'Yappy Chihuahua Zoomies!!' : 'ZOOMIES!!');
-      if (this.isDog) this.sim.soundFx.playYap();
+      if (this.isDog) this.sim.soundFx.playHappyBark();
+      else if (this.id === 'raja') this.sim.soundFx.playChirp('raja');
       this.walkToFloor(first.x, first.y, 'run', () => {
         this.sim.world.spawnParticles(this.x, this.y, 'dust', 5);
         this.walkToFloor(second.x, second.y, 'run', () => {
@@ -679,8 +682,8 @@ class PetActor {
           this.stateTimer = 2.0;
           this.setSpeech('YUM!');
           this.sim.world.consumeToy(toy);
-          if (this.isDog) this.sim.soundFx.playYap();
-          else this.sim.soundFx.playPurr();
+          if (this.isDog) this.sim.soundFx.playHappyBark();
+          else this.sim.soundFx.playPurr(this.id);
         } else {
           this.posture = 'sit';
           this.mood = this.isDog ? 'yap' : 'swat';
@@ -895,25 +898,30 @@ class PetActor {
     this.stateTimer -= dt;
     this._actionTick += dt;
 
-    if (this.activeAction === 'door_meow' && this._actionTick >= 1.9) {
+    if (this.activeAction === 'door_meow' && this._actionTick >= 2.0) {
       this._actionTick = 0;
       const lines = ['MEOW!', 'OPEN!', 'Hooman?!', 'MEOW!!'];
       this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
-      this.sim.soundFx.playMeow(660 + Math.random() * 80);
-    } else if (this.activeAction === 'yap' && this._actionTick >= 1.55) {
+      this.sim.soundFx.playMeow(this.id);
+    } else if (this.activeAction === 'yap' && this._actionTick >= 1.65) {
       this._actionTick = 0;
-      const barks = ['YAP!', 'ARF!', 'YIP YIP!', 'WOOF!'];
+      const barks = ['ARF!', 'YAP!', 'YIP YIP!', 'RUFF!'];
       this.setSpeech(barks[Math.floor(Math.random() * barks.length)]);
       this.pulseSquash(-0.07);
-      this.sim.soundFx.playYap();
-    } else if (this.activeAction === 'party_trick' && this._actionTick >= 1.8) {
+      this.sim.soundFx.playBark();
+    } else if (this.activeAction === 'party_trick' && this._actionTick >= 1.95) {
       this._actionTick = 0;
-      const lines = ['TA-DA!', 'YIP YIP!', 'LOOK AT ME!'];
+      const lines = ['TA-DA!', 'YIP-ARF!', 'LOOK AT ME!'];
       this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
-      this.sim.soundFx.playYap();
-    } else if (this.activeAction === 'sofa_hide' && this._actionTick >= 2.0) {
+      this.sim.soundFx.playHappyBark();
+    } else if (this.activeAction === 'sofa_hide' && this._actionTick >= 2.2) {
       this._actionTick = 0;
       this.setSpeech(Math.random() < 0.5 ? 'is she gone?!' : 'gulp...');
+      this.sim.soundFx.playWhimper();
+    } else if (this.activeAction === 'watch_window' && this._actionTick >= 2.1) {
+      this._actionTick = 0;
+      this.setSpeech('ek-ek-ek');
+      this.sim.soundFx.playChatter();
     } else if (this.activeAction === 'drink' && this._actionTick >= 0.7) {
       this._actionTick = 0;
       this.sim.world.spawnParticles(this.x + this.facing * 26, this.y - 6, 'drop', 2);
@@ -1034,39 +1042,46 @@ class CatHouseSimulation {
   handlePetClick(pet) {
     if (pet.inSocialScript) return;
     if (pet.id === 'milo') {
-      // Clicking Milo makes him show off his 2-leg party trick or yap excitedly!
+      // Clicking Milo makes him show off his 2-leg party trick or bark excitedly (or whimper if under sofa!)
       if (pet.posture === 'sofa_hide') {
         pet.setSpeech('is she gone?!');
+        this.soundFx.playWhimper({ forced: true });
         return;
       }
       pet.ensureOnFloor(() => {
         if (Math.random() < 0.65) {
+          this.soundFx.playHappyBark({ forced: true });
           pet.startSpotAction({ label: 'Living Room' }, 'party_trick');
         } else {
+          this.soundFx.playBark({ forced: true });
           pet.startSpotAction({ label: 'Living Room' }, 'yap');
         }
         this.world.spawnBurst(pet.x, pet.y - 88, '🎀', '#d7f7ff');
       });
     } else if (pet.id === 'raja') {
-      if (pet.spookCooldown <= 0 && Math.random() < 0.55) {
+      if (pet.spookCooldown <= 0 && Math.random() < 0.45) {
         pet.triggerSpook(pet.x - 20);
       } else {
-        pet.setSpeech('chirp!');
-        pet.setStatus('Happy chirps!');
-        this.soundFx.playPurr();
+        pet.setSpeech('prrr-ip!');
+        pet.setStatus('Happy chirrups!');
+        if (Math.random() < 0.72) this.soundFx.playChirp('raja', { forced: true });
+        else this.soundFx.playMeow('raja', { forced: true });
         this.world.spawnBurst(pet.x, pet.y - 95, '♥', '#ffd6e5');
       }
     } else if (pet.id === 'rani') {
-      pet.setSpeech(Math.random() < 0.5 ? 'purr~' : 'MEOW!');
+      const doPurr = Math.random() < 0.4;
+      pet.setSpeech(doPurr ? 'purr~' : 'MEOW!');
       pet.setStatus('Accepting royal pets');
-      this.soundFx.playMeow(710);
+      if (doPurr) this.soundFx.playPurr('rani', { forced: true });
+      else this.soundFx.playMeow('rani', { forced: true });
       this.world.spawnBurst(pet.x, pet.y - 98, '👑', '#ffe57f');
     } else {
       pet.mood = 'greet';
-      pet.setSpeech('♥');
-      pet.setStatus('Quietly purring');
+      pet.setSpeech('mrow ♥');
+      pet.setStatus('Deeply purring');
       pet._dirtyPose = true;
-      this.soundFx.playPurr();
+      if (Math.random() < 0.55) this.soundFx.playPurr('billie', { forced: true });
+      else this.soundFx.playMeow('billie', { forced: true });
     }
   }
 
@@ -1119,6 +1134,7 @@ class CatHouseSimulation {
         raja.facing = rani.x >= raja.x ? 1 : -1;
         raja.posture = 'quadruped'; raja.mood = 'playful'; raja.speed = 0;
         raja.setSpeech('PLAY?'); raja.setStatus('Trying to play with Rani!');
+        this.soundFx.playChirp('raja');
         rani.mood = 'regal'; rani.setSpeech('...'); rani.setStatus('Ignoring Raja...');
         rani._dirtyPose = true;
       });
@@ -1152,7 +1168,8 @@ class CatHouseSimulation {
         billie.setSpeech('♥'); billie.setStatus('Giving Rani a quiet hello');
         rani.facing = billie.x >= rani.x ? 1 : -1;
         rani.mood = 'happy'; rani.setSpeech('♥'); rani.setStatus("Accepting Billie's hello");
-        this.soundFx.playPurr();
+        this.soundFx.playMeow('billie');
+        setTimeout(() => this.soundFx.playPurr('rani'), 320);
         rani._dirtyPose = true;
       });
     });
@@ -1184,7 +1201,8 @@ class CatHouseSimulation {
       milo.setStatus('Playing with buddy Raja!');
       raja.posture = 'quadruped'; raja.mood = 'playful'; raja.speed = 0; raja.setSpeech('ZOOM!');
       raja.setStatus('Playing with buddy Milo!');
-      this.soundFx.playYap();
+      this.soundFx.playHappyBark();
+      setTimeout(() => this.soundFx.playChirp('raja'), 260);
       milo._dirtyPose = true; raja._dirtyPose = true;
     };
 
@@ -1235,6 +1253,7 @@ class CatHouseSimulation {
             billie.posture = 'sit'; billie.mood = 'stoic'; billie.speed = 0;
             billie.setSpeech('HMPH.');
             billie.setStatus('Warding Milo off the cat bowl');
+            this.soundFx.playGrumble('billie', { forced: true });
             billie._dirtyPose = true;
 
             // Wary Milo freezes & backs off nervously!
@@ -1242,6 +1261,7 @@ class CatHouseSimulation {
             milo.posture = 'quadruped'; milo.mood = 'wary'; milo.speed = 0;
             milo.setSpeech('ulp! sorry!');
             milo.setStatus('Wary of Billie — backing off!');
+            setTimeout(() => this.soundFx.playWhimper({ forced: true }), 260);
             milo._dirtyPose = true;
           });
         });
@@ -1287,7 +1307,7 @@ class CatHouseSimulation {
     rani.posture = 'sit'; rani.mood = 'meow'; rani.speed = 0;
     rani.setSpeech('MEOW!!!');
     rani.setStatus('Loudly telling Milo off!!');
-    this.soundFx.playMeow(760);
+    this.soundFx.playLoudMeow('rani', { forced: true });
     this.world.spawnBurst(rani.x, rani.y - 95, 'MEOW!!!', '#ffdf4d');
     rani._dirtyPose = true;
 
@@ -1296,7 +1316,7 @@ class CatHouseSimulation {
     milo.pulseSquash(-0.18);
     milo.setSpeech('YIPE!!');
     milo.setStatus('Terrified of Rani!!');
-    this.soundFx.playYap();
+    setTimeout(() => this.soundFx.playYelp({ forced: true }), 190);
     milo._dirtyPose = true;
   }
 

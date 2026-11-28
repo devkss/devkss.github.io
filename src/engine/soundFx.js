@@ -161,8 +161,12 @@ class SoundFx {
 
   // Prevent autonomous chatter from overlapping chaotically (user clicks pass forced: true)
   _allowVoice(key, minGapSec, opts) {
-    if (opts && (opts.ctx || opts.forced)) return true;
+    if (opts && opts.ctx) return true;
     const now = performance.now() / 1000;
+    if (opts && opts.forced) {
+      this._lastAutoTime.set(key, now);
+      return true;
+    }
     const prev = this._lastAutoTime.get(key) || 0;
     if (now - prev < minGapSec) return false;
     this._lastAutoTime.set(key, now);

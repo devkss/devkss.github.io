@@ -295,7 +295,7 @@ function init() {
     btnSound.classList.toggle('active', on);
     btnSound.setAttribute('aria-pressed', String(on));
     btnSound.innerHTML = on ? '🔊 <span class="btn-label">On</span>' : '🔇 <span class="btn-label">Sound</span>';
-    if (on) soundFx.playPurr();
+    if (on) soundFx.playChirp('raja', { forced: true });
   });
 
   // Distinguish clean taps from horizontal pan drags on mobile touchscreens!
