@@ -3,7 +3,7 @@
 // iPhone/Android Portrait Pan & Fit modes), 60 FPS animation loop, About popup, and touch/mouse controls.
 
 (function (global) {
-const { APP_VERSION, ROOM, RoomWorld, CatHouseSimulation, soundFx, CAT_ORDER, CAST_ORDER, CAT_PROFILES } = global.BiddyBoo;
+const { APP_VERSION, ROOM, RoomWorld, CatHouseSimulation, soundFx, houseClock, CAT_ORDER, CAST_ORDER, CAT_PROFILES } = global.BiddyBoo;
 
 function init() {
   const viewportEl = document.getElementById('stageViewport');
@@ -17,6 +17,18 @@ function init() {
   const aboutModal = document.getElementById('aboutModal');
   const btnAboutClose = document.getElementById('btnAboutClose');
   const aboutVersionEl = document.getElementById('aboutVersion');
+  const aboutBtnVersionEl = document.getElementById('aboutBtnVersion');
+  const clockModal = document.getElementById('clockModal');
+  const btnClockClose = document.getElementById('btnClockClose');
+  const clockPreviewBox = document.getElementById('clockPreviewBox');
+  const clockModeBadge = document.getElementById('clockModeBadge');
+  const clockPreviewTime = document.getElementById('clockPreviewTime');
+  const clockPreviewDate = document.getElementById('clockPreviewDate');
+  const clockDateInput = document.getElementById('clockDateInput');
+  const clockTimeInput = document.getElementById('clockTimeInput');
+  const clockPresetsEl = document.getElementById('clockPresets');
+  const btnClockApply = document.getElementById('btnClockApply');
+  const btnClockRevert = document.getElementById('btnClockRevert');
   const btnYarn = document.getElementById('btnYarn');
   const btnTreat = document.getElementById('btnTreat');
   const btnTidy = document.getElementById('btnTidy');
@@ -31,13 +43,17 @@ function init() {
   const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const urlParams = new URLSearchParams(window.location.search);
 
-  // Sync About popup version from single source of truth (APP_VERSION)
+  // Sync About popup & About top-bar pill version from single source of truth (APP_VERSION)
   if (aboutVersionEl && APP_VERSION) {
     aboutVersionEl.textContent = APP_VERSION;
+  }
+  if (aboutBtnVersionEl && APP_VERSION) {
+    aboutBtnVersionEl.textContent = APP_VERSION;
   }
 
   function openAboutModal() {
     if (!aboutModal) return;
+    if (clockModal && !clockModal.hidden) clockModal.hidden = true;
     aboutModal.hidden = false;
     btnAboutClose?.focus();
   }
@@ -48,14 +64,93 @@ function init() {
     btnAbout?.focus();
   }
 
+  let clockModalTimer = null;
+  function syncClockModalPreview() {
+    if (!houseClock) return;
+    const snap = houseClock.getSnapshot();
+    if (clockPreviewTime) clockPreviewTime.textContent = snap.timeFull;
+    if (clockPreviewDate) clockPreviewDate.textContent = snap.longDate;
+    if (clockModeBadge) {
+      clockModeBadge.textContent = snap.simulated ? '🧪 SIMULATED TIME' : '🟢 LIVE TIME';
+      clockModeBadge.classList.toggle('is-simulated', snap.simulated);
+    }
+    if (clockPreviewBox) clockPreviewBox.classList.toggle('is-simulated', snap.simulated);
+    if (btnClockRevert) btnClockRevert.disabled = !snap.simulated;
+  }
+
+  function openClockModal() {
+    if (!clockModal || !houseClock) return;
+    if (aboutModal && !aboutModal.hidden) aboutModal.hidden = true;
+    const snap = houseClock.getSnapshot();
+    if (clockDateInput) clockDateInput.value = snap.inputDate;
+    if (clockTimeInput) clockTimeInput.value = snap.inputTime;
+    syncClockModalPreview();
+    clockModal.hidden = false;
+    clearInterval(clockModalTimer);
+    clockModalTimer = setInterval(syncClockModalPreview, 350);
+    btnClockClose?.focus();
+  }
+
+  function closeClockModal() {
+    if (!clockModal) return;
+    clockModal.hidden = true;
+    clearInterval(clockModalTimer);
+    clockModalTimer = null;
+  }
+
   btnAbout?.addEventListener('click', openAboutModal);
   btnAboutClose?.addEventListener('click', closeAboutModal);
   aboutModal?.addEventListener('click', (e) => {
     if (e.target === aboutModal) closeAboutModal();
   });
+
+  btnClockClose?.addEventListener('click', closeClockModal);
+  clockModal?.addEventListener('click', (e) => {
+    if (e.target === clockModal) closeClockModal();
+  });
+
+  clockPresetsEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-preset]');
+    if (!btn || !clockDateInput || !clockTimeInput || !houseClock) return;
+    const snap = houseClock.getSnapshot();
+    const curDate = clockDateInput.value || snap.inputDate;
+    const year = snap.date.getFullYear();
+    const preset = btn.dataset.preset;
+    if (preset === 'morning') { clockDateInput.value = curDate; clockTimeInput.value = '08:00'; }
+    else if (preset === 'afternoon') { clockDateInput.value = curDate; clockTimeInput.value = '14:30'; }
+    else if (preset === 'evening') { clockDateInput.value = curDate; clockTimeInput.value = '19:30'; }
+    else if (preset === 'night') { clockDateInput.value = curDate; clockTimeInput.value = '23:00'; }
+    else if (preset === 'xmas') { clockDateInput.value = `${year}-12-25`; clockTimeInput.value = '10:30'; }
+  });
+
+  btnClockApply?.addEventListener('click', () => {
+    if (!houseClock || !clockDateInput?.value || !clockTimeInput?.value) return;
+    if (houseClock.setFromInputs(clockDateInput.value, clockTimeInput.value)) {
+      global.BiddyBoo.app?.world?.syncWallClock();
+      syncClockModalPreview();
+      soundFx.playPortalOpen?.({ forced: true });
+      global.BiddyBoo.app?.world?.spawnBurst(360, 172, 'SIM TIME! 🕒', '#ffe066');
+      closeClockModal();
+    }
+  });
+
+  btnClockRevert?.addEventListener('click', () => {
+    if (!houseClock) return;
+    houseClock.resetToLive();
+    global.BiddyBoo.app?.world?.syncWallClock();
+    const snap = houseClock.getSnapshot();
+    if (clockDateInput) clockDateInput.value = snap.inputDate;
+    if (clockTimeInput) clockTimeInput.value = snap.inputTime;
+    syncClockModalPreview();
+    soundFx.playTidySparkle?.({ forced: true });
+    global.BiddyBoo.app?.world?.spawnBurst(360, 172, 'LIVE TIME! 🟢', '#a9f5c0');
+    closeClockModal();
+  });
+
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && aboutModal && !aboutModal.hidden) {
-      closeAboutModal();
+    if (e.key === 'Escape') {
+      if (clockModal && !clockModal.hidden) closeClockModal();
+      else if (aboutModal && !aboutModal.hidden) closeAboutModal();
     }
   });
 
@@ -489,7 +584,7 @@ function init() {
     }
   });
 
-  global.BiddyBoo.app = { world, sim, panToStageX, openAboutModal, closeAboutModal };
+  global.BiddyBoo.app = { world, sim, houseClock, panToStageX, openAboutModal, closeAboutModal, openClockModal, closeClockModal };
 
   // Optional screenshot / showcase demo modes for quick inspection!
   const demoMode = urlParams.get('demo');
@@ -1037,6 +1132,19 @@ function init() {
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
   } else if (demoMode === 'about') {
     openAboutModal();
+  } else if (demoMode === 'clock_modal') {
+    if (houseClock && !houseClock.isSimulated()) {
+      houseClock.setCustomDateTime('2026-12-25T19:30');
+      world.syncWallClock();
+    }
+    openClockModal();
+  } else if (demoMode === 'clock_sim') {
+    if (houseClock && !houseClock.isSimulated()) {
+      houseClock.setCustomDateTime('2026-12-25T19:30');
+      world.syncWallClock();
+    }
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
   }
 
   // Silky 60 FPS loop

@@ -103,6 +103,21 @@ class RoomWorld {
       <!-- Glowing KITCHEN DISCO neon shimmer -->
       <div class="kitchen-disco-glow" id="kitchenDiscoGlow"></div>
 
+      <!-- Live Interactive Digital Wall Clock & Date (mounted on kitchen wall to left of cooker hood! V1.18) -->
+      <button type="button" class="kitchen-wall-clock" id="kitchenWallClock"
+              aria-label="Live kitchen digital clock and date — click to change house time"
+              title="Click to change house date &amp; time 🕒">
+        <div class="kwc-screen">
+          <div class="kwc-top-row">
+            <span class="kwc-status-dot" id="kwcStatusDot" aria-hidden="true"></span>
+            <span class="kwc-time" id="kwcTime">12<span class="kwc-colon">:</span>00</span>
+            <span class="kwc-mode-tag" id="kwcModeTag">LIVE</span>
+          </div>
+          <div class="kwc-date" id="kwcDate">SUN 29 NOV</div>
+        </div>
+        <div class="kwc-tip" aria-hidden="true">🕒 Set Date &amp; Time</div>
+      </button>
+
       <!-- Spinning Disco Mirror Ball & Colored Party Lights Overlay (activated when Gavin visits!) -->
       <div class="disco-party-overlay" id="discoOverlay" aria-hidden="true">
         <div class="disco-beams">
@@ -250,6 +265,37 @@ class RoomWorld {
         global.BiddyBoo.app.sim.visitorManager.triggerNextVisitNow();
       }
     });
+
+    // Live Kitchen Wall Digital Clock click -> opens House Date & Time Controller modal!
+    this.clockEl = this.ambientLayer.querySelector('#kitchenWallClock');
+    this.clockTimeEl = this.ambientLayer.querySelector('#kwcTime');
+    this.clockDateEl = this.ambientLayer.querySelector('#kwcDate');
+    this.clockModeEl = this.ambientLayer.querySelector('#kwcModeTag');
+    this._lastClockKey = '';
+    if (this.clockEl) {
+      this.clockEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+      this.clockEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (global.BiddyBoo.app?.openClockModal) {
+          global.BiddyBoo.app.openClockModal();
+        }
+      });
+    }
+    this.syncWallClock();
+  }
+
+  syncWallClock() {
+    const clock = global.BiddyBoo.houseClock;
+    if (!clock || !this.clockEl || !this.clockTimeEl || !this.clockDateEl) return;
+    const snap = clock.getSnapshot();
+    const key = `${snap.hh}:${snap.mm}:${snap.colonOn ? '1' : '0'}|${snap.wallDate}|${snap.simulated ? 'S' : 'L'}`;
+    if (key === this._lastClockKey) return;
+    this._lastClockKey = key;
+
+    this.clockTimeEl.innerHTML = `${snap.hh}<span class="kwc-colon${snap.colonOn ? '' : ' is-dim'}">:</span>${snap.mm}`;
+    this.clockDateEl.textContent = snap.wallDate;
+    if (this.clockModeEl) this.clockModeEl.textContent = snap.simulated ? 'SIM' : 'LIVE';
+    this.clockEl.classList.toggle('is-simulated', snap.simulated);
   }
 
   _initPortals() {
@@ -819,6 +865,9 @@ class RoomWorld {
       const pcEl = this.ambientLayer.querySelector('#pcOverlay');
       if (pcEl) pcEl.classList.toggle('active', this.monitorTimer > 0);
     }
+
+    // 6. Live Kitchen Wall Digital Clock & Date refresh (zero DOM thrashing — only updates when second/date changes!)
+    this.syncWallClock();
   }
 }
 

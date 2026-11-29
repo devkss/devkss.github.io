@@ -149,7 +149,8 @@
 
   <!-- ========================================================================= -->
   <!-- LEFT SIDE: BACK GARDEN (Framed in x=0..380 so every detail shines!)       -->
-  <!-- Directly modeled on the user's real back garden photo                     -->
+  <!-- Directly modeled on Kandy's real back garden, sage-green summer house &   -->
+  <!-- front Indian-slate patio with rattan armchair, grey sofa & slatted table! -->
   <!-- ========================================================================= -->
   <g id="backGardenLeft" stroke="#2b1e15" stroke-linejoin="round" stroke-linecap="round">
 
@@ -163,9 +164,9 @@
       <rect x="290" y="230" width="7" height="10" fill="#d98c66"/>
     </g>
 
-    <!-- Lush Big Back-Garden Tree framing the left sky & garden -->
+    <!-- Lush Big Back-Garden Tree framing the left sky right behind the Summer House -->
     <g stroke-width="2.8">
-      <path d="M 168,552 C 173,490 170,425 156,372 L 188,370 C 198,430 200,490 202,552 Z" fill="#6d4c37"/>
+      <path d="M 164,536 C 168,480 164,420 152,368 L 186,366 C 194,425 196,480 198,536 Z" fill="#6d4c37"/>
       <path d="M -25,392 C -32,282 28,204 114,215 C 148,148 250,142 296,204 C 354,198 402,254 384,324 C 406,368 378,432 318,436 C 276,462 204,464 166,436 C 106,466 26,452 -25,392 Z"
             fill="#3a722b"/>
       <path d="M -14,344 C -16,268 40,210 116,220 C 150,162 238,158 278,212 C 332,208 374,258 356,316 C 322,344 270,350 228,332 C 176,366 96,370 42,348 Z"
@@ -174,102 +175,265 @@
             fill="#8dd152" stroke="none"/>
     </g>
 
-    <!-- Sunlit Green Back-Garden Lawn Strip -->
-    <polygon points="154,522 332,522 364,864 132,864" fill="url(#lawnGrad)" stroke-width="2.5"/>
-    <!-- Tree shade dapple & bright sun patch -->
-    <ellipse cx="242" cy="596" rx="74" ry="38" fill="#3a7428" opacity="0.40" stroke="none"/>
-    <polygon points="168,682 325,682 346,852 146,852" fill="#9fe562" opacity="0.52" stroke="none"/>
+    <!-- Sunlit Green Back-Garden Lawn Strip (between Summer House decking & front patio!) -->
+    <polygon points="94,548 332,548 364,748 92,748" fill="url(#lawnGrad)" stroke-width="2.5"/>
+    <!-- Soft shadow cast by Summer House onto lawn + bright sun patch -->
+    <ellipse cx="202" cy="574" rx="88" ry="18" fill="#3a7428" opacity="0.34" stroke="none"/>
+    <polygon points="122,620 292,620 310,738 106,738" fill="#9fe562" opacity="0.46" stroke="none"/>
     <!-- Cute cel grass tufts -->
     <g stroke="#3e7c2b" stroke-width="2" fill="none" opacity="0.65">
-      <path d="M 192,750 L 188,738 M 192,750 L 197,740"/>
-      <path d="M 276,796 L 272,784 M 276,796 L 281,786"/>
-      <path d="M 224,650 L 220,640 M 224,650 L 229,642"/>
+      <path d="M 152,652 L 148,642 M 152,652 L 157,643"/>
+      <path d="M 234,698 L 230,687 M 234,698 L 239,689"/>
+      <path d="M 188,610 L 184,600 M 188,610 L 193,602"/>
     </g>
 
-    <!-- Red Gravel Garden Path along the left fence -->
-    <polygon points="116,524 156,522 138,864 78,864" fill="url(#gravelGrad)" stroke-width="2.4"/>
-    <polygon points="150,522 159,522 142,864 132,864" fill="#e2d7c2" stroke-width="1.8"/>
+    <!-- Red Bark / Gravel Garden Border Path along left fence leading down to patio steps -->
+    <polygon points="80,548 112,548 96,746 44,746" fill="url(#gravelGrad)" stroke-width="2.2"/>
+    <polygon points="107,548 115,548 100,746 92,746" fill="#e2d7c2" stroke-width="1.6"/>
     <g fill="#713d32" opacity="0.55" stroke="none">
-      <circle cx="122" cy="600" r="2.2"/><circle cx="136" cy="645" r="2"/><circle cx="114" cy="700" r="2.5"/>
-      <circle cx="128" cy="755" r="2.1"/><circle cx="104" cy="805" r="2.6"/>
+      <circle cx="88" cy="596" r="2.1"/><circle cx="94" cy="640" r="1.9"/><circle cx="78" cy="686" r="2.3"/><circle cx="68" cy="722" r="2.1"/>
+    </g>
+
+    <!-- ==================== KANDY'S SAGE-GREEN SUMMER HOUSE (V1.18) ==================== -->
+    <!-- Directly in front of the big back-garden tree on grooved wooden decking! -->
+    <g id="gardenSummerHouse" stroke="#2b1e15" stroke-linejoin="round" stroke-linecap="round">
+      <!-- Grooved light timber decking platform beneath the summer house -->
+      <polygon points="88,540 292,540 298,566 80,566" fill="#d5cdb8" stroke-width="2.3"/>
+      <polygon points="80,566 298,566 298,574 80,574" fill="#a89e89" stroke-width="2.1"/>
+      <g stroke="#928875" stroke-width="1.2" opacity="0.72">
+        <line x1="86" y1="548" x2="294" y2="548"/>
+        <line x1="83" y1="556" x2="296" y2="556"/>
+        <line x1="138" y1="540" x2="134" y2="566"/>
+        <line x1="194" y1="540" x2="194" y2="566"/>
+        <line x1="250" y1="540" x2="254" y2="566"/>
+      </g>
+
+      <!-- Main sage-green summer house body (left glazed cabin section) -->
+      <rect x="98" y="432" width="134" height="114" fill="#7f9572" stroke-width="2.5"/>
+      <!-- Subtle horizontal shiplap timber lines on sage-green cladding -->
+      <g stroke="#5d7152" stroke-width="1.1" opacity="0.55">
+        <line x1="99" y1="440" x2="231" y2="440"/>
+        <line x1="99" y1="450" x2="231" y2="450"/>
+        <line x1="99" y1="464" x2="108" y2="464"/>
+        <line x1="99" y1="482" x2="108" y2="482"/>
+        <line x1="99" y1="500" x2="108" y2="500"/>
+        <line x1="99" y1="518" x2="108" y2="518"/>
+      </g>
+
+      <!-- Three tall glazed French doors/windows showing warm sunlit amber-orange wood interior & orange floor! -->
+      <g stroke-width="2.1">
+        <!-- Outer sage-green door frame -->
+        <rect x="108" y="446" width="114" height="98" fill="#6f8563"/>
+        <!-- Pane 1 (Left French door) -->
+        <rect x="113" y="451" width="31" height="88" fill="#f09944"/>
+        <polygon points="113,522 144,522 144,539 113,539" fill="#df6414" stroke="none"/>
+        <polygon points="113,451 128,451 113,496" fill="#fff6de" opacity="0.34" stroke="none"/>
+        <polygon points="113,508 144,470 144,484 113,522" fill="#ffffff" opacity="0.24" stroke="none"/>
+        <rect x="113" y="451" width="31" height="88" fill="none" stroke="#2b1e15" stroke-width="1.8"/>
+
+        <!-- Pane 2 (Center French door) -->
+        <rect x="150" y="451" width="31" height="88" fill="#ea8f3a"/>
+        <polygon points="150,522 181,522 181,539 150,539" fill="#df6414" stroke="none"/>
+        <polygon points="150,451 166,451 150,492" fill="#fff6de" opacity="0.30" stroke="none"/>
+        <polygon points="150,512 181,474 181,488 150,526" fill="#ffffff" opacity="0.24" stroke="none"/>
+        <rect x="150" y="451" width="31" height="88" fill="none" stroke="#2b1e15" stroke-width="1.8"/>
+
+        <!-- Pane 3 (Right glazed panel) -->
+        <rect x="187" y="451" width="30" height="88" fill="#e58833"/>
+        <polygon points="187,522 217,522 217,539 187,539" fill="#d95c10" stroke="none"/>
+        <polygon points="187,451 202,451 187,490" fill="#fff6de" opacity="0.28" stroke="none"/>
+        <polygon points="187,510 217,474 217,486 187,522" fill="#ffffff" opacity="0.22" stroke="none"/>
+        <rect x="187" y="451" width="30" height="88" fill="none" stroke="#2b1e15" stroke-width="1.8"/>
+
+        <!-- Silver French-door handle on left-middle stile -->
+        <rect x="143" y="492" width="4.5" height="12" rx="1.5" fill="#d6dde6" stroke="#2b1e15" stroke-width="1.3"/>
+        <line x1="145" y1="497" x2="139" y2="497" stroke="#2b1e15" stroke-width="2"/>
+      </g>
+
+      <!-- Protruding Right Side-Shed Storage Extension (matching Photo 2!) -->
+      <polygon points="227,432 234,435 234,552 227,546" fill="#5e7253" stroke-width="2.1"/>
+      <rect x="234" y="432" width="54" height="120" fill="#829875" stroke-width="2.5"/>
+      <!-- Panelled sage-green side shed door with horizontal slats & silver vertical handle -->
+      <rect x="242" y="446" width="38" height="101" fill="#778d6a" stroke-width="2.1"/>
+      <g stroke="#56694c" stroke-width="1.2" opacity="0.72">
+        <line x1="244" y1="456" x2="278" y2="456"/>
+        <line x1="244" y1="466" x2="278" y2="466"/>
+        <line x1="244" y1="476" x2="278" y2="476"/>
+        <line x1="244" y1="486" x2="278" y2="486"/>
+        <line x1="244" y1="496" x2="278" y2="496"/>
+        <line x1="244" y1="508" x2="278" y2="508"/>
+        <line x1="244" y1="518" x2="278" y2="518"/>
+        <line x1="244" y1="528" x2="278" y2="528"/>
+        <line x1="244" y1="538" x2="278" y2="538"/>
+      </g>
+      <!-- Center horizontal door rail & silver handle + keyhole -->
+      <rect x="243" y="497" width="36" height="8" fill="#829875" stroke="#56694c" stroke-width="1.3"/>
+      <rect x="246" y="489" width="3.5" height="13" rx="1.5" fill="#d9e0e8" stroke="#2b1e15" stroke-width="1.3"/>
+      <circle cx="247.8" cy="505" r="1.4" fill="#2b1e15" stroke="none"/>
+
+      <!-- Overhanging Flat Sage-Green Pent Roof + Warm Cream Underside Soffit -->
+      <polygon points="88,430 234,430 234,436 96,436" fill="#ebe3cf" stroke-width="1.8"/>
+      <polygon points="84,418 295,414 295,429 84,431" fill="#8fa681" stroke-width="2.6"/>
+      <line x1="87" y1="421" x2="292" y2="417" stroke="#abc29d" stroke-width="2.4" opacity="0.75"/>
+      <!-- Little leafy tree twigs kissing the top-left of the summer house roof (straight from Photo 2!) -->
+      <g fill="#5ea439" stroke="#2b1e15" stroke-width="1.6">
+        <ellipse cx="146" cy="415" rx="11" ry="6" transform="rotate(-14 146 415)"/>
+        <ellipse cx="164" cy="418" rx="9" ry="5" transform="rotate(12 164 418)"/>
+        <ellipse cx="182" cy="413" rx="10" ry="5.5" transform="rotate(-8 182 413)"/>
+      </g>
     </g>
 
     <!-- Concrete Retaining Wall + Timber Fence + Warm Brick Wall with Glowing Festoon Lights! -->
-    <polygon points="274,474 378,536 378,862 274,618" fill="#cbc5b8" stroke-width="2.4"/>
-    <line x1="312" y1="496" x2="312" y2="706" stroke="#928c80" stroke-width="1.8"/>
-    <line x1="348" y1="518" x2="348" y2="788" stroke="#928c80" stroke-width="1.8"/>
-    <polygon points="274,408 326,428 326,508 274,474" fill="#7d4a3a" stroke-width="2.4"/>
-    <polygon points="322,412 384,436 384,552 322,508" fill="url(#brickPattern)" stroke-width="2.5"/>
-    <polygon points="319,405 388,430 388,442 319,416" fill="#c77d58" stroke-width="2.2"/>
+    <polygon points="290,486 378,536 378,862 290,640" fill="#cbc5b8" stroke-width="2.4"/>
+    <line x1="322" y1="504" x2="322" y2="716" stroke="#928c80" stroke-width="1.8"/>
+    <line x1="352" y1="522" x2="352" y2="790" stroke="#928c80" stroke-width="1.8"/>
+    <polygon points="288,424 328,436 328,512 288,486" fill="#7d4a3a" stroke-width="2.3"/>
+    <polygon points="324,418 384,438 384,552 324,512" fill="url(#brickPattern)" stroke-width="2.5"/>
+    <polygon points="321,411 388,432 388,444 321,422" fill="#c77d58" stroke-width="2.2"/>
     <!-- Festoon fairy lights glowing warmly along brick wall -->
-    <path d="M 278,448 Q 302,474 326,460 Q 352,486 382,472" fill="none" stroke="#2b1e15" stroke-width="2"/>
+    <path d="M 290,460 Q 312,482 332,468 Q 356,490 382,474" fill="none" stroke="#2b1e15" stroke-width="2"/>
     <g stroke="#2b1e15" stroke-width="1.5">
-      <circle cx="294" cy="462" r="5" fill="#fff5b2"/>
-      <circle cx="316" cy="465" r="5" fill="#fff5b2"/>
-      <circle cx="344" cy="476" r="5.5" fill="#fff5b2"/>
-      <circle cx="370" cy="478" r="5.5" fill="#fff5b2"/>
+      <circle cx="304" cy="472" r="4.8" fill="#fff5b2"/>
+      <circle cx="324" cy="472" r="4.8" fill="#fff5b2"/>
+      <circle cx="348" cy="480" r="5.2" fill="#fff5b2"/>
+      <circle cx="372" cy="480" r="5.2" fill="#fff5b2"/>
     </g>
 
-    <!-- Left Wooden Picket Fence + Garden Border with Red Cordylines & Orange Marigolds -->
+    <!-- Left Wooden Picket Fence + Garden Border with Spiky Purple-Red Cordylines & Orange Marigolds -->
     <g stroke-width="2.4">
-      <polygon points="-10,545 124,512 124,668 -10,818" fill="#9e8d72"/>
-      <line x1="22" y1="538" x2="22" y2="782" stroke="#2b1e15" stroke-width="2.2"/>
-      <line x1="54" y1="530" x2="54" y2="746" stroke="#2b1e15" stroke-width="2.2"/>
-      <line x1="86" y1="522" x2="86" y2="710" stroke="#2b1e15" stroke-width="2.2"/>
-      <line x1="112" y1="515" x2="112" y2="682" stroke="#2b1e15" stroke-width="2.2"/>
-      <polygon points="34,518 48,514 48,760 34,776" fill="#827259"/>
-      <polygon points="94,504 106,502 106,690 94,704" fill="#827259"/>
-      <polygon points="-10,806 112,680 124,690 80,864 -10,864" fill="#523b2c"/>
-      <!-- Spiky Dark-Red Cordyline Plants (from user's back garden!) -->
-      <g fill="#7c3336" stroke="#2b1e15" stroke-width="1.9">
-        <path d="M 86,716 L 62,670 L 89,706 L 80,652 L 96,702 L 114,660 L 101,710 L 126,688 L 98,722 Z"/>
-        <path d="M 48,798 L 22,744 L 52,786 L 42,724 L 60,782 L 82,734 L 66,790 L 94,768 L 60,806 Z"/>
+      <polygon points="-10,545 86,522 86,650 -10,756" fill="#9e8d72"/>
+      <line x1="18" y1="538" x2="18" y2="728" stroke="#2b1e15" stroke-width="2.2"/>
+      <line x1="46" y1="531" x2="46" y2="696" stroke="#2b1e15" stroke-width="2.2"/>
+      <line x1="72" y1="525" x2="72" y2="668" stroke="#2b1e15" stroke-width="2.2"/>
+      <polygon points="28,522 40,518 40,710 28,722" fill="#827259"/>
+      <polygon points="74,510 84,508 84,656 74,668" fill="#827259"/>
+      <polygon points="-10,736 74,652 84,662 46,752 -10,752" fill="#523b2c"/>
+      <!-- Spiky Dark-Red Cordyline Plants (from Kandy's real back garden!) -->
+      <g fill="#7c3336" stroke="#2b1e15" stroke-width="1.8">
+        <path d="M 60,676 L 38,638 L 62,668 L 54,622 L 68,664 L 84,628 L 72,672 L 94,652 L 70,682 Z"/>
+        <path d="M 28,734 L 6,690 L 32,724 L 24,672 L 40,720 L 58,682 L 44,728 L 68,708 L 38,740 Z"/>
       </g>
-      <!-- Cheerful Orange Marigolds -->
-      <g stroke="#2b1e15" stroke-width="1.5">
-        <circle cx="28" cy="832" r="7.5" fill="#ff8f1f"/><circle cx="46" cy="846" r="7" fill="#ffad29"/>
-        <circle cx="66" cy="834" r="6.5" fill="#ff7417"/><circle cx="88" cy="848" r="6" fill="#ff9c24"/>
+      <!-- Cheerful Orange Marigolds beside the left fence -->
+      <g stroke="#2b1e15" stroke-width="1.4">
+        <circle cx="14" cy="738" r="6.5" fill="#ff8f1f"/><circle cx="30" cy="744" r="6" fill="#ffad29"/>
       </g>
     </g>
 
-    <!-- Sunny Patio Paving Slabs (Foreground Left, merging seamlessly into center stone apron!) -->
-    <polygon points="-10,862 365,862 372,1088 -10,1088" fill="url(#patioGrad)" stroke-width="2.6"/>
-    <g stroke="#7a6d59" stroke-width="2">
-      <line x1="-10" y1="946" x2="368" y2="946"/>
-      <line x1="-10" y1="1028" x2="371" y2="1028"/>
-      <line x1="115" y1="862" x2="90" y2="1088"/>
-      <line x1="240" y1="862" x2="232" y2="1088"/>
-    </g>
+    <!-- ==================== FRONT BACK-GARDEN PATIO AREA (V1.18, Photo 1!) ==================== -->
+    <!-- Multi-tone Indian Slate / Warm Sandstone Paving Slabs starting right at the lawn edge (y=740)! -->
+    <g id="gardenFrontPatio">
+      <!-- Base stone slab patio polygon merging seamlessly into foreground stone apron -->
+      <polygon points="-10,740 362,740 372,1088 -10,1088" fill="#c7b89e" stroke-width="2.6"/>
+      <!-- Alternating warm Indian slate & buff sandstone paving tiles (straight from Photo 1!) -->
+      <g stroke="#5c5243" stroke-width="2">
+        <!-- Row 1 (y=740..816) -->
+        <polygon points="48,740 132,740 124,816 36,816" fill="#b4b0a6"/>
+        <polygon points="132,740 228,740 224,816 124,816" fill="#cebe9f"/>
+        <polygon points="228,740 330,740 334,816 224,816" fill="#b8a890"/>
+        <!-- Row 2 (y=816..898) -->
+        <polygon points="36,816 112,816 102,898 20,898" fill="#c8b79b"/>
+        <polygon points="112,816 218,816 214,898 102,898" fill="#aba8a0"/>
+        <polygon points="218,816 338,816 344,898 214,898" fill="#cbb99b"/>
+        <!-- Row 3 (y=898..986) -->
+        <polygon points="-10,898 92,898 80,986 -10,986" fill="#aea9a0"/>
+        <polygon points="92,898 206,898 200,986 80,986" fill="#cdbda1"/>
+        <polygon points="206,898 348,898 356,986 200,986" fill="#b2aba0"/>
+        <!-- Row 4 (y=986..1088) -->
+        <polygon points="-10,986 108,986 96,1088 -10,1088" fill="#c9baa0"/>
+        <polygon points="108,986 238,986 232,1088 96,1088" fill="#b4aea4"/>
+        <polygon points="238,986 360,986 372,1088 232,1088" fill="#cbbba0"/>
+      </g>
 
-    <!-- Three Copper Moroccan Solar Lanterns -->
-    <g stroke-width="2.2">
-      <circle cx="106" cy="918" r="15" fill="#9c4936"/>
-      <ellipse cx="106" cy="905" rx="7" ry="3.2" fill="#464d56"/>
-      <circle cx="144" cy="921" r="14" fill="#a8503b"/>
-      <ellipse cx="144" cy="909" rx="6.5" ry="3" fill="#464d56"/>
-      <circle cx="124" cy="939" r="19" fill="#bd5c42"/>
-      <ellipse cx="124" cy="923" rx="8.5" ry="3.8" fill="#464d56"/>
-      <circle cx="118" cy="937" r="4.8" fill="#df7b5b" stroke="none" opacity="0.5"/>
-    </g>
+      <!-- Twin Stone Garden Steps along left fence leading onto the patio (from Photo 1!) -->
+      <g stroke-width="2.1">
+        <polygon points="-10,742 52,742 44,774 -10,774" fill="#9a9894"/>
+        <polygon points="-10,774 44,774 44,782 -10,782" fill="#77746f"/>
+        <polygon points="-10,782 42,782 32,816 -10,816" fill="#a8a39c"/>
+        <polygon points="-10,816 32,816 32,824 -10,824" fill="#7d7973"/>
+      </g>
 
-    <!-- Grey Slatted Outdoor Patio Table, Blue Lantern & Yellow Jar (100% visible bottom-left on 1440 & 1920!) -->
-    <g stroke-width="2.4">
-      <polygon points="168,1012 332,1012 323,1050 160,1050" fill="#756854" opacity="0.4" stroke="none"/>
-      <rect x="172" y="972" width="12" height="66" rx="2" fill="#8b96a3"/>
-      <rect x="308" y="972" width="12" height="66" rx="2" fill="#8b96a3"/>
-      <polygon points="164,922 328,922 338,978 158,978" fill="#aab5c2"/>
-      <line x1="194" y1="922" x2="190" y2="978" stroke="#6d7885" stroke-width="1.7"/>
-      <line x1="226" y1="922" x2="226" y2="978" stroke="#6d7885" stroke-width="1.7"/>
-      <line x1="258" y1="922" x2="260" y2="978" stroke="#6d7885" stroke-width="1.7"/>
-      <line x1="290" y1="922" x2="296" y2="978" stroke="#6d7885" stroke-width="1.7"/>
-      <!-- Blue portable garden lantern -->
-      <path d="M 184,938 C 184,908 216,908 216,938 Z" fill="#5e798f"/>
-      <ellipse cx="200" cy="940" rx="16" ry="5.5" fill="#465b6e"/>
-      <path d="M 188,916 C 192,904 208,904 212,916" fill="none" stroke="#2b1e15" stroke-width="2.2"/>
-      <!-- Little yellow candle jar & cyan dish -->
-      <rect x="252" y="910" width="16" height="24" rx="3" fill="#f5cc42"/>
-      <rect x="254" y="904" width="12" height="6" rx="2" fill="#4aa0d8"/>
-      <ellipse cx="301" cy="933" rx="12" ry="6.5" fill="#40a8d8"/>
+      <!-- 1. Light-Grey Slatted Outdoor Patio Coffee Table + Blue Lantern & Teal Dish (Photo 1!) -->
+      <g id="patioCoffeeTable" stroke-width="2.2">
+        <!-- Soft sunlit shadow on paving slabs -->
+        <polygon points="82,812 198,812 192,832 74,832" fill="#5e5445" opacity="0.34" stroke="none"/>
+        <!-- Back & front grey metal legs -->
+        <rect x="86" y="786" width="8" height="36" rx="1.5" fill="#828d99"/>
+        <rect x="180" y="786" width="8" height="36" rx="1.5" fill="#828d99"/>
+        <!-- Slatted light-grey rectangular tabletop -->
+        <polygon points="78,754 196,754 202,792 72,792" fill="#b8c2cc"/>
+        <line x1="76" y1="764" x2="198" y2="764" stroke="#76818e" stroke-width="1.5"/>
+        <line x1="74" y1="774" x2="200" y2="774" stroke="#76818e" stroke-width="1.5"/>
+        <line x1="73" y1="783" x2="201" y2="783" stroke="#76818e" stroke-width="1.5"/>
+        <polygon points="72,792 202,792 202,799 72,799" fill="#949fa9"/>
+        <!-- Cute pale-blue & white garden lantern on left of table (from Photo 1!) -->
+        <path d="M 94,764 C 94,741 118,741 118,764 Z" fill="#8ec6df"/>
+        <ellipse cx="106" cy="765" rx="12" ry="4.2" fill="#536e82"/>
+        <path d="M 97,748 C 100,738 112,738 115,748" fill="none" stroke="#2b1e15" stroke-width="2"/>
+        <!-- Cute turquoise ceramic dish/ashtray on right of table (from Photo 1!) -->
+        <ellipse cx="172" cy="770" rx="11" ry="6" fill="#46b6cf"/>
+        <ellipse cx="172" cy="769" rx="6.5" ry="3.2" fill="#2c8ea6" stroke="none"/>
+      </g>
+
+      <!-- 2. Modern Charcoal-Grey Metal Outdoor Sofa with Plush Soft-Grey Cushions (Right wall, Photo 1!) -->
+      <g id="patioGreySofa" stroke-width="2.3">
+        <!-- Floor shadow -->
+        <polygon points="204,926 296,926 296,964 198,956" fill="#5e5445" opacity="0.34" stroke="none"/>
+        <!-- Dark charcoal metal sofa legs & side rails -->
+        <rect x="208" y="882" width="8" height="66" rx="2" fill="#4f5761"/>
+        <rect x="282" y="886" width="9" height="68" rx="2" fill="#4f5761"/>
+        <polygon points="208,772 292,782 292,922 208,906" fill="#636c77"/>
+        <!-- Upper seat & back plush grey cushion (rear section of patio sofa) -->
+        <rect x="210" y="778" width="54" height="58" rx="10" fill="#a9b2bc"/>
+        <rect x="242" y="772" width="44" height="62" rx="12" fill="#bcc5cf"/>
+        <path d="M 254,790 Q 266,802 254,818" fill="none" stroke="#7d8691" stroke-width="1.8"/>
+        <!-- Lower seat & tufted back grey cushion (front section of patio sofa) -->
+        <rect x="204" y="844" width="60" height="68" rx="11" fill="#a2abb5"/>
+        <rect x="242" y="838" width="48" height="72" rx="13" fill="#b7c0ca"/>
+        <!-- Cute cushion button-tuft detail (straight from Photo 1!) -->
+        <circle cx="266" cy="874" r="3" fill="#77808b" stroke="#2b1e15" stroke-width="1.4"/>
+        <path d="M 256,864 L 264,872 M 276,864 L 268,872 M 256,884 L 264,876 M 276,884 L 268,876" stroke="#7c8590" stroke-width="1.3"/>
+        <!-- Charcoal metal front & back armrest bars -->
+        <polygon points="204,768 294,778 294,786 204,776" fill="#58616c"/>
+        <polygon points="200,906 294,918 294,928 200,916" fill="#58616c"/>
+      </g>
+
+      <!-- 3. Woven Brown Rattan / Wicker Lounge Armchair with Plush Grey Cushion (Center-Left, Photo 1!) -->
+      <g id="patioRattanChair" stroke-width="2.3">
+        <!-- Shadow + curved black metal base hoop -->
+        <ellipse cx="122" cy="952" rx="54" ry="15" fill="#5e5445" opacity="0.34" stroke="none"/>
+        <ellipse cx="122" cy="942" rx="44" ry="14" fill="none" stroke="#363a40" stroke-width="5.5"/>
+        <ellipse cx="122" cy="942" rx="44" ry="14" fill="none" stroke="#5b626c" stroke-width="2"/>
+        <!-- Curved woven brown rattan armchair body & curved arms -->
+        <path d="M 64,874 C 58,846 84,832 124,832 C 164,832 184,848 180,884 C 176,924 156,942 122,942 C 84,942 68,918 64,874 Z"
+              fill="#6f5746"/>
+        <!-- Crisp wicker weave horizontal & diagonal texture strokes -->
+        <g stroke="#4a382c" stroke-width="1.5" opacity="0.65" fill="none">
+          <path d="M 68,876 Q 122,866 178,880"/>
+          <path d="M 70,894 Q 122,884 174,898"/>
+          <path d="M 76,912 Q 122,904 166,916"/>
+          <path d="M 88,928 Q 122,922 154,930"/>
+        </g>
+        <!-- Striped seat pad peek underneath cushion (Photo 1 detail!) -->
+        <ellipse cx="120" cy="906" rx="38" ry="19" fill="#d8dde2" stroke-width="1.8"/>
+        <line x1="92" y1="900" x2="146" y2="914" stroke="#4f5864" stroke-width="2.4"/>
+        <line x1="100" y1="894" x2="152" y2="906" stroke="#4f5864" stroke-width="2"/>
+        <!-- Oversized plush soft-grey backrest cushion -->
+        <path d="M 74,864 C 76,834 102,824 134,830 C 164,836 174,854 168,884 C 162,906 138,912 108,906 C 82,900 72,886 74,864 Z"
+              fill="#b7c0ca"/>
+        <path d="M 84,854 C 98,840 134,840 154,850" fill="none" stroke="#d8e0e8" stroke-width="3.5" opacity="0.7"/>
+        <path d="M 116,862 Q 124,874 114,888" fill="none" stroke="#858f9a" stroke-width="1.8"/>
+      </g>
+
+      <!-- Three Copper Moroccan Solar Lanterns tucked cozily by the bottom-left patio edge -->
+      <g stroke-width="2.1">
+        <circle cx="32" cy="966" r="13" fill="#9c4936"/>
+        <ellipse cx="32" cy="955" rx="6" ry="2.8" fill="#464d56"/>
+        <circle cx="64" cy="970" r="12" fill="#a8503b"/>
+        <ellipse cx="64" cy="960" rx="5.5" ry="2.6" fill="#464d56"/>
+        <circle cx="48" cy="986" r="16" fill="#bd5c42"/>
+        <ellipse cx="48" cy="972" rx="7.5" ry="3.2" fill="#464d56"/>
+        <circle cx="43" cy="984" r="4" fill="#df7b5b" stroke="none" opacity="0.5"/>
+      </g>
     </g>
   </g>
 

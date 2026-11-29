@@ -26,8 +26,8 @@
         <button type="button" class="btn btn-view-mode" id="btnViewMode" aria-label="Toggle Pan or Fit view">
           🔍 Fit All
         </button>
-        <button type="button" class="btn btn-about" id="btnAbout" aria-haspopup="dialog" aria-controls="aboutModal">
-          ℹ️ <span class="btn-label">About</span>
+        <button type="button" class="btn btn-about" id="btnAbout" aria-haspopup="dialog" aria-controls="aboutModal" title="About BiddyBoo Software">
+          ℹ️ <span class="btn-label">About</span> <span class="about-ver-chip" id="aboutBtnVersion">V1.18</span>
         </button>
       </div>
     </header>
@@ -87,9 +87,49 @@
           draggable="false"
         />
       </div>
-      <div class="about-version" id="aboutVersion">V1.17</div>
+      <div class="about-version" id="aboutVersion">V1.18</div>
       <p class="about-cast">Kandy 👓 · Rani 👑 · Raja 👼 · Billie 👼 · Milo 🎀</p>
       <p class="about-guests">Special Visitors: Hope 🦋 · Maggie 💐 · Gavin 🕶️ · Lacy 🌷 · Suky 🪷 · Max ⚒️</p>
+    </div>
+  </div>
+
+  <!-- Interactive Kitchen Wall Digital Clock & Time Control Modal (V1.18) -->
+  <div class="about-modal-backdrop" id="clockModal" role="dialog" aria-modal="true" aria-labelledby="clockModalTitle" hidden>
+    <div class="about-modal-card clock-modal-card">
+      <button type="button" class="about-close-btn" id="btnClockClose" aria-label="Close House Clock controls">&times;</button>
+      <p class="about-kicker">Kitchen Wall Clock</p>
+      <h2 class="about-title" id="clockModalTitle">House Date &amp; Time</h2>
+
+      <div class="clock-preview-box" id="clockPreviewBox">
+        <div class="clock-mode-pill" id="clockModeBadge">🟢 LIVE TIME</div>
+        <div class="clock-preview-time" id="clockPreviewTime">12:00:00</div>
+        <div class="clock-preview-date" id="clockPreviewDate">Sunday, 29 Nov 2026</div>
+      </div>
+
+      <div class="clock-inputs-grid">
+        <label class="clock-field">
+          <span>Date</span>
+          <input type="date" id="clockDateInput" />
+        </label>
+        <label class="clock-field">
+          <span>Time</span>
+          <input type="time" id="clockTimeInput" />
+        </label>
+      </div>
+
+      <div class="clock-presets" id="clockPresets" aria-label="Quick time presets">
+        <button type="button" class="clock-preset-btn" data-preset="morning">🌅 08:00</button>
+        <button type="button" class="clock-preset-btn" data-preset="afternoon">☀️ 14:30</button>
+        <button type="button" class="clock-preset-btn" data-preset="evening">🌆 19:30</button>
+        <button type="button" class="clock-preset-btn" data-preset="night">🌙 23:00</button>
+        <button type="button" class="clock-preset-btn" data-preset="xmas">🎄 Xmas</button>
+      </div>
+
+      <div class="clock-actions">
+        <button type="button" class="btn clock-btn-apply" id="btnClockApply">🕒 Set Date &amp; Time</button>
+        <button type="button" class="btn clock-btn-live" id="btnClockRevert">🔄 Revert to Live</button>
+      </div>
+      <p class="clock-footnote">Mimic any date or time for upcoming time-based house events — revert to Live anytime!</p>
     </div>
   </div>
 
@@ -106,6 +146,7 @@
   <script src="./src/cats/catSvgBuilder.js"></script>
   <script src="./src/world/roomMap.js"></script>
   <script src="./src/engine/soundFx.js"></script>
+  <script src="./src/engine/houseClock.js"></script>
   <script src="./src/world/interactiveProps.js"></script>
   <script src="./src/engine/speechLayout.js"></script>
   <script src="./src/engine/kandyAI.js"></script>

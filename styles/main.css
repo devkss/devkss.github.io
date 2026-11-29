@@ -197,9 +197,25 @@ html, body {
 .btn.btn-about {
   background: #fff9ec;
   border-radius: 999px;
-  padding: 5px 13px;
+  padding: 5px 10px 5px 12px;
   min-height: 34px;
   font-size: 13px;
+  gap: 5px;
+}
+
+.about-ver-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--gold);
+  color: var(--ink);
+  border: 1.8px solid var(--ink);
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.3px;
 }
 
 /* ==================== MAIN HOUSE STAGE ==================== */
@@ -988,6 +1004,330 @@ html, body {
   animation-duration: 0.55s;
 }
 
+/* ==================== LIVE KITCHEN WALL DIGITAL CLOCK & DATE (V1.18) ==================== */
+/* Mounted cleanly on the kitchen wall to the left of the cooker hood (x=300..420, y=177..223) */
+.kitchen-wall-clock {
+  position: absolute;
+  left: 300px;
+  top: 177px;
+  width: 120px;
+  height: 46px;
+  padding: 3px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #4b5563 0%, #2d333d 100%);
+  border: 2.5px solid var(--ink);
+  box-shadow:
+    0 3px 0 rgba(43, 30, 21, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 10;
+  display: flex;
+  align-items: stretch;
+  justify-content: stretch;
+  outline: none;
+  transition: transform 0.12s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+
+.kitchen-wall-clock:hover,
+.kitchen-wall-clock:focus-visible {
+  transform: scale(1.06);
+  border-color: #ffe156;
+  box-shadow:
+    0 0 0 2px var(--ink),
+    0 0 14px rgba(255, 225, 86, 0.85),
+    0 3px 0 rgba(43, 30, 21, 0.8);
+}
+
+.kitchen-wall-clock:active {
+  transform: scale(0.99);
+}
+
+.kwc-screen {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(180deg, #101920 0%, #192630 100%);
+  border: 1.5px solid #090e12;
+  box-shadow: inset 0 1px 4px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 1px 4px;
+  overflow: hidden;
+}
+
+.kwc-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  line-height: 1;
+}
+
+.kwc-status-dot {
+  width: 5.5px;
+  height: 5.5px;
+  border-radius: 50%;
+  background: #3df58b;
+  box-shadow: 0 0 5px #3df58b;
+  flex-shrink: 0;
+}
+
+.kwc-time {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #7df9e8;
+  text-shadow: 0 0 6px rgba(125, 249, 232, 0.72);
+  line-height: 1;
+}
+
+.kwc-colon {
+  display: inline-block;
+  transition: opacity 0.14s ease;
+}
+
+.kwc-colon.is-dim {
+  opacity: 0.32;
+}
+
+.kwc-mode-tag {
+  font-family: 'Trebuchet MS', sans-serif;
+  font-size: 7.5px;
+  font-weight: 900;
+  letter-spacing: 0.4px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: rgba(61, 245, 139, 0.18);
+  color: #6df7a9;
+  border: 1px solid rgba(109, 247, 169, 0.45);
+  line-height: 1;
+}
+
+.kwc-date {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  color: #ffd76a;
+  text-shadow: 0 0 4px rgba(255, 215, 106, 0.48);
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* Simulated custom-time amber/violet glow on kitchen wall clock */
+.kitchen-wall-clock.is-simulated .kwc-status-dot {
+  background: #ffbe3b;
+  box-shadow: 0 0 6px #ffbe3b;
+}
+
+.kitchen-wall-clock.is-simulated .kwc-time {
+  color: #ffe37a;
+  text-shadow: 0 0 7px rgba(255, 227, 122, 0.75);
+}
+
+.kitchen-wall-clock.is-simulated .kwc-mode-tag {
+  background: rgba(255, 190, 59, 0.28);
+  color: #ffe27a;
+  border-color: rgba(255, 210, 96, 0.7);
+}
+
+.kitchen-wall-clock.is-simulated .kwc-date {
+  color: #9de8ff;
+}
+
+.kwc-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%) translateY(4px);
+  background: linear-gradient(180deg, #fffdf4 0%, #ffefc2 100%);
+  color: var(--ink);
+  border: 2.2px solid var(--ink);
+  border-radius: 999px;
+  padding: 3px 10px;
+  box-shadow: 0 2.5px 0 var(--ink);
+  font-family: 'Comic Sans MS', 'Trebuchet MS', sans-serif;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  z-index: 30;
+}
+
+.kitchen-wall-clock:hover .kwc-tip,
+.kitchen-wall-clock:focus-visible .kwc-tip {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ==================== HOUSE CLOCK TIME-CONTROL MODAL (V1.18) ==================== */
+.clock-modal-card {
+  max-width: 400px;
+  gap: 11px;
+}
+
+.clock-preview-box {
+  width: 100%;
+  background: linear-gradient(180deg, #121c24 0%, #1c2c38 100%);
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  padding: 12px 14px 10px;
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.6), 0 3px 0 rgba(43, 30, 21, 0.25);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.clock-mode-pill {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.7px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(61, 245, 139, 0.16);
+  color: #6ef7ac;
+  border: 1.5px solid rgba(110, 247, 172, 0.45);
+}
+
+.clock-mode-pill.is-simulated {
+  background: rgba(255, 196, 61, 0.24);
+  color: #ffe175;
+  border-color: rgba(255, 218, 102, 0.72);
+}
+
+.clock-preview-time {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #7df9e8;
+  text-shadow: 0 0 10px rgba(125, 249, 232, 0.55);
+  line-height: 1.05;
+}
+
+.clock-preview-box.is-simulated .clock-preview-time {
+  color: #ffe37a;
+  text-shadow: 0 0 10px rgba(255, 227, 122, 0.55);
+}
+
+.clock-preview-date {
+  font-size: 13px;
+  font-weight: 800;
+  color: #ffd76a;
+  letter-spacing: 0.4px;
+}
+
+.clock-preview-box.is-simulated .clock-preview-date {
+  color: #9de8ff;
+}
+
+.clock-inputs-grid {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.clock-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 900;
+  color: #5c402c;
+}
+
+.clock-field input {
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 10px;
+  border: 2.3px solid var(--ink);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 rgba(43, 30, 21, 0.22);
+}
+
+.clock-presets {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.clock-preset-btn {
+  background: #fff2cc;
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 2px 0 var(--ink);
+  transition: transform 0.08s ease, background 0.14s ease;
+}
+
+.clock-preset-btn:hover {
+  background: var(--gold);
+  transform: translateY(-1px);
+}
+
+.clock-preset-btn:active {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 var(--ink);
+}
+
+.clock-actions {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.clock-btn-apply {
+  background: var(--gold);
+  border-radius: 12px;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.clock-btn-live {
+  background: #dff7e6;
+  border-radius: 12px;
+  justify-content: center;
+  font-size: 13px;
+}
+
+.clock-btn-live:disabled {
+  opacity: 0.55;
+  cursor: default;
+  transform: none;
+}
+
+.clock-footnote {
+  font-size: 11px;
+  font-weight: 700;
+  color: #6b503c;
+  line-height: 1.3;
+}
+
 .disco-party-overlay {
   position: absolute;
   inset: 0;
@@ -1422,11 +1762,18 @@ html, body {
   .btn.btn-about {
     width: 100%;
     min-height: 28px;
-    padding: 3px 5px;
+    padding: 3px 4px;
     border-radius: 10px;
-    font-size: 11px;
+    font-size: 10.5px;
     border-width: 2px;
     box-shadow: 0 2px 0 var(--ink);
+    gap: 2px;
+  }
+  .btn.btn-about .btn-label { display: none; }
+  .about-ver-chip {
+    padding: 0 4px;
+    font-size: 9.5px;
+    border-width: 1.4px;
   }
 
   /* Center 100% Full-Height Maximized House Stage */
@@ -1538,8 +1885,9 @@ html, body {
 
   /* Move pet statuses to dedicated tap cards right below the house! */
   .hud-cats { display: none; }
-  .btn.btn-view-mode { display: inline-flex; min-height: 34px; padding: 4px 10px; font-size: 12px; }
-  .btn.btn-about { min-height: 34px; padding: 4px 10px; font-size: 12px; }
+  .brand-pill { font-size: 13.5px; padding: 4px 11px 4px 8px; }
+  .btn.btn-view-mode { display: inline-flex; min-height: 34px; padding: 4px 9px; font-size: 12px; }
+  .btn.btn-about { min-height: 34px; padding: 4px 8px; font-size: 12px; gap: 4px; }
   .mobile-cat-deck { display: grid; }
 
   .hint-text {
@@ -1615,11 +1963,13 @@ html, body {
   }
 }
 
-/* Extra-narrow phones (320px–400px: iPhone SE / compact Android) */
-@media (max-width: 400px) and (orientation: portrait) {
+/* Compact portrait phones (320px–480px: Pixel, iPhone, Galaxy) — keep brand + Fit All + About V1.xx 100% flush with zero overflow! */
+@media (max-width: 480px) and (orientation: portrait) {
   .brand-pill { font-size: 13px; padding: 4px 10px 4px 8px; }
-  .btn.btn-view-mode { padding: 4px 8px; font-size: 11px; }
-  .btn.btn-about { padding: 4px 8px; font-size: 11px; }
+  .btn.btn-view-mode { padding: 4px 8px; font-size: 11.5px; }
+  .btn.btn-about { padding: 4px 7px; font-size: 11.5px; gap: 3px; }
+  .btn.btn-about .btn-label { display: none; }
+  .btn.btn-about .about-ver-chip { padding: 1px 6px; font-size: 10.5px; }
   .action-buttons .btn { font-size: 11px; gap: 3px; padding: 5px 2px; }
   .mobile-cat-card { padding: 4px 7px; }
   .mobile-cat-card-head { font-size: 12px; }
