@@ -134,9 +134,10 @@ function renderKandyHead(p, opts) {
 }
 
 // Broader, cozier sand/beige pullover hoodie torso (with soft draped hood, drawstrings & kangaroo pocket!)
-function renderHoodieTorso(p, tx, ty, lean = 0, drawSwing = 0) {
+function renderHoodieTorso(p, tx, ty, lean = 0, drawSwing = 0, pivotWaist = false) {
+  const rot = pivotWaist ? `rotate(${lean.toFixed(1)}, 0, 92)` : `rotate(${lean.toFixed(1)})`;
   return `
-    <g transform="translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) rotate(${lean.toFixed(1)})">
+    <g transform="translate(${tx.toFixed(1)}, ${ty.toFixed(1)}) ${rot}">
       <!-- Draped hoodie hood collar behind neck/shoulders -->
       <path d="M -32,-4 C -40,6 -33,19 -17,20 L 18,20 C 33,18 37,6 28,-4 C 17,-12 -17,-12 -32,-4 Z"
             fill="${p.hoodieDark}" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round"/>
@@ -245,6 +246,33 @@ function renderArm(p, sx, sy, ex, ey, hx, hy, isFar = false, handStyle = 'normal
       <ellipse cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" rx="7.8" ry="10.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.3"/>
       <path d="M ${(hx - 3).toFixed(1)},${(hy - 8).toFixed(1)} L ${(hx - 4).toFixed(1)},${(hy - 16).toFixed(1)} M ${(hx + 1).toFixed(1)},${(hy - 9).toFixed(1)} L ${(hx + 1).toFixed(1)},${(hy - 17).toFixed(1)} M ${(hx + 5).toFixed(1)},${(hy - 7).toFixed(1)} L ${(hx + 6).toFixed(1)},${(hy - 14).toFixed(1)}"
             stroke="${OUTLINE}" stroke-width="2.3" stroke-linecap="round"/>
+    `;
+  } else if (handStyle === 'gamepad') {
+    handExtra = `
+      <g transform="translate(${(hx + 8).toFixed(1)}, ${(hy - 3).toFixed(1)}) rotate(-8)">
+        <path d="M -15,-6 C -11,-11 11,-11 15,-6 L 19,6 C 20,11 13,13 9,8 L 5,4 L -5,4 L -9,8 C -13,13 -20,11 -19,6 Z"
+              fill="#2a3040" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round"/>
+        <path d="M -11,-2 L -7,-2 M -9,-4 L -9,0" stroke="#e2e8f0" stroke-width="2.2" stroke-linecap="round"/>
+        <circle cx="8" cy="-3.5" r="1.8" fill="#5ce1e6"/>
+        <circle cx="11.5" cy="-1" r="1.8" fill="#ff5e78"/>
+        <circle cx="8" cy="1.2" r="1.8" fill="#ffe156"/>
+        <circle cx="4.8" cy="-1" r="1.8" fill="#4fe078"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
+  } else if (handStyle === 'popcorn') {
+    handExtra = `
+      <g transform="translate(${(hx + 8).toFixed(1)}, ${(hy - 12).toFixed(1)}) rotate(-5)">
+        <circle cx="-8" cy="-12" r="5.5" fill="#fff5b8" stroke="${OUTLINE}" stroke-width="1.8"/>
+        <circle cx="0" cy="-15" r="6.2" fill="#ffe878" stroke="${OUTLINE}" stroke-width="1.8"/>
+        <circle cx="8" cy="-12" r="5.5" fill="#fff5b8" stroke="${OUTLINE}" stroke-width="1.8"/>
+        <polygon points="-12,-9 12,-9 9,13 -9,13" fill="#ffffff" stroke="${OUTLINE}" stroke-width="2.1" stroke-linejoin="round"/>
+        <polygon points="-10,-9 -5,-9 -4,13 -8,13" fill="#d93232"/>
+        <polygon points="-1,-9 3,-9 2.5,13 -1,13" fill="#d93232"/>
+        <polygon points="7,-9 11,-9 8.5,13 6,13" fill="#d93232"/>
+        <polygon points="-12,-9 12,-9 9,13 -9,13" fill="none" stroke="${OUTLINE}" stroke-width="2.1" stroke-linejoin="round"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
     `;
   } else if (handStyle === 'wine') {
     handExtra = `
@@ -683,6 +711,58 @@ function renderKandySVG(pose = {}) {
       ${renderArm(p, 88, torsoY + 16, 74, torsoY + 46, 86, torsoY + 64, false)}
     `;
     speechY = headY - 56;
+  } else if (posture === 'jp_bow') {
+    // Respectful warm Japanese-style bow greeting for godson Max returning from Japan!
+    const bowDepth = 20 + Math.sin(phase * 2.2) * 4;
+    const torsoY = 106;
+    const rad = (bowDepth * Math.PI) / 180;
+    const shDx = Math.sin(rad) * 74;
+    const shDy = 92 - Math.cos(rad) * 74;
+    const headX = 106 + Math.sin(rad) * 116;
+    const headY = (torsoY + 92) - Math.cos(rad) * 116;
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="40" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 106 + shDx + 14, torsoY + shDy + 4, 106 + shDx + 12, torsoY + shDy + 44, 126, 212, true)}
+      ${renderJeansPelvis(p, 106, 198)}
+      ${renderLeg(p, 116, 198, 118, 246, 120, 295, true)}
+      ${renderLeg(p, 96, 198, 94, 246, 94, 295, false)}
+      ${renderHoodieTorso(p, 106, torsoY, bowDepth, 4, true)}
+      ${renderKandyHead(p, { cx: headX, cy: headY, tilt: bowDepth * 0.72, mood: 'happy', blink: 1, lookY: 0.8 })}
+      ${renderArm(p, 106 + shDx - 16, torsoY + shDy + 6, 106 + shDx - 12, torsoY + shDy + 46, 106, 214, false)}
+    `;
+    speechY = headY - 58;
+    speechX = headX;
+  } else if (posture === 'armchair_game') {
+    // Seated in the navy armchair mashing a video game controller defending Man Utd vs Max!
+    const mash = Math.sin(phase * 9.5) * 4.5;
+    const lean = 7 + Math.cos(phase * 3.0) * 3;
+    const headY = 102 + breath * 0.5;
+    bodySvg = `
+      ${renderArm(p, 128, 150, 154, 174, 168, 168 + mash, true, 'gamepad')}
+      ${renderJeansPelvis(p, 104, 220)}
+      ${renderLeg(p, 114, 220, 148, 228, 144, 288, true)}
+      ${renderLeg(p, 96, 222, 132, 232, 126, 290, false)}
+      ${renderHoodieTorso(p, 104, 130 + breath * 0.4, lean, 1, true)}
+      ${renderKandyHead(p, { cx: 116, cy: headY, tilt: lean * 0.5, mood: mood || 'laugh', blink, lookY: 0.15 })}
+      ${renderArm(p, 94, 152, 122, 180, 154, 172 - mash * 0.6, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 114;
+  } else if (posture === 'armchair_movie') {
+    // Seated comfortably in the navy armchair eating popcorn & watching Marvel movies hyped for Doomsday!
+    const munch = Math.max(0, Math.sin(phase * 2.1 + 1.2)) * 20;
+    const headY = 106 + breath * 0.5;
+    bodySvg = `
+      ${renderArm(p, 126, 152, 152, 176, 164, 170, true, 'popcorn')}
+      ${renderJeansPelvis(p, 104, 220)}
+      ${renderLeg(p, 114, 220, 148, 228, 144, 288, true)}
+      ${renderLeg(p, 96, 222, 132, 232, 126, 290, false)}
+      ${renderHoodieTorso(p, 100, 134 + breath * 0.4, -5, -1)}
+      ${renderKandyHead(p, { cx: 100, cy: headY, tilt: -3, mood: 'laugh', blink })}
+      ${renderArm(p, 80, 154, 108, 180 - munch * 0.4, 130 - munch * 0.7, 166 - munch * 1.1, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 102;
   } else if (posture === 'armchair_wine') {
     // Seated comfortably in the navy armchair sipping ruby red wine & chatting warmly with sister Suky!
     const sip = Math.max(0, Math.sin(phase * 1.45)) * 14;

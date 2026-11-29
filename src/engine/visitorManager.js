@@ -46,6 +46,12 @@ const SUKY_GREET_SECONDS = 3.6;
 const SUKY_CLEAN_SECONDS = 15.0;
 const SUKY_SOFA_WINE_SECONDS = 16.0;
 
+// Max (Kandy's 24-year-old godson & Maggie's son — West Ham, Japan & Marvel Doomsday!) timing constants
+const MAX_BOW_SECONDS = 3.8;
+const MAX_MILO_REUNION_SECONDS = 4.6;
+const MAX_GAME_SECONDS = 15.0;
+const MAX_MOVIE_SECONDS = 15.0;
+
 function rand(lo, hi) {
   return lo + Math.random() * (hi - lo);
 }
@@ -134,6 +140,11 @@ class VisitorActor {
       const cheers = ['60 & fabulous! 🪷', 'Let me tidy up in here! ✨', 'Still single, brother?! 💍😂', 'Cheers Kandy! 🍷'];
       this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
       if (this.sim.soundFx.playTidySparkle) this.sim.soundFx.playTidySparkle({ forced: true });
+    } else if (this.id === 'max') {
+      this.sim.world.spawnParticles(this.x, this.y - 165, 'confetti', 6);
+      const cheers = ['Konnichiwa!! 🇯🇵', 'Come on you Irons!! ⚒️', "Can't wait for Doomsday!! 🎬", 'Love Milo & the cats! ♥'];
+      this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
+      if (this.sim.soundFx.playJpChime) this.sim.soundFx.playJpChime({ forced: true });
     } else {
       this.sim.world.spawnParticles(this.x, this.y - 140, 'confetti', 6);
       const cheers = ['Hi!! 🦋', 'Look at my holo! ✨', 'Kandy is the best!', 'So much fun! 🎉'];
@@ -278,6 +289,8 @@ class VisitorManager {
     this._sukySavedPosture = '';
     this._sukySavedMood = '';
     this._sukySavedStatus = '';
+    this._miloFollowingMax = false;
+    this._miloFollowTick = 0;
 
     // First visitor drops by naturally ~24 seconds after load (gives Rani's opening door service plenty of space!)
     this.nextVisitCooldown = 24.0;
@@ -452,6 +465,21 @@ class VisitorManager {
         this.sim.world.setDoorOpen('front', false);
         this.sim.soundFx.playDoorClose({ forced: true });
         this._startSukyGreeting();
+      });
+    } else if (this.activeId === 'max') {
+      kandy.setSpeech('OKAERI, MAX-SAN!! 🇯🇵⚒️');
+      kandy.setStatus('Welcoming godson Max Japanese style!');
+      kandy._dirtyPose = true;
+
+      this._miloFollowingMax = false;
+      this._miloFollowTick = 0;
+      this.activeVisitor.setSpeech('Konnichiwa Kandy!! 🇯🇵');
+      this.activeVisitor.setStatus('Arriving home from Japan! 🇯🇵');
+      this.activeVisitor.walkToFloor(1060, 656, 140, () => {
+        if (this.phase !== 'entering') return;
+        this.sim.world.setDoorOpen('front', false);
+        this.sim.soundFx.playDoorClose({ forced: true });
+        this._startMaxJapaneseBow();
       });
     } else {
       // HOPE arrival!
@@ -1892,6 +1920,377 @@ class VisitorManager {
   }
 
   // =========================================================================
+  // VISITOR #6: MAX ⚒️ (Kandy's 24-Year-Old Godson & Maggie's Son —
+  //   Japanese Bow Welcome, Ecstatic Milo Follows Him Everywhere, Friendly Cats,
+  //   West Ham vs Man Utd TV Video Games & Marvel Avengers: Doomsday Movie Night!)
+  // =========================================================================
+  _updateMiloFollowingMax(dt) {
+    if (this.activeId !== 'max' || !this._miloFollowingMax) return;
+    if (!this.activeVisitor || !this.activeVisitor.visible) return;
+    if (this.phase === 'idle' || this.phase === 'ringing' || this.phase === 'max_milo_reunion') return;
+
+    const milo = this.sim.cats.milo;
+    const max = this.activeVisitor;
+    if (!milo) return;
+
+    milo.visible = true;
+    milo.el.style.opacity = '1';
+    milo.inSocialScript = true;
+    if (milo.underBlanket) milo.setUnderBlanket(false);
+
+    this._miloFollowTick += dt;
+    if (this._miloFollowTick < 0.4) return;
+    this._miloFollowTick = 0;
+
+    const isSeated = this.phase === 'max_gaming' || this.phase === 'max_marvel_movie';
+    const target = isSeated
+      ? ROOM.clampToWalkableFloor(max.x - 52, 706)
+      : ROOM.clampToWalkableFloor(max.x - 58, max.y + 18);
+    const dist = Math.hypot(milo.x - target.x, milo.y - target.y);
+
+    if (dist > 54 && milo.state !== 'walking' && milo.state !== 'jumping') {
+      milo.releaseSpot();
+      milo.setStatus('Ecstatically following Max everywhere!! ♥');
+      milo.walkToFloor(target.x, target.y, 'run', () => {
+        if (!this._miloFollowingMax || this.activeId !== 'max') return;
+        milo.state = 'following_max';
+        milo.facing = max.x >= milo.x ? 1 : -1;
+        milo.posture = 'sit';
+        milo.mood = 'playful';
+        milo.speed = 0;
+        milo.currentVel = 0;
+        milo.setSpeech(Math.random() < 0.5 ? 'MAX!! ♥' : 'ARF! ♥');
+        milo.setStatus('Loyally beside Max!! ♥');
+        milo._dirtyPose = true;
+      });
+    } else if (dist <= 54 && milo.state !== 'walking' && milo.state !== 'jumping') {
+      milo.state = 'following_max';
+      milo.facing = max.x >= milo.x ? 1 : -1;
+      if (milo.posture !== 'sit' && milo.posture !== 'party_trick') {
+        milo.posture = 'sit';
+        milo.mood = 'playful';
+        milo._dirtyPose = true;
+      }
+    }
+  }
+
+  _releaseMiloFromMax() {
+    this._miloFollowingMax = false;
+    const milo = this.sim.cats.milo;
+    if (!milo) return;
+    milo.inSocialScript = false;
+    milo.visible = true;
+    milo.el.style.opacity = '1';
+    milo.waypoints = [];
+    milo.onArrive = null;
+    milo.state = 'action';
+    milo.activeAction = 'sit';
+    milo.posture = 'sit';
+    milo.mood = 'happy';
+    milo.facing = 1;
+    milo.stateTimer = 2.6;
+    milo.setSpeech('ARF! Bye Max! ♥');
+    milo.setStatus('Waving goodbye to Max! ♥');
+    milo._dirtyPose = true;
+  }
+
+  _startMaxJapaneseBow() {
+    const kandy = this.sim.kandy;
+    const max = this.activeVisitor;
+    if (!kandy || !max) return;
+
+    this.sim.world.setDoorOpen('front', false);
+    this.phase = 'max_jp_bow';
+    this.phaseTimer = MAX_BOW_SECONDS;
+    this._tick = 0;
+
+    max.waypoints = [];
+    max.onArrive = null;
+    max.facing = -1;
+    max.posture = 'stand';
+    max.setSpeech('Konnichiwa Kandy!! 🇯🇵');
+    max.setStatus('Bowing Japanese style to Kandy! 🇯🇵');
+    max._dirtyPose = true;
+
+    if (kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.walkToFloor(922, 656, 150, () => {
+        if (this.phase !== 'max_jp_bow') return;
+        kandy.facing = 1;
+        kandy.posture = 'jp_bow';
+        kandy.mood = 'happy';
+        kandy.setSpeech('Okaeri, Max-san!! Konnichiwa! 🇯🇵');
+        kandy.setStatus('Welcoming Max Japanese style! 🇯🇵');
+        kandy._dirtyPose = true;
+
+        max.facing = -1;
+        max.posture = 'jp_bow';
+        max.mood = 'happy';
+        max.setSpeech('Konnichiwa Kandy!! Back from Japan! 🇯🇵⚒️');
+        max._dirtyPose = true;
+
+        this.sim.soundFx.playJpChime({ forced: true });
+        this.sim.world.spawnBurst(998, 286, 'KONNICHIWA! 🇯🇵', '#ffe0ee');
+        this.sim.world.spawnParticles(998, 490, 'confetti', 10);
+      });
+    }
+  }
+
+  _startMaxMiloReunion() {
+    const kandy = this.sim.kandy;
+    const max = this.activeVisitor;
+    const milo = this.sim.cats.milo;
+    if (!max) return;
+
+    this.phase = 'max_milo_reunion';
+    this.phaseTimer = MAX_MILO_REUNION_SECONDS;
+    this._tick = 0;
+    this._miloFollowingMax = true;
+
+    max.waypoints = [];
+    max.onArrive = null;
+    max.facing = -1;
+    max.posture = 'pet_love';
+    max.mood = 'laugh';
+    max.setSpeech('MILO!! Missed you buddy!! ♥');
+    max.setStatus('Ecstatic reunion with Milo!! ♥');
+    max._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.facing = 1;
+      kandy.posture = 'stand';
+      kandy.mood = 'laugh';
+      kandy.holding = 'thumbsup';
+      kandy.setSpeech('Look how ecstatic Milo is!! ♥');
+      kandy.setStatus('Watching ecstatic Milo greet Max');
+      kandy._dirtyPose = true;
+    }
+
+    if (milo) {
+      if (this.sim.activeSocialScript) {
+        for (const cid of ['rani', 'raja', 'billie', 'milo']) {
+          const c = this.sim.cats[cid];
+          if (c && c.inSocialScript && c.state !== 'rani_outside_trip') {
+            c.inSocialScript = false;
+            c.setSpeech('');
+          }
+        }
+        this.sim.activeSocialScript = null;
+      }
+
+      milo.inSocialScript = true;
+      milo.visible = true;
+      milo.el.style.opacity = '1';
+      milo.setUnderBlanket(false);
+      milo.releaseSpot();
+      milo.waypoints = [];
+      milo.onArrive = null;
+      milo.jumpData = null;
+
+      milo.setSpeech('MAX!! ARF ARF!! 🎀♥');
+      milo.setStatus('Ecstatically sprinting to Max!! ♥');
+      this.sim.soundFx.playHappyBark({ forced: true });
+
+      const pt = ROOM.clampToWalkableFloor(max.x - 56, max.y + 12);
+      milo.walkToFloor(pt.x, pt.y, 'run', () => {
+        if (this.activeId !== 'max') return;
+        milo.state = 'following_max';
+        milo.facing = 1;
+        milo.posture = 'party_trick';
+        milo.mood = 'playful';
+        milo.setSpeech('MAX IS HERE!! ARF!! ♥');
+        milo.setStatus('Ecstatically following Max!! ♥');
+        milo._dirtyPose = true;
+        this.sim.soundFx.playHappyBark({ forced: true });
+        this.sim.world.spawnParticles(milo.x, milo.y - 60, 'heart', 6);
+      });
+    }
+  }
+
+  _startMaxMoveToGame() {
+    const kandy = this.sim.kandy;
+    const max = this.activeVisitor;
+    if (!max) return;
+
+    this.phase = 'max_move_game';
+    this.phaseTimer = 8.0;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    this._furnitureReserved = true;
+    this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    max.setSpeech('TV gaming! West Ham vs Man Utd!! 🎮⚒️');
+    max.setStatus('Heading to sofa for TV video games! 🎮');
+    max.walkToFloor(sofaSpot.x, sofaSpot.y, 138, () => {
+      if (this.phase !== 'max_move_game') return;
+      this._hopeReady = true;
+      max.x = sofaSpot.x; max.y = sofaSpot.y;
+      max.scale = ROOM.depthScale(max.y) * (max.profile.scale || 1.03);
+      max.facing = sofaSpot.facing;
+      max.posture = 'sofa_game';
+      max.mood = 'excited';
+      max._dirtyPose = true;
+      if (this._kandyReady) this._beginMaxGaming();
+    });
+
+    if (kandy && kandy.flushQueuedDoorRequest()) return;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech('Man Utd will crush you, Max!! 🔴🎮');
+      kandy.setStatus('Grabbing controllers for TV gaming');
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 142, () => {
+        if (this.phase !== 'max_move_game') return;
+        this._kandyReady = true;
+        kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+        kandy.scale = ROOM.depthScale(kandy.y);
+        kandy.facing = chairSpot.facing;
+        kandy.posture = 'armchair_game';
+        kandy.mood = 'laugh';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginMaxGaming();
+      });
+    }
+  }
+
+  _beginMaxGaming() {
+    const kandy = this.sim.kandy;
+    const max = this.activeVisitor;
+    if (!max) return;
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    this.phase = 'max_gaming';
+    this.phaseTimer = MAX_GAME_SECONDS; // 15s TV video gaming + West Ham vs Man Utd rivalry!
+    this._beatIdx = 0;
+    this._tick = 0;
+
+    this._furnitureReserved = true;
+    this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+    this.sim.world.setTvOn(true);
+
+    max.waypoints = [];
+    max.onArrive = null;
+    max.x = sofaSpot.x; max.y = sofaSpot.y;
+    max.scale = ROOM.depthScale(max.y) * (max.profile.scale || 1.03);
+    max.facing = sofaSpot.facing;
+    max.posture = 'sofa_game';
+    max.mood = 'excited';
+    max.setSpeech('Come on you Irons!! ⚒️🎮');
+    max.setStatus('Playing video games — West Ham vs Man Utd! 🎮');
+    max._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+      kandy.scale = ROOM.depthScale(kandy.y);
+      kandy.facing = chairSpot.facing;
+      kandy.posture = 'armchair_game';
+      kandy.mood = 'laugh';
+      kandy.setSpeech('GLORY GLORY MAN UTD!! 🔴🎮');
+      kandy.setStatus('Playing video games & debating football with Max!');
+      kandy._dirtyPose = true;
+    }
+
+    this.sim.soundFx.playGameBlip({ forced: true });
+  }
+
+  _beginMaxMarvelMovie() {
+    const kandy = this.sim.kandy;
+    const max = this.activeVisitor;
+    if (!max) return;
+
+    const sofaSpot = ROOM.KANDY_SPOTS.sofa_maggie;
+    const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+
+    this.phase = 'max_marvel_movie';
+    this.phaseTimer = MAX_MOVIE_SECONDS; // 15s watching Marvel films & hyped for Avengers: Doomsday!
+    this._beatIdx = 0;
+    this._tick = 0;
+
+    this._furnitureReserved = true;
+    this.sim.world.setTvOn(true);
+
+    max.waypoints = [];
+    max.onArrive = null;
+    max.x = sofaSpot.x; max.y = sofaSpot.y;
+    max.scale = ROOM.depthScale(max.y) * (max.profile.scale || 1.03);
+    max.facing = sofaSpot.facing;
+    max.posture = 'sofa_movie';
+    max.mood = 'laugh';
+    max.setSpeech('Marvel movie marathon time!! 🍿🎬');
+    max.setStatus('Watching Marvel films — hyped for Doomsday! 🎬');
+    max._dirtyPose = true;
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.waypoints = [];
+      kandy.onArrive = null;
+      kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+      kandy.scale = ROOM.depthScale(kandy.y);
+      kandy.facing = chairSpot.facing;
+      kandy.posture = 'armchair_movie';
+      kandy.mood = 'laugh';
+      kandy.setSpeech('Popcorn ready! Love Marvel! 🍿✨');
+      kandy.setStatus('Watching Marvel films with Max! 🎬');
+      kandy._dirtyPose = true;
+    }
+
+    this.sim.soundFx.playHeroChime({ forced: true });
+  }
+
+  _startMaxGoodbye() {
+    if (this._furnitureReserved) {
+      this._furnitureReserved = false;
+      this.sim.releaseFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
+    }
+    this.sim.world.setTvOn(false);
+
+    const kandy = this.sim.kandy;
+    const max = this.activeVisitor;
+    if (!max) return;
+
+    this.phase = 'move_exit';
+    this.phaseTimer = 7.0;
+    this._hopeReady = false;
+    this._kandyReady = false;
+
+    max.setSpeech('Mata ne, Kandy!! Bye Milo!! 🇯🇵⚒️');
+    max.setStatus('Heading to the front door with Milo!');
+    max.walkToFloor(1112, 612, 138, () => {
+      if (this.phase !== 'move_exit') return;
+      this._hopeReady = true;
+      max.facing = 1;
+      max.posture = 'stand';
+      max._dirtyPose = true;
+      if (this._kandyReady) this._beginLeavingDoor();
+    });
+
+    if (kandy && kandy.state !== 'door_service') {
+      kandy.resumeVisitorHost(this);
+      kandy.setSpeech('Safe trip to Japan, Max-san! 🔴♥');
+      kandy.setStatus('Walking godson Max to the door');
+      const sp = ROOM.KANDY_SPOTS.front_door_service;
+      kandy.walkToFloor(sp.x, sp.y, 144, () => {
+        if (this.phase !== 'move_exit') return;
+        this._kandyReady = true;
+        kandy.facing = 1;
+        kandy.posture = 'stand';
+        kandy._dirtyPose = true;
+        if (this._hopeReady) this._beginLeavingDoor();
+      });
+    }
+  }
+
+  // =========================================================================
   // VISITOR #1: HOPE 🦋 (Excited Jump, 15s Cards, Cuddle Pile, 15s VR Co-Op!)
   // =========================================================================
   _triggerHopePetReactionsOnArrival() {
@@ -2248,6 +2647,7 @@ class VisitorManager {
     const isMaggie = this.activeId === 'maggie';
     const isLacy = this.activeId === 'lacy';
     const isSuky = this.activeId === 'suky';
+    const isMax = this.activeId === 'max';
     if (kandy && kandy.state !== 'door_service') {
       kandy.resumeVisitorHost(this);
       kandy.waypoints = [];
@@ -2257,10 +2657,12 @@ class VisitorManager {
       kandy.mood = 'fond';
       kandy.setSpeech(isMaggie ? 'Bye Maggie! Lovely catch-up! ♥'
         : (isLacy ? 'Bye Lacy! 🌷'
-          : (isSuky ? 'Love you sis! Bye! ♥' : 'Bye Hope! Come back soon! ♥')));
+          : (isSuky ? 'Love you sis! Bye! ♥'
+            : (isMax ? 'Sayonara Max! Glory Man Utd! 🔴' : 'Bye Hope! Come back soon! ♥'))));
       kandy.setStatus(isMaggie ? 'Saying goodbye to Maggie'
         : (isLacy ? 'Saying goodbye to Lacy'
-          : (isSuky ? 'Saying goodbye to sister Suky' : 'Saying goodbye to Hope')));
+          : (isSuky ? 'Saying goodbye to sister Suky'
+            : (isMax ? 'Saying goodbye to godson Max' : 'Saying goodbye to Hope'))));
       kandy._dirtyPose = true;
     }
 
@@ -2271,9 +2673,10 @@ class VisitorManager {
     if (isLacy) visitor.holding = 'lego_flower';
     visitor.setSpeech(isMaggie ? 'Bye Kandy! Bye Milo! 💐'
       : (isLacy ? 'Taking it home! 🌷'
-        : (isSuky ? 'Call that girl, Kandy! 💍🪷' : 'Bye Kandy! 🦋')));
+        : (isSuky ? 'Call that girl, Kandy! 💍🪷'
+          : (isMax ? 'Mata ne! Come on Irons! 🇯🇵⚒️' : 'Bye Kandy! 🦋'))));
     visitor.setStatus('Heading home!');
-    visitor.walkToFloor(1152, 578, isMaggie || isLacy || isSuky ? 132 : 145, () => {
+    visitor.walkToFloor(1152, 578, isMaggie || isLacy || isSuky || isMax ? 134 : 145, () => {
       if (this.activeVisitor) {
         this.activeVisitor.visible = false;
         this.activeVisitor.el.style.opacity = '0';
@@ -2285,8 +2688,13 @@ class VisitorManager {
     const wasMaggie = this.activeId === 'maggie';
     const wasGavin = this.activeId === 'gavin';
     const wasLacy = this.activeId === 'lacy';
+    const wasMax = this.activeId === 'max';
     this._releaseCuddleCats();
     this._releaseGavinPartyPets();
+    if (wasMax || this._miloFollowingMax) {
+      this._releaseMiloFromMax();
+      this.sim.world.setTvOn(false);
+    }
     this.sim.world.setDiscoMode(false);
     this.sim.world.setFloorPuzzle(false);
     if (this._furnitureReserved) {
@@ -2567,6 +2975,31 @@ class VisitorManager {
         kandy.posture = 'armchair_wine';
         kandy._dirtyPose = true;
       });
+    } else if (this.phase === 'max_jp_bow') {
+      kandy.walkToFloor(942, 656, 150, () => {
+        if (this.phase !== 'max_jp_bow') return;
+        kandy.facing = 1; kandy.posture = 'jp_bow'; kandy._dirtyPose = true;
+      });
+    } else if (this.phase === 'max_milo_reunion') {
+      kandy.facing = 1; kandy.posture = 'stand'; kandy.holding = 'thumbsup'; kandy._dirtyPose = true;
+    } else if (this.phase === 'max_move_game') {
+      const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 145, () => {
+        if (this.phase !== 'max_move_game') return;
+        this._kandyReady = true;
+        if (this._hopeReady) this._beginMaxGaming();
+      });
+    } else if (this.phase === 'max_gaming' || this.phase === 'max_marvel_movie') {
+      const chairSpot = ROOM.KANDY_SPOTS.armchair_coffee;
+      const targetPosture = this.phase === 'max_gaming' ? 'armchair_game' : 'armchair_movie';
+      kandy.walkToFloor(chairSpot.x, chairSpot.y, 145, () => {
+        if (this.phase !== 'max_gaming' && this.phase !== 'max_marvel_movie') return;
+        kandy.x = chairSpot.x; kandy.y = chairSpot.y;
+        kandy.scale = ROOM.depthScale(kandy.y);
+        kandy.facing = chairSpot.facing;
+        kandy.posture = targetPosture;
+        kandy._dirtyPose = true;
+      });
     } else if (this.phase === 'move_exit') {
       const sp = ROOM.KANDY_SPOTS.front_door_service;
       kandy.walkToFloor(sp.x, sp.y, 150, () => {
@@ -2587,6 +3020,7 @@ class VisitorManager {
       this.activeVisitor.update(dt);
     }
     this._updateSukyPetStartle(dt);
+    this._updateMiloFollowingMax(dt);
 
     if (this.phase === 'idle') {
       if (this._pendingDoorbellAfterRani && !this._isDoorBusyWithRani()) {
@@ -2627,6 +3061,9 @@ class VisitorManager {
         } else if (this.activeId === 'suky') {
           if (this.activeVisitor) { this.activeVisitor.x = 1042; this.activeVisitor.y = 656; }
           this._startSukyGreeting();
+        } else if (this.activeId === 'max') {
+          if (this.activeVisitor) { this.activeVisitor.x = 1060; this.activeVisitor.y = 656; }
+          this._startMaxJapaneseBow();
         } else {
           if (this.activeVisitor) { this.activeVisitor.x = 1062; this.activeVisitor.y = 668; }
           this._startExcitedJumpGreeting();
@@ -3020,6 +3457,70 @@ class VisitorManager {
       }
 
       if (this.phaseTimer <= 0) this._startSukyGoodbye();
+    // ---------- MAX PHASES ----------
+    } else if (this.phase === 'max_jp_bow') {
+      if (this.phaseTimer <= 0) this._startMaxMiloReunion();
+    } else if (this.phase === 'max_milo_reunion') {
+      if (this._tick >= 1.8) {
+        this._tick = 0;
+        const milo = this.sim.cats.milo;
+        if (milo) this.sim.world.spawnParticles(milo.x, milo.y - 58, 'heart', 4);
+        this.sim.soundFx.playHappyBark();
+      }
+      if (this.phaseTimer <= 0) this._startMaxMoveToGame();
+    } else if (this.phase === 'max_move_game') {
+      if (this.phaseTimer <= 0) this._beginMaxGaming();
+    } else if (this.phase === 'max_gaming') {
+      const elapsed = MAX_GAME_SECONDS - this.phaseTimer;
+      const kandy = this.sim.kandy;
+      const max = this.activeVisitor;
+      const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
+
+      if (this._tick >= 2.2) {
+        this._tick = 0;
+        this.sim.soundFx.playGameBlip();
+      }
+
+      if (this._beatIdx === 0 && elapsed >= 3.8) {
+        this._beatIdx = 1;
+        if (max) max.setSpeech('West Ham are massive, Kandy!! ⚒️');
+        if (kandyHere) kandy.setSpeech('20 league titles mate!! 😂🏆');
+      } else if (this._beatIdx === 1 && elapsed >= 7.6) {
+        this._beatIdx = 2;
+        if (max) max.setSpeech('Still living in the 90s, Kandy!! 😂');
+        if (kandyHere) kandy.setSpeech('Better than blowing bubbles!! 🫧😂');
+      } else if (this._beatIdx === 2 && elapsed >= 11.4) {
+        this._beatIdx = 3;
+        if (max) max.setSpeech('GOAAAL!! West Ham win!! ⚒️🎉');
+        if (kandyHere) kandy.setSpeech("Rematch!! Controller's dodgy!! 😂🎮");
+        this.sim.world.spawnParticles(762, 515, 'confetti', 8);
+        this.sim.soundFx.playGameBlip({ forced: true });
+      }
+
+      if (this.phaseTimer <= 0) this._beginMaxMarvelMovie();
+    } else if (this.phase === 'max_marvel_movie') {
+      const elapsed = MAX_MOVIE_SECONDS - this.phaseTimer;
+      const kandy = this.sim.kandy;
+      const max = this.activeVisitor;
+      const kandyHere = kandy && kandy.state === 'hosting_visitor' && kandy.waypoints.length === 0;
+
+      if (this._beatIdx === 0 && elapsed >= 3.8) {
+        this._beatIdx = 1;
+        if (max) max.setSpeech("Can't wait for Avengers: Doomsday!! 🔥");
+        if (kandyHere) kandy.setSpeech('RDJ as Doctor Doom is gonna be EPIC!!');
+        this.sim.soundFx.playHeroChime();
+      } else if (this._beatIdx === 1 && elapsed >= 7.6) {
+        this._beatIdx = 2;
+        if (max) max.setSpeech("I'll be watching it in Tokyo!! 🇯🇵🎬");
+        if (kandyHere) kandy.setSpeech('Save me a seat, Max-san!! 😂🍿');
+      } else if (this._beatIdx === 2 && elapsed >= 11.4) {
+        this._beatIdx = 3;
+        if (max) max.setSpeech('Best Marvel phase incoming!! ✨');
+        if (kandyHere) kandy.setSpeech('Doomsday hype is REAL!! 🔥🎬');
+        this.sim.world.spawnParticles(762, 515, 'confetti', 8);
+      }
+
+      if (this.phaseTimer <= 0) this._startMaxGoodbye();
     // ---------- SHARED EXIT ----------
     } else if (this.phase === 'move_exit') {
       if (this.phaseTimer <= 0) this._beginLeavingDoor();

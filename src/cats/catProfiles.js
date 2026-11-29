@@ -2,7 +2,7 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
-const APP_VERSION = 'V1.16';
+const APP_VERSION = 'V1.17';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {
@@ -305,11 +305,29 @@ const CAT_PROFILES = {
       blepOnSleep: false,
     },
   },
+
+  max: {
+    id: 'max',
+    species: 'visitor',
+    name: 'Max',
+    title: "Kandy's 24-Year-Old Godson (Maggie's Son!)",
+    badgeIcon: '⚒️',
+    gender: 'male',
+    coatType: 'west-ham-shirt-shorts',
+    accessory: 'westham',
+    scale: 1.03, // Tall friendly 24yo godson in West Ham jersey & knee-length olive cargo shorts!
+    defaultMood: 'happy',
+    personality: {
+      summary: "Kandy's 24-year-old godson & Maggie's son — studied Japanese at uni and moved to Japan teaching English! Kandy welcomes him with a Japanese bow ('Konnichiwa!'). Ecstatic Milo follows Max around his entire visit, and all 3 cats love having Max around! Wears his claret & sky-blue West Ham shirt and knee-length shorts to play video games on TV arguing West Ham vs Man Utd, and watch Marvel films hyped for Avengers: Doomsday!",
+      favoriteSpots: ['sofa_maggie', 'living_center'],
+      blepOnSleep: false,
+    },
+  },
 };
 
 const CAT_ORDER = ['rani', 'raja', 'billie', 'milo'];
 const CAST_ORDER = ['rani', 'raja', 'billie', 'milo', 'kandy'];
-const VISITOR_ORDER = ['suky', 'lacy', 'gavin', 'maggie', 'hope'];
+const VISITOR_ORDER = ['max', 'suky', 'lacy', 'gavin', 'maggie', 'hope'];
 
 global.BiddyBoo = global.BiddyBoo || {};
 global.BiddyBoo.APP_VERSION = APP_VERSION;

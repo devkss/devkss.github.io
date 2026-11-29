@@ -912,6 +912,82 @@ function init() {
 
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
+  } else if (demoMode === 'max_bow' || demoMode === 'max_game' || demoMode === 'max_marvel' || demoMode === 'max_leave') {
+    // Showcase Max (Kandy's 24-year-old godson & Maggie's son in West Ham kit + knee-length shorts):
+    // Japanese bow welcome, ecstatic Milo following him everywhere, friendly cats, TV gaming rivalry & Marvel Doomsday movie night!
+    sim._introDoorTimer = 0;
+    const vm = sim.visitorManager;
+    const VisitorActor = global.BiddyBoo.VisitorActor;
+    vm.activeId = 'max';
+    vm.nextVisitCooldown = 999;
+
+    if (demoMode === 'max_bow') {
+      vm.phase = 'max_jp_bow'; vm.phaseTimer = 15;
+      vm.activeVisitor = new VisitorActor('max', sim, 1076, 656);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'jp_bow'; vm.activeVisitor.mood = 'happy'; vm.activeVisitor.phase = 0.35;
+      vm.activeVisitor.setSpeech('Konnichiwa Kandy!! Back from Japan! 🇯🇵⚒️'); vm.activeVisitor.setStatus('Bowing Japanese style to Kandy! 🇯🇵');
+      sim.kandy.x = 922; sim.kandy.y = 656; sim.kandy.scale = ROOM.depthScale(656);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'jp_bow'; sim.kandy.mood = 'happy'; sim.kandy.phase = 0.35;
+      sim.kandy.setSpeech('Okaeri, Max-san!! Konnichiwa! 🇯🇵'); sim.kandy.setStatus('Welcoming Max Japanese style! 🇯🇵');
+      sim.cats.milo.x = 805; sim.cats.milo.y = 702; sim.cats.milo.scale = ROOM.depthScale(702) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = 1; sim.cats.milo.posture = 'quadruped'; sim.cats.milo.speed = 2.0; sim.cats.milo.mood = 'playful';
+      sim.cats.milo.setSpeech('MAX!! ARF ARF!! 🎀♥'); sim.cats.milo.setStatus('Ecstatically sprinting to Max!! ♥');
+      sim.cats.raja.x = 690; sim.cats.raja.y = 706; sim.cats.raja.facing = 1; sim.cats.raja.posture = 'sit'; sim.cats.raja.setSpeech('Hi Max! ♥');
+      sim.cats.rani.x = 572; sim.cats.rani.y = 698; sim.cats.rani.facing = 1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'happy'; sim.cats.rani.setSpeech('Okaeri Max! ♥');
+      world.spawnBurst(998, 286, 'KONNICHIWA! 🇯🇵', '#ffe0ee');
+      world.spawnParticles(998, 490, 'confetti', 10);
+    } else if (demoMode === 'max_game') {
+      vm.phase = 'max_gaming'; vm.phaseTimer = 15; vm._miloFollowingMax = true;
+      world.setTvOn(true);
+      const sofaSp = ROOM.KANDY_SPOTS.sofa_maggie;
+      const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
+      vm.activeVisitor = new VisitorActor('max', sim, sofaSp.x, sofaSp.y);
+      vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_game'; vm.activeVisitor.mood = 'excited'; vm.activeVisitor.phase = 0.5;
+      vm.activeVisitor.setSpeech('Come on you Irons!! West Ham > Utd!! ⚒️🎮'); vm.activeVisitor.setStatus('Playing video games — West Ham vs Man Utd! 🎮');
+      sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'armchair_game'; sim.kandy.mood = 'laugh'; sim.kandy.phase = 0.5;
+      sim.kandy.setSpeech('20 league titles mate! Man Utd!! 🔴🏆'); sim.kandy.setStatus('Playing video games & debating football with Max!');
+      sim.cats.milo.x = 636; sim.cats.milo.y = 706; sim.cats.milo.scale = ROOM.depthScale(706) * sim.cats.milo.profile.scale;
+      sim.cats.milo.state = 'following_max'; sim.cats.milo.inSocialScript = true; sim.cats.milo.facing = 1; sim.cats.milo.posture = 'party_trick'; sim.cats.milo.mood = 'playful';
+      sim.cats.milo.setSpeech('MAX!! ARF!! ♥'); sim.cats.milo.setStatus('Ecstatically following Max everywhere!! ♥');
+      sim.cats.raja.x = 975; sim.cats.raja.y = 708; sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit'; sim.cats.raja.setSpeech('prrr-ip ♥');
+      sim.cats.billie.x = 552; sim.cats.billie.y = 696; sim.cats.billie.facing = 1; sim.cats.billie.posture = 'sit'; sim.cats.billie.setSpeech('mrow ♥');
+      sim.cats.rani.x = 1135; sim.cats.rani.y = 640; sim.cats.rani.facing = -1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'happy'; sim.cats.rani.setSpeech('Nice lad ♥');
+      world.spawnParticles(636, 636, 'heart', 4);
+    } else if (demoMode === 'max_marvel') {
+      vm.phase = 'max_marvel_movie'; vm.phaseTimer = 15; vm._miloFollowingMax = true;
+      world.setTvOn(true);
+      const sofaSp = ROOM.KANDY_SPOTS.sofa_maggie;
+      const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
+      vm.activeVisitor = new VisitorActor('max', sim, sofaSp.x, sofaSp.y);
+      vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_movie'; vm.activeVisitor.mood = 'laugh'; vm.activeVisitor.phase = 0.5;
+      vm.activeVisitor.setSpeech('Cannot WAIT for Avengers: Doomsday!! 🍿🎬'); vm.activeVisitor.setStatus('Watching Marvel films — hyped for Doomsday! 🎬');
+      sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'armchair_movie'; sim.kandy.mood = 'laugh'; sim.kandy.phase = 0.5;
+      sim.kandy.setSpeech('Doomsday is gonna be EPIC!! ✨🍿'); sim.kandy.setStatus('Watching Marvel films with Max! 🎬');
+      sim.cats.milo.x = 636; sim.cats.milo.y = 706; sim.cats.milo.scale = ROOM.depthScale(706) * sim.cats.milo.profile.scale;
+      sim.cats.milo.state = 'following_max'; sim.cats.milo.inSocialScript = true; sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit'; sim.cats.milo.mood = 'playful';
+      sim.cats.milo.setSpeech('MAX!! ♥'); sim.cats.milo.setStatus('Loyally beside Max!! ♥');
+      sim.cats.rani.x = 978; sim.cats.rani.y = 704; sim.cats.rani.facing = -1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'happy'; sim.cats.rani.setSpeech('Nice lad ♥');
+      world.spawnParticles(762, 505, 'confetti', 8);
+    } else {
+      // max_leave: Max heading out Japanese style with ecstatic Milo sticking faithfully beside him!
+      vm.phase = 'leaving'; vm.phaseTimer = 10; vm._miloFollowingMax = true;
+      world.setDoorOpen('front', true);
+      vm.activeVisitor = new VisitorActor('max', sim, 1118, 610);
+      vm.activeVisitor.facing = 1; vm.activeVisitor.posture = 'stand'; vm.activeVisitor.mood = 'happy'; vm.activeVisitor.phase = 0.4;
+      vm.activeVisitor.setSpeech('Mata ne! Come on Irons! 🇯🇵⚒️'); vm.activeVisitor.setStatus('Heading home!');
+      sim.kandy.x = 1014; sim.kandy.y = 618; sim.kandy.scale = ROOM.depthScale(618);
+      sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'open_door'; sim.kandy.mood = 'fond'; sim.kandy.phase = 0.4;
+      sim.kandy.setSpeech('Sayonara Max! Glory Man Utd! 🔴'); sim.kandy.setStatus('Saying goodbye to godson Max');
+      sim.cats.milo.x = 1068; sim.cats.milo.y = 678; sim.cats.milo.scale = ROOM.depthScale(678) * sim.cats.milo.profile.scale;
+      sim.cats.milo.state = 'following_max'; sim.cats.milo.inSocialScript = true; sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit'; sim.cats.milo.mood = 'playful';
+      sim.cats.milo.setSpeech('ARF! Bye Max! ♥'); sim.cats.milo.setStatus('Following Max right to the door! ♥');
+      sim.cats.rani.x = 890; sim.cats.rani.y = 706; sim.cats.rani.facing = 1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'happy'; sim.cats.rani.setSpeech('Bye Max! ♥');
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount(), vm.getHudBanner());
   } else if (demoMode === 'portal') {
     // Showcase the Trading Card Display wall hotspot glowing & armed with tooltip!
     sim._introDoorTimer = 0;

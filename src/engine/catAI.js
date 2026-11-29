@@ -520,8 +520,39 @@ class PetActor {
     const choices = [];
     const hopeInside = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'hope';
     const lacyInside = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'lacy';
+    const maxInside = this.sim.visitorManager?.isVisitorInside() && this.sim.visitorManager.activeId === 'max';
     const hopeActor = hopeInside ? this.sim.visitorManager.activeVisitor : null;
     const adoreActor = (hopeInside || lacyInside) ? this.sim.visitorManager.activeVisitor : null;
+    const maxActor = maxInside ? this.sim.visitorManager.activeVisitor : null;
+
+    // While Max is visiting: Max loves the cats & ALL 3 cats (Rani, Raja & Billie) like having him around!
+    if (maxActor && (this.id === 'rani' || this.id === 'raja' || this.id === 'billie')) {
+      choices.push({
+        w: 28,
+        fn: () => {
+          const offsetMap = { rani: 82, raja: -74, billie: 112 };
+          const pt = ROOM.clampToWalkableFloor(maxActor.x + (offsetMap[this.id] || 75), Math.min(716, maxActor.y + 42));
+          this.ensureOnFloor(() => {
+            this.setStatus('Trotting over to say hi to Max! ♥');
+            this.walkToFloor(pt.x, pt.y, 'walk', () => {
+              this.facing = maxActor.x >= this.x ? 1 : -1;
+              this.state = 'action';
+              this.activeAction = 'sit';
+              this.posture = 'sit';
+              this.mood = this.id === 'billie' ? 'greet' : 'happy';
+              this.speed = 0;
+              this.stateTimer = rand(3.2, 4.8);
+              this.setSpeech(this.id === 'rani' ? 'purr~ ♥' : (this.id === 'raja' ? 'prrr-ip ♥' : 'mrow ♥'));
+              this.setStatus('Liking having Max around! ♥');
+              this.sim.world.spawnParticles(this.x, this.y - 58, 'heart', 2);
+              if (this.id === 'raja') this.sim.soundFx.playChirp('raja');
+              else this.sim.soundFx.playPurr(this.id);
+              this._dirtyPose = true;
+            });
+          });
+        },
+      });
+    }
 
     // While Hope OR Lacy is visiting: Raja & Billie LOVE smothering them with cuddles & purrs!
     if (adoreActor && (this.id === 'raja' || this.id === 'billie')) {
@@ -1810,7 +1841,7 @@ class CatHouseSimulation {
     if (this.activeSocialScript) return;
     const milo = this.cats.milo;
     const rani = this.cats.rani;
-    if (!milo || !milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.activeAction === 'door_bark_maggie' || milo.posture === 'sleep' || milo.posture === 'sofa_hide') return;
+    if (!milo || !milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.state === 'following_max' || milo.activeAction === 'door_bark_maggie' || milo.posture === 'sleep' || milo.posture === 'sofa_hide') return;
 
     // A. Milo accidentally walks right next to awake Queen Rani!
     if (rani.visible && !rani.inSocialScript && rani.posture !== 'sleep' && milo.scareCooldown <= 0 && !rani.currentSpot?.includes('top') && rani.currentSpot !== 'pc_desk') {

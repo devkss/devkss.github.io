@@ -589,6 +589,9 @@ function renderCatSVG(catId, opts = {}) {
   if (catId === 'suky' && global.BiddyBoo.renderSukySVG) {
     return global.BiddyBoo.renderSukySVG(opts);
   }
+  if (catId === 'max' && global.BiddyBoo.renderMaxSVG) {
+    return global.BiddyBoo.renderMaxSVG(opts);
+  }
   const profile = CAT_PROFILES[catId];
   if (!profile) throw new Error(`Unknown catId: ${catId}`);
 

@@ -193,7 +193,7 @@
 <body>
   <div class="studio-wrap">
     <div class="header">
-      <h1><span>BiddyBoo.co.uk</span> — Cast &amp; Visitor Model Sheets: Rani, Raja, Billie, Milo, Kandy &amp; Hope</h1>
+      <h1><span>BiddyBoo.co.uk</span> — Complete 11-Character Cast &amp; Special Visitors Model Sheets</h1>
       <div class="header-sub">Classic 90s Saturday-Morning Cel Rigs</div>
     </div>
 
@@ -227,6 +227,7 @@
   <script src="./src/cats/gavinSvgBuilder.js"></script>
   <script src="./src/cats/lacySvgBuilder.js"></script>
   <script src="./src/cats/sukySvgBuilder.js"></script>
+  <script src="./src/cats/maxSvgBuilder.js"></script>
   <script src="./src/cats/catSvgBuilder.js"></script>
   <script>
     const { CAT_PROFILES, CAST_ORDER, VISITOR_ORDER, renderCatSVG } = window.BiddyBoo;
@@ -298,6 +299,12 @@
         { label: 'Cleaning & Tidying House!', posture: 'clean_tidy', holding: 'duster', phase: 0.4, facing: 1, speech: 'Spotless!! ✨' },
         { label: 'Sofa Red Wine & Sister Chat!', posture: 'sofa_wine', mood: 'fond', holding: 'wine', phase: 0.5, facing: 1, speech: 'Miss Mum & Dad ♥' },
       ],
+      max: [
+        { label: 'West Ham Shirt & Cargo Shorts!', posture: 'stand', phase: 0.3, facing: 1, speech: 'Come on Irons!! ⚒️' },
+        { label: 'Japanese Welcome Bow!', posture: 'jp_bow', mood: 'happy', phase: 0.4, facing: 1, speech: 'Konnichiwa Kandy!! 🇯🇵' },
+        { label: 'Sofa TV Video Games!', posture: 'sofa_game', mood: 'excited', phase: 0.5, facing: 1, speech: 'West Ham > Man Utd!! 🎮' },
+        { label: 'Marvel Doomsday Movie Night!', posture: 'sofa_movie', mood: 'laugh', phase: 0.5, facing: 1, speech: 'Hyped for Doomsday!! 🍿' },
+      ],
     };
 
     // In-house showcase placements matching exact room personalities!
@@ -337,14 +344,16 @@
       container.innerHTML = '';
       for (const id of SHOWCASE_ORDER) {
         const prof = CAT_PROFILES[id];
-        const badgeClass = prof.accessory === 'tiara' || prof.accessory === 'bowtie' || prof.accessory === 'glasses' || prof.accessory === 'butterfly' || prof.accessory === 'floral' || prof.accessory === 'shades' || prof.accessory === 'flower' ? 'badge-queen' : 'badge-angel';
+        const badgeClass = prof.accessory === 'tiara' || prof.accessory === 'bowtie' || prof.accessory === 'glasses' || prof.accessory === 'butterfly' || prof.accessory === 'floral' || prof.accessory === 'shades' || prof.accessory === 'flower' || prof.accessory === 'sari' || prof.accessory === 'west_ham' ? 'badge-queen' : 'badge-angel';
         const badgeText = prof.accessory === 'tiara' ? '👑 Queen Tiara'
           : (prof.accessory === 'bowtie' ? '🎀 Bow Tie & Bell'
           : (prof.accessory === 'glasses' ? '👓 Hoodie & Glasses'
           : (prof.accessory === 'butterfly' ? '🦋 Special Visitor'
           : (prof.accessory === 'floral' ? '💐 Special Visitor'
           : (prof.accessory === 'shades' ? '🕶️ Special Visitor'
-          : (prof.accessory === 'flower' ? '🌷 Special Visitor' : '👼 Halo & Angel Wings'))))));
+          : (prof.accessory === 'flower' ? '🌷 Special Visitor'
+          : (prof.accessory === 'sari' ? '🪷 Special Visitor'
+          : (prof.accessory === 'west_ham' ? '⚒️ Special Visitor' : '👼 Halo & Angel Wings'))))))));
         const row = document.createElement('section');
         row.className = 'cat-row';
         row.innerHTML = `
@@ -400,7 +409,7 @@
 
           const card = document.createElement('div');
           card.className = 'pose-card';
-          const svg = id === 'kandy' || id === 'maggie' || id === 'gavin' || id === 'lacy' || id === 'suky'
+          const svg = id === 'kandy' || id === 'maggie' || id === 'gavin' || id === 'lacy' || id === 'suky' || id === 'max'
             ? renderCatSVG(id, { ...pose, width: 158, height: 214, uid: `${id}_${idx}` })
             : (id === 'hope'
               ? renderCatSVG(id, { ...pose, width: 146, height: 196, uid: `${id}_${idx}` })

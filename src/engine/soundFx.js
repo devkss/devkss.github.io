@@ -1460,6 +1460,78 @@ class SoundFx {
       osc.stop(now + off + 0.24);
     });
   }
+
+  // Graceful Japanese pentatonic koto/chime greeting for Max's Japanese bow welcome!
+  playJpChime(opts = {}) {
+    if (!this._allowVoice('jp_chime', 0.9, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    // Traditional Hirajoshi Japanese pentatonic arpeggio (D5 -> E5 -> F5 -> A5 -> D6)
+    [587.3, 659.3, 698.5, 880.0, 1174.7].forEach((freq, i) => {
+      const off = i * 0.07;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + off);
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.linearRampToValueAtTime(0.085, now + off + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + off + 0.38);
+      osc.connect(g).connect(bus.input);
+      osc.start(now + off);
+      osc.stop(now + off + 0.40);
+    });
+  }
+
+  // Fun retro console video-game blip & goal fanfare for Kandy vs Max gaming!
+  playGameBlip(opts = {}) {
+    if (!this._allowVoice('game_blip', 0.45, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [523.3, 659.3, 784.0].forEach((freq, i) => {
+      const off = i * 0.045;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(freq, now + off);
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.linearRampToValueAtTime(0.038, now + off + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0008, now + off + 0.075);
+      osc.connect(g).connect(bus.input);
+      osc.start(now + off);
+      osc.stop(now + off + 0.085);
+    });
+  }
+
+  // Heroic cinema brass-style chord swell for Marvel Avengers: Doomsday movie night!
+  playHeroChime(opts = {}) {
+    if (!this._allowVoice('hero_chime', 1.2, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    // Dramatic heroic power-fifth + octave brass swell (D3, A3, D4, F#4)
+    [146.8, 220.0, 293.7, 370.0].forEach((freq) => {
+      const osc = ctx.createOscillator();
+      const lp = ctx.createBiquadFilter();
+      const g = ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, now);
+      lp.type = 'lowpass';
+      lp.frequency.setValueAtTime(520, now);
+      lp.frequency.linearRampToValueAtTime(1450, now + 0.25);
+      lp.frequency.exponentialRampToValueAtTime(620, now + 0.72);
+      g.gain.setValueAtTime(0.001, now);
+      g.gain.linearRampToValueAtTime(0.032, now + 0.14);
+      g.gain.exponentialRampToValueAtTime(0.0005, now + 0.75);
+      osc.connect(lp).connect(g).connect(bus.input);
+      osc.start(now);
+      osc.stop(now + 0.78);
+    });
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

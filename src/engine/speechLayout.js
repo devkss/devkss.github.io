@@ -30,13 +30,13 @@ function classifySpeechTheme(actorId, text) {
     return 'white';
   }
   if (/EEK|WHOA|AAH|😱|🐾|Coming|Majesty/i.test(text)) return 'startle';
-  if (/Mum|Dad|favourite|♥|cuddle|Milo|Hope|Raja|Billie/i.test(text)) return 'warm';
+  if (/Mum|Dad|favourite|♥|cuddle|Milo|Hope|Raja|Billie|Konnichiwa|Okaeri|Japan|Mata ne|🇯🇵/i.test(text)) return 'warm';
   if (/DISCO|TUNES|🎵|🎶/i.test(text)) return 'disco';
   if (/hic|Crawling|😵/i.test(text)) return 'tipsy';
-  if (/VR|FLYING|kitchen|quartz|taps|cupboards|penny/i.test(text)) return 'sky';
+  if (/VR|FLYING|kitchen|quartz|taps|cupboards|penny|Marvel|Doomsday|Doom|🍿|🎬/i.test(text)) return 'sky';
   if (/LEGO|🌷|puzzle|🧩/i.test(text)) return 'mint';
-  if (/marriage|girl|single|wife|auntie|💍/i.test(text)) return 'gold';
-  if (actorId === 'hope' || actorId === 'maggie' || actorId === 'gavin' || actorId === 'lacy') return 'sunny';
+  if (/marriage|girl|single|wife|auntie|💍|West Ham|Man Utd|Irons|GOAAAL|⚒|🎮/i.test(text)) return 'gold';
+  if (actorId === 'hope' || actorId === 'maggie' || actorId === 'gavin' || actorId === 'lacy' || actorId === 'max') return 'sunny';
   return 'cream';
 }
 
@@ -58,7 +58,10 @@ function getActorHeadAnchor(actor) {
       headTopRatio = 16 / vbH;
     } else if (p === 'jump_excited' || p === 'high_five') {
       headTopRatio = 34 / vbH;
-    } else if (p === 'sit_pc' || p === 'sit_tv' || p === 'sit_armchair_coffee' || p === 'armchair_lego' || p === 'armchair_wine' || p === 'sofa_feet_up' || p === 'sofa_lego' || p === 'sofa_wine') {
+    } else if (p === 'jp_bow') {
+      headTopRatio = 56 / vbH;
+      xOffset = (actor.facing || 1) * 14 * actor.scale;
+    } else if (p === 'sit_pc' || p === 'sit_tv' || p === 'sit_armchair_coffee' || p === 'armchair_lego' || p === 'armchair_wine' || p === 'armchair_game' || p === 'armchair_movie' || p === 'sofa_feet_up' || p === 'sofa_lego' || p === 'sofa_wine' || p === 'sofa_game' || p === 'sofa_movie') {
       headTopRatio = 66 / vbH;
     } else if (p === 'pet_pet' || p === 'pet_love') {
       headTopRatio = 88 / vbH;

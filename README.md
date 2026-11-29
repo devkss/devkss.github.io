@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.16`)
+# www.biddyboo.co.uk 🐾 (`V1.17`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,15 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.17
+- Completed the 11-character cast with Special Visitor #6: **Max** ⚒️ (*Kandy's 24-year-old godson & Maggie's son — teaching English in Japan for 4 years*, `maxSvgBuilder.js`), dressed in his claret & sky-blue **West Ham United shirt** (with golden crossed-hammers crest), knee-length olive-sage cargo shorts, dark crew socks, crisp white trainers, short dark textured hair, neat moustache, and tiny ear studs!
+- Choreographed Max's full visit and interactions with Kandy & all 4 pets:
+  - **Japanese-Style Welcome Bow (`jp_bow` + `playJpChime`)**: Kandy greets Max Japanese style (`"Okaeri, Max-san!! Konnichiwa! 🇯🇵"`) and both perform a synchronized respectful Japanese bow!
+  - **Ecstatic Milo Reunion & Loyal Follower**: Milo is ecstatic to see Max (Maggie's son!) and vice versa — sprinting straight over and following Max around the house everywhere until he leaves!
+  - **Friendly Cats**: Max loves the cats and all three (**Rani, Raja & Billie**) warmly like having him around!
+  - **TV Video Games + West Ham vs Man Utd Rivalry (`15s`, `sofa_game` / `armchair_game` + `playGameBlip`)**: Both sit on the navy sofa and armchair playing video games on TV while hilariously arguing who's the better club — West Ham vs Man Utd!
+  - **Marvel Movie Marathon & Doomsday Hype (`15s`, `sofa_movie` / `armchair_movie` + `playHeroChime`)**: Both munch cinema popcorn buckets watching Marvel films on TV and hyping up *Avengers: Doomsday*!
 
 ## What's New in V1.16
 - **Mobile Landscape Cinema Mode**: Redesigned phone landscape layout (`max-height: 540px`) from stacked top/bottom bars into sleek **Left Cast Rail + 100% Full-Height Maximized House Stage + Right Action Rail** — nearly **doubling** house size with the browser bar visible, and **2.6× larger** in fullscreen!
