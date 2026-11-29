@@ -201,7 +201,7 @@ const SPOTS = {
     facing: -1,
     elevated: true,
     label: 'Navy Armchair',
-    actions: ['sleep', 'sit', 'groom'],
+    actions: ['sleep', 'sit', 'groom', 'watch_cat_tv'],
   },
   coffee_table: {
     id: 'coffee_table',
@@ -330,12 +330,32 @@ const SPOTS = {
   milo_pee_mat: {
     id: 'milo_pee_mat',
     room: 'kitchen',
-    x: 162,
+    x: 152,
     y: 716,
     facing: -1,
     elevated: false,
     label: "Milo's Pee Mat",
     actions: ['pee_mat'],
+  },
+  milo_bowl: {
+    id: 'milo_bowl',
+    room: 'kitchen',
+    x: 300,
+    y: 724,
+    facing: -1,
+    elevated: false,
+    label: "Milo's Food Bowl",
+    actions: ['eat_own_bowl'],
+  },
+  milo_teddy: {
+    id: 'milo_teddy',
+    room: 'living',
+    x: 768,
+    y: 720,
+    facing: 1,
+    elevated: false,
+    label: "Milo's Teddy Bear",
+    actions: ['carry_teddy', 'hump_teddy'],
   },
 };
 

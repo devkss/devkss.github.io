@@ -84,26 +84,26 @@ const CHARACTER_STUDIO_META = {
   kandy: {
     group: 'Main Crew',
     ageRole: 'Pet Dad · Retired & Free',
-    postures: ['stand', 'walk', 'coffee', 'wash_dishes', 'sit_pc', 'sit_tv', 'pet_pet', 'play_ball', 'open_door', 'bag_poop', 'drop_in_bin', 'jump_excited', 'open_cards', 'vr_play', 'hug', 'sit_armchair_coffee', 'party_drink_smoke', 'drunk_wander', 'high_five', 'armchair_lego', 'floor_puzzle', 'armchair_wine', 'jp_bow', 'armchair_game', 'armchair_movie', 'climb_stairs'],
+    postures: ['stand', 'walk', 'coffee', 'wash_dishes', 'sit_pc', 'sit_tv', 'pet_pet', 'play_ball', 'open_door', 'bag_poop', 'drop_in_bin', 'spray_milo', 'jump_excited', 'open_cards', 'vr_play', 'hug', 'sit_armchair_coffee', 'party_drink_smoke', 'drunk_wander', 'high_five', 'armchair_lego', 'floor_puzzle', 'armchair_wine', 'jp_bow', 'armchair_game', 'armchair_movie', 'climb_stairs'],
     moods: ['happy', 'laugh', 'fond', 'excited'],
-    props: ['', 'card', 'thumbsup', 'coffee', 'pint', 'wine', 'poo_bag', 'gamepad', 'popcorn', 'lego_flower', 'puzzle_piece', 'cigarette', 'ball'],
+    props: ['', 'card', 'thumbsup', 'coffee', 'pint', 'wine', 'poo_bag', 'spray_bottle', 'gamepad', 'popcorn', 'lego_flower', 'puzzle_piece', 'cigarette', 'ball'],
     editablePalette: ['hoodie', 'hoodieLight', 'jeans', 'skin', 'glasses'],
-    relationships: ['👑 Rani is openly his #1 favourite', '🎀 Devoted pet dad to Milo (cleans up poops!)', '👼 Loves Raja & Billie', '⚒️ Football & Marvel rival to godson Max', '🪷 Teased by sister Suky about marriage'],
+    relationships: ['👑 Rani is openly his #1 favourite', '🎀 Devoted pet dad to Milo (cleans poops & sprays off teddy!)', '👼 Loves Raja & Billie', '⚒️ Football & Marvel rival to godson Max', '🪷 Teased by sister Suky about marriage'],
   },
   rani: {
     group: 'Main Crew',
     ageRole: 'Queen of the House · Tortie Cat',
-    postures: ['sit', 'quadruped', 'sleep', 'stretch', 'jump', 'dance'],
-    moods: ['regal', 'happy', 'meow', 'groom', 'eat', 'swat', 'spook', 'greet'],
+    postures: ['sit', 'quadruped', 'sleep', 'stretch', 'jump', 'dance', 'catnip_roll'],
+    moods: ['regal', 'happy', 'meow', 'groom', 'eat', 'swat', 'spook', 'greet', 'dazed'],
     props: [],
     editablePalette: ['base', 'baseLight', 'darkPatch', 'apricotFace', 'blondePaw', 'eye'],
-    relationships: ['👓 Kandy drops everything for her', '👼 Accepts quiet hellos from Billie', '👼 Swats playful Raja away', '🎀 Scares Milo under sofa with MEOW!!!', '🌷 Storms out jealously when Lacy visits'],
+    relationships: ['👓 Kandy drops everything for her', '👼 Accepts quiet hellos from Billie', '👼 Swats playful Raja away', '🎀 Scares Milo under sofa with MEOW!!!', '🌷 Storms out jealously when Lacy visits (even in rain/snow!)'],
   },
   raja: {
     group: 'Main Crew',
     ageRole: 'Playful Joker · Spotted Tabby Angel',
-    postures: ['sit', 'quadruped', 'sleep', 'stretch', 'jump', 'dance'],
-    moods: ['playful', 'happy', 'chatter', 'spook', 'groom', 'eat', 'swat', 'greet'],
+    postures: ['sit', 'quadruped', 'sleep', 'stretch', 'jump', 'dance', 'catnip_roll'],
+    moods: ['playful', 'happy', 'chatter', 'spook', 'groom', 'eat', 'swat', 'greet', 'dazed'],
     props: [],
     editablePalette: ['base', 'baseLight', 'belly', 'stripe', 'eye', 'blep'],
     relationships: ['🎀 Best playmate to Milo', '👑 Tries to play with Rani & gets swatted', '🦋🌷 Smothers Hope & Lacy with love', '⚒️ Likes hanging out with Max', '🕶️ Hides on fridge from Gavin’s disco'],
@@ -111,8 +111,8 @@ const CHARACTER_STUDIO_META = {
   billie: {
     group: 'Main Crew',
     ageRole: 'Strong Silent Guardian · Black Tomcat Angel',
-    postures: ['sit', 'quadruped', 'sleep', 'stretch', 'jump', 'dance'],
-    moods: ['stoic', 'happy', 'greet', 'groom', 'eat', 'meow'],
+    postures: ['sit', 'quadruped', 'sleep', 'stretch', 'jump', 'dance', 'catnip_roll'],
+    moods: ['stoic', 'happy', 'greet', 'groom', 'eat', 'meow', 'dazed'],
     props: [],
     editablePalette: ['base', 'baseLight', 'eye', 'noseHighlight'],
     relationships: ['👑 Gives Rani quiet affectionate hellos', '🎀 Guards the cat bowls from Milo (HMPH.)', '🦋🌷 Adores Hope & Lacy', '🕶️ Surprisingly groovy disco dancer with Gavin'],
@@ -120,11 +120,11 @@ const CHARACTER_STUDIO_META = {
   milo: {
     group: 'Main Crew',
     ageRole: 'Yappy Chihuahua · Blue-Merle Bow Tie',
-    postures: ['sit', 'quadruped', 'sleep', 'party_trick', 'pee_mat', 'poop_squat', 'sofa_hide', 'jump'],
+    postures: ['sit', 'quadruped', 'sleep', 'party_trick', 'pee_mat', 'poop_squat', 'hump_teddy', 'sofa_hide', 'jump'],
     moods: ['happy', 'playful', 'yap', 'eat', 'wary', 'strain', 'relief', 'scared'],
     props: [],
     editablePalette: ['merleBase', 'merleLight', 'tan', 'bowtie', 'collar', 'blanketMain'],
-    relationships: ['💐 Maggie’s beloved baby boy (leaps in arms!)', '⚒️ Ecstatically follows Max everywhere', '👼 Best zoomie pal to Raja', '👑 Terrified of Queen Rani’s loud MEOW!!!', '👓 Yelps & leads Kandy to his house poops'],
+    relationships: ['💐 Maggie’s beloved baby boy (leaps in arms!)', '⚒️ Ecstatically follows Max everywhere', '👼 Best zoomie pal to Raja', '👑 Terrified of Queen Rani’s loud MEOW!!!', '🧸 Carries & humps his brown teddy bear (until Kandy sprays him!)'],
   },
   max: {
     group: 'Special Visitor',
@@ -229,6 +229,9 @@ const SFX_CATALOG = [
   { id: 'game_blip', label: 'Video Game Blip', icon: '🎮', group: 'Visitors', play: (s) => s.playGameBlip({ forced: true }) },
   { id: 'hero_chime', label: 'Marvel Hero Fanfare', icon: '🦸', group: 'Visitors', play: (s) => s.playHeroChime({ forced: true }) },
   { id: 'rain_patter', label: 'British Rain Patter', icon: '🌧️', group: 'Weather', play: (s) => s.playRainPatter({ forced: true }) },
+  { id: 'water_spray', label: 'Kandy Water Spray Bottle', icon: '💦', group: 'Kandy & House', play: (s) => s.playWaterSpray({ forced: true }) },
+  { id: 'catnip_sprinkle', label: 'Catnip Sprinkle Rustle', icon: '🌿', group: 'Cats', play: (s) => s.playCatnipSprinkle({ forced: true }) },
+  { id: 'catnip_dizzy', label: 'Catnip Dizzy Wobble', icon: '😵‍💫', group: 'Cats', play: (s) => s.playCatnipDizzy({ forced: true }) },
 ];
 
 // =========================================================================
@@ -249,6 +252,7 @@ const DEFAULT_DIALOGUES = [
   { id: 'k_poop_react', actor: 'kandy', category: 'Milo Poop Cleanup', context: 'Reacting to Milo yelping about poop', original: 'Oh no Milo!! Lead the way! 😅💩', reply: 'Milo: "YIP YIP!! ACCIDENT!! 💩"', sfx: 'milo_yelp' },
   { id: 'k_poop_bag', actor: 'kandy', category: 'Milo Poop Cleanup', context: 'Scooping poop into green poo bag', original: 'Got the poo bag... 🤢🛍️', reply: 'Milo: "sorry Kandy! 🎀"', sfx: 'bag_rustle' },
   { id: 'k_poop_bin', actor: 'kandy', category: 'Milo Poop Cleanup', context: 'Dropping poo bag into kitchen bin', original: 'Into the bin! 🗑️', reply: 'Milo: "GOOD BOY KANDY!! ♥"', sfx: 'bin_clunk' },
+  { id: 'k_spray_milo', actor: 'kandy', category: 'Teddy Bear Rescue', context: 'Spraying Milo off his brown teddy bear', original: 'PSST!! NO MILO!! Leave teddy alone! 💦', reply: 'Milo: "YIPE!! Sorry Kandy!! 🥺💦"', sfx: 'water_spray' },
   { id: 'k_drunk_1', actor: 'kandy', category: 'Post-Gavin Drunk', context: 'Tipsy wandering after Gavin leaves', original: "Whoa... room's spinning! 😵‍💫", reply: '30-second tipsy stagger', sfx: 'hiccup' },
 
   // --- RANI ---
@@ -258,12 +262,16 @@ const DEFAULT_DIALOGUES = [
   { id: 'r_snow_nope', actor: 'rani', category: 'Weather Turn-Back', context: 'Refusing snow at open door', original: 'Snow?! Freeze my tiara?! NO! ❄️👑', reply: 'Kandy laughs & shuts door!', sfx: 'rain_patter' },
   { id: 'r_scare_milo', actor: 'rani', category: 'Pet Politics', context: 'Scaring Milo straight under the sofa', original: 'MEOW!!!', reply: 'Milo: "YIPE!!" -> bolts under sofa', sfx: 'rani_loud' },
   { id: 'r_swat_raja', actor: 'rani', category: 'Pet Politics', context: 'Swatting playful Raja away', original: 'BAP!', reply: 'Raja spook-jumps across room', sfx: 'bap' },
-  { id: 'r_lacy_jealous', actor: 'rani', category: 'Visitor Reactions', context: 'Storming out when pretty Lacy arrives', original: 'HMPH! Too pretty! Leaving!! 👑', reply: 'Stays outside until Lacy leaves!', sfx: 'rani_loud' },
+  { id: 'r_lacy_jealous', actor: 'rani', category: 'Visitor Reactions', context: 'Storming out when pretty Lacy arrives', original: "HMPH! Lacy's too pretty! I'm leaving!! 👑😤", reply: 'Stays outside until Lacy leaves (even in rain/snow!)', sfx: 'rani_loud' },
+  { id: 'r_lacy_return', actor: 'rani', category: 'Visitor Reactions', context: 'Returning indoors right after pretty Lacy leaves', original: 'Has she gone!', reply: 'Slips back in & carries on ruling the house!', sfx: 'rani_meow' },
   { id: 'r_disco', actor: 'rani', category: 'Gavin Disco', context: 'Boogieing on hind legs at disco', original: 'DISCO QUEEN!! 👑🎵', reply: 'Dances beside Gavin & Billie', sfx: 'disco_bar' },
 
   // --- RAJA ---
   { id: 'rj_bap', actor: 'raja', category: 'Mischief', context: 'Knocking mugs/remotes off tables', original: 'BAP!', reply: 'Prop clatters onto floorboards', sfx: 'bap' },
   { id: 'rj_birds', actor: 'raja', category: 'Daily Life', context: 'Chattering at garden birds', original: 'ek-ek-ek', reply: 'Tail twitches excitedly', sfx: 'raja_chatter' },
+  { id: 'rj_cat_tv', actor: 'raja', category: 'Cat TV', context: 'Watching birdies & mouse on Cat TV in armchair', original: 'ek-ek-ek! Cat TV! 📺🐦', reply: 'TV switches to animated Cat TV!', sfx: 'raja_chatter' },
+  { id: 'rj_catnip_roll', actor: 'raja', category: 'Catnip Chaos', context: 'First cat rolling wildly in green catnip', original: 'WHOA!! CATNIP ROLL!! 🌿✨', reply: 'Followed by 10s dazed & confused!', sfx: 'catnip_sprinkle' },
+  { id: 'rj_catnip_dazed', actor: 'raja', category: 'Catnip Chaos', context: 'Wobbling dazed for 10s after catnip roll', original: 'whoa... the walls are purring... 🌿😵‍💫', reply: 'Spinning spiral eyes + orbiting stars', sfx: 'catnip_dizzy' },
   { id: 'rj_zoom', actor: 'raja', category: 'Play with Milo', context: 'Chasing Milo across rooms', original: 'ZOOM!', reply: 'Milo: "YAP! PLAY!"', sfx: 'raja_chirp' },
   { id: 'rj_play_rani', actor: 'raja', category: 'Pet Politics', context: 'Trying to invite Rani to play', original: 'PLAY?', reply: 'Rani ignores then swats!', sfx: 'raja_chirp' },
   { id: 'rj_love_guest', actor: 'raja', category: 'Visitor Love', context: 'Cuddling Hope or Lacy', original: 'prrr-ip ♥♥', reply: 'Hearts float around guest', sfx: 'raja_purr' },
@@ -278,6 +286,10 @@ const DEFAULT_DIALOGUES = [
   // --- MILO ---
   { id: 'm_trick', actor: 'milo', category: 'Party Trick', context: 'Standing on 2 back legs waving paws', original: 'TA-DA!', reply: 'Bow tie jingles & tongue lolls!', sfx: 'milo_happy' },
   { id: 'm_ball', actor: 'milo', category: 'Tennis Ball', context: 'Guarding his tennis ball from cats', original: 'MY BALL!', reply: 'Dashes over bouncing ball', sfx: 'ball_bounce' },
+  { id: 'm_own_bowl', actor: 'milo', category: 'Own Food Bowl', context: '50/50 eating happily from his turquoise bowl', original: 'NOM NOM! My bowl! 🦴', reply: 'Safe from Billie’s bowl glare!', sfx: 'milo_happy' },
+  { id: 'm_carry_teddy', actor: 'milo', category: 'Brown Teddy Bear', context: 'Trotting happily carrying his brown teddy bear', original: 'My teddy!! 🧸', reply: 'Drops teddy neatly on living room floor', sfx: 'milo_happy' },
+  { id: 'm_hump_teddy', actor: 'milo', category: 'Brown Teddy Bear', context: 'Hilariously humping his poor brown teddy bear', original: 'OH TEDDY!! ♥🧸', reply: 'Kandy rushes over with water spray bottle!', sfx: 'water_spray' },
+  { id: 'm_sprayed', actor: 'milo', category: 'Brown Teddy Bear', context: 'Whimpering away after Kandy sprays him', original: 'YIPE!! Sorry Kandy!! 🥺💦', reply: 'Sulks sheepishly in the corner', sfx: 'milo_whimper' },
   { id: 'm_pee_mat', actor: 'milo', category: 'Kitchen Pee Mat', context: 'Cocking hind leg on kitchen pee mat', original: 'Ahhh... much better! 💦', reply: 'Golden puddle dries naturally', sfx: 'pee_trickle' },
   { id: 'm_poop_squat', actor: 'milo', category: 'House Poop', context: 'Squatting to do steaming house poop', original: 'uhhh... hnnngh!! 💩', reply: 'Spawns steaming cartoon poop!', sfx: 'poop_plop' },
   { id: 'm_poop_yelp', actor: 'milo', category: 'House Poop', context: 'Yelping at Kandy to follow him', original: 'YIP YIP!! ACCIDENT!! 💩', reply: 'Kandy: "Oh no Milo!! Lead the way!"', sfx: 'milo_yelp' },
@@ -349,7 +361,9 @@ const DEFAULT_BUILTIN_ACTIONS = [
   { id: 'milo_blanket', actor: 'milo', name: 'Nap Under Sky-Blue Blanket', weight: 16, duration: 6.5, posture: 'sleep', mood: 'happy', spotId: 'milo_blanket', status: 'Napping under his blanket', speech: 'Zzz', sfx: 'milo_whimper', builtin: true },
   { id: 'milo_pee_mat', actor: 'milo', name: 'Cock Leg & Wee on Pee Mat', weight: 16, duration: 3.6, posture: 'pee_mat', mood: 'relief', spotId: 'milo_pee_mat', status: 'Cocking his leg on his pee mat! 💦', speech: 'Ahhh... much better! 💦', sfx: 'pee_trickle', builtin: true },
   { id: 'milo_poop_accident', actor: 'milo', name: 'Steaming Poop + Yelp to Kandy!', weight: 13, duration: 12.0, posture: 'poop_squat', mood: 'strain', spotId: 'sunny_floor_center', status: 'Doing a sneaky poop on the floor!! 💩', speech: 'uhhh... hnnngh!! 💩', sfx: 'poop_plop', builtin: true },
-  { id: 'milo_sneak_food', actor: 'milo', name: 'Sneak Cat Food (Billie Guards!)', weight: 14, duration: 4.5, posture: 'quadruped', mood: 'eat', spotId: 'cat_bowls', status: 'Sneaking food from cat bowl!', speech: 'hehe NOM', sfx: 'billie_grumble', builtin: true },
+  { id: 'milo_sneak_food', actor: 'milo', name: '50/50 Own Bowl vs Cat Bowl', weight: 16, duration: 4.5, posture: 'quadruped', mood: 'eat', spotId: 'milo_bowl', status: 'Hungry — own bowl or cat bowl!', speech: 'NOM NOM! My bowl! 🦴', sfx: 'milo_happy', builtin: true },
+  { id: 'milo_carry_teddy', actor: 'milo', name: 'Carry Favourite Brown Teddy Bear', weight: 12, duration: 5.5, posture: 'quadruped', mood: 'happy', spotId: 'milo_teddy', status: 'Carrying his favourite brown teddy bear! 🧸', speech: 'My teddy!! 🧸', sfx: 'milo_happy', builtin: true },
+  { id: 'milo_hump_teddy', actor: 'milo', name: 'Hump Teddy Bear (Kandy Sprays!)', weight: 10, duration: 9.0, posture: 'hump_teddy', mood: 'playful', spotId: 'milo_teddy', status: 'Humping his poor brown teddy bear!! 🧸😳', speech: 'OH TEDDY!! ♥🧸', sfx: 'water_spray', builtin: true },
   { id: 'milo_play_raja', actor: 'milo', name: 'Zoomie Play Chase with Raja', weight: 18, duration: 5.0, posture: 'quadruped', mood: 'playful', spotId: 'sunny_floor_left', status: 'Playing chase with Raja!', speech: 'YAP! PLAY!', sfx: 'milo_bark', builtin: true },
 
   // Rani

@@ -74,8 +74,9 @@ class KandyActor {
     this.doorServiceStage = null;
     this.doorServiceTimer = 0;
 
-    // Milo steaming poop cleanup task ({ stage, poopX, poopY, timer, onBagged, onDone, dropped })
+    // Milo steaming poop cleanup & teddy-hump spray bottle tasks (V1.20 / V1.22)
     this.poopCleanupTask = null;
+    this.sprayMiloTask = null;
     this.petTarget = null;
     this.visitorMgr = null;
     this.inSocialScript = false;
@@ -156,6 +157,11 @@ class KandyActor {
     if (this.state === 'door_service' || this.state === 'hosting_visitor') return;
     if (this.state === 'poop_cleanup') {
       this.setSpeech('Hands full with a poo bag! 🛍️');
+      this._dirtyPose = true;
+      return;
+    }
+    if (this.state === 'spray_milo') {
+      this.setSpeech('Spraying Milo off his teddy! 💦');
       this._dirtyPose = true;
       return;
     }
@@ -538,10 +544,15 @@ class KandyActor {
         this.visitorMgr.triggerPendingDoorbell();
         return;
       }
-      // 5. If Kandy was mid-cleanup of Milo's poop when Rani called, resume right away!
+      // 5. If Kandy was mid-cleanup of Milo's poop or spraying Milo off teddy when Rani called, resume right away!
       if (this.poopCleanupTask) {
         this.state = 'idle';
         this._resumePoopCleanup();
+        return;
+      }
+      if (this.sprayMiloTask) {
+        this.state = 'idle';
+        this._resumeSprayMilo();
         return;
       }
       this.state = 'idle';
@@ -737,6 +748,129 @@ class KandyActor {
   }
 
   // =========================================================================
+  // WATER SPRAY BOTTLE INTERVENTION WHEN MILO HUMPS HIS BROWN TEDDY! (V1.22)
+  // =========================================================================
+  startSprayMilo(miloX, miloY, onSprayed = null, onDone = null) {
+    this.sprayMiloTask = {
+      stage: 'to_milo',
+      miloX,
+      miloY,
+      timer: 0,
+      squirted: false,
+      onSprayed,
+      onDone,
+    };
+
+    if (this.state === 'door_service' || this.state === 'hosting_visitor' || this.state === 'drunk_wander' || this.state === 'poop_cleanup') {
+      return;
+    }
+
+    if (this.state === 'upstairs' || this.state === 'stairs_up') {
+      this.setSpeech('Coming down with the spray bottle! 💦');
+      this.setStatus('Hurrying downstairs to stop Milo!');
+      this._startStairsDown(() => this._resumeSprayMilo());
+      return;
+    }
+    if (this.state === 'stairs_down') {
+      this.onArrive = () => this._resumeSprayMilo();
+      return;
+    }
+
+    this._resumeSprayMilo();
+  }
+
+  cancelSprayMilo() {
+    this.sprayMiloTask = null;
+    if (this.state === 'spray_milo') {
+      this.waypoints = [];
+      this.onArrive = null;
+      this.holding = '';
+      this.setSpeech('');
+      this.state = 'idle';
+      this.posture = 'stand';
+      this.stateTimer = 0.8;
+      this._dirtyPose = true;
+    }
+  }
+
+  _resumeSprayMilo() {
+    const task = this.sprayMiloTask;
+    if (!task) return;
+    if (this.state === 'door_service' || this.state === 'hosting_visitor') return;
+
+    this._cancelCurrentTask();
+    this.state = 'spray_milo';
+    this.inSocialScript = true;
+
+    const side = task.miloX > 820 ? -114 : 114;
+    const clamped = ROOM.clampToWalkableFloor(task.miloX + side, Math.max(660, task.miloY - 2));
+    this.setSpeech('MILO!! NOT THE TEDDY!! 💦😂');
+    this.setStatus('Walking over with water spray bottle! 💦');
+    this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
+    this.moveSpeed = 162;
+    this.posture = 'walk';
+    this.mood = 'laugh';
+    this.holding = 'spray_bottle';
+    this.onArrive = () => {
+      if (!this.sprayMiloTask || this.state !== 'spray_milo') return;
+      task.stage = 'spraying';
+      task.timer = 2.05;
+      task.squirted = false;
+      this.facing = task.miloX >= this.x ? 1 : -1;
+      this.posture = 'spray_milo';
+      this.mood = 'laugh';
+      this.holding = 'spray_bottle';
+      this.setSpeech('PSST!! Off the teddy, Milo!! 😂💦');
+      this.setStatus('Spraying Milo with the water bottle! 💦');
+      if (this.sim.soundFx.playWaterSpray) this.sim.soundFx.playWaterSpray({ forced: true });
+      this.sim.world.spawnParticles(task.miloX, task.miloY - 46, 'drop', 8);
+      this.sim.world.spawnBurst((this.x + task.miloX) * 0.5, task.miloY - 122, 'PSST!! 💦', '#b8f0ff');
+      this._dirtyPose = true;
+    };
+    this._dirtyPose = true;
+  }
+
+  _updateSprayMilo(dt) {
+    const task = this.sprayMiloTask;
+    if (!task) {
+      this.state = 'idle';
+      this.stateTimer = 0.6;
+      return;
+    }
+
+    if (task.stage === 'to_milo') {
+      this._stepWalkWaypoints(dt);
+      return;
+    }
+
+    task.timer -= dt;
+    if (!task.squirted && task.timer <= 1.25) {
+      task.squirted = true;
+      this.sim.world.spawnParticles(task.miloX, task.miloY - 42, 'drop', 6);
+      if (task.onSprayed) {
+        const cb = task.onSprayed;
+        task.onSprayed = null;
+        cb();
+      }
+    }
+    if (task.timer <= 0) {
+      const doneCb = task.onDone;
+      this.sprayMiloTask = null;
+      this.inSocialScript = false;
+      this.holding = '';
+      this.posture = 'stand';
+      this.mood = 'laugh';
+      this.state = 'action';
+      this.activeAction = 'stand';
+      this.stateTimer = 1.6;
+      this.setSpeech('Poor teddy bear! 😂🧸');
+      this.setStatus('Rescued Milo’s teddy bear! 😂');
+      this._dirtyPose = true;
+      if (doneCb) doneCb();
+    }
+  }
+
+  // =========================================================================
   // GOING UP AND DOWN THE STAIRS (Smooth diagonal climb + ceiling stairwell clip!)
   // =========================================================================
   startGoUpstairs() {
@@ -926,8 +1060,8 @@ class KandyActor {
           this.mood = 'happy';
           this.stateTimer = sc ? sc.getActionDuration('kandy_tv', rand(5.5, 8.0)) : rand(5.5, 8.0);
           this._actionTick = 0;
-          this.sim.world.setTvOn(true);
-          this.setSpeech(Math.random() < 0.5 ? 'Telly time! 📺' : 'Cosy sofa time!');
+          this.sim.world.setTvOn(true, 'action');
+          this.setSpeech(Math.random() < 0.5 ? 'Action film time! 💥📺' : 'Telly time! 📺');
           this.setStatus(sc ? sc.getActionStatus('kandy_tv', 'Watching TV & having a smoke') : 'Watching TV & having a smoke');
           this.sim.world.spawnParticles(this.x + 42, this.y - 118, 'smoke', 2);
           this._dirtyPose = true;
@@ -1222,7 +1356,7 @@ class KandyActor {
       }
     }
 
-    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door' || (this.state === 'hosting_visitor' && this.waypoints.length > 0) || (this.state === 'poop_cleanup' && this.waypoints.length > 0))
+    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door' || (this.state === 'hosting_visitor' && this.waypoints.length > 0) || (this.state === 'poop_cleanup' && this.waypoints.length > 0) || (this.state === 'spray_milo' && this.waypoints.length > 0))
       ? (this.moveSpeed > 155 ? 8.2 : 6.2)
       : (this.state === 'drunk_wander' ? 4.4 : (this.state === 'stairs_up' || this.state === 'stairs_down' ? 6.8 : 2.2));
     this.phase += dt * animSpeed;
@@ -1233,6 +1367,8 @@ class KandyActor {
       if (this.waypoints.length > 0 || this.onArrive) this._stepWalkWaypoints(dt);
     } else if (this.state === 'poop_cleanup') {
       this._updatePoopCleanup(dt);
+    } else if (this.state === 'spray_milo') {
+      this._updateSprayMilo(dt);
     } else if (this.state === 'drunk_wander') {
       this._updateDrunkWander(dt);
     } else if (this.state === 'stairs_up' || this.state === 'stairs_down') {

@@ -262,6 +262,31 @@ function renderArm(p, sx, sy, ex, ey, hx, hy, isFar = false, handStyle = 'normal
       </g>
       <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
     `;
+  } else if (handStyle === 'spray_bottle') {
+    // Bright sky-blue cel-shaded water spray bottle with trigger & animated water mist jet! (V1.22)
+    handExtra = `
+      <g transform="translate(${(hx + 10).toFixed(1)}, ${(hy - 4).toFixed(1)}) rotate(-6)">
+        <!-- Translucent sky-blue bottle body filled with water -->
+        <path d="M -9,4 C -11,10 -11,22 -8,26 L 8,26 C 11,22 11,10 9,4 L 5,-5 L -5,-5 Z"
+              fill="#58c7f5" stroke="${OUTLINE}" stroke-width="2.1" stroke-linejoin="round"/>
+        <path d="M -9,12 Q 0,14 9,12 L 8,25 L -8,25 Z" fill="#2aa3de" opacity="0.65"/>
+        <path d="M -5,6 L -6,21" stroke="#c8f2ff" stroke-width="2.2" stroke-linecap="round" opacity="0.8"/>
+        <!-- Crisp white trigger spray head & nozzle -->
+        <path d="M -6,-5 L 6,-5 L 7,-13 L 15,-12 L 15,-7 L 6,-7 Z" fill="#ffffff" stroke="${OUTLINE}" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M 6,-7 L 11,-1" stroke="#ff5c5c" stroke-width="2.6" stroke-linecap="round"/>
+        <!-- Bright animated cyan spray mist fan shooting straight out of the nozzle! -->
+        <g stroke="#54dcff" stroke-width="2.2" stroke-linecap="round" opacity="0.92">
+          <line x1="18" y1="-10" x2="40" y2="-18" stroke-dasharray="5 4"/>
+          <line x1="19" y1="-9" x2="46" y2="-9" stroke-dasharray="6 4"/>
+          <line x1="18" y1="-8" x2="41" y2="1" stroke-dasharray="5 4"/>
+        </g>
+        <g fill="#9eefff" stroke="#2488b8" stroke-width="1.1">
+          <circle cx="44" cy="-19" r="2.8"/><circle cx="51" cy="-9" r="3.2"/><circle cx="45" cy="2" r="2.8"/>
+          <circle cx="34" cy="-14" r="2.1"/><circle cx="37" cy="-3" r="2.1"/>
+        </g>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
   } else if (handStyle === 'gamepad') {
     handExtra = `
       <g transform="translate(${(hx + 8).toFixed(1)}, ${(hy - 3).toFixed(1)}) rotate(-8)">
@@ -559,6 +584,22 @@ function renderKandySVG(pose = {}) {
     `;
     speechY = headY - 56;
     speechX = 116;
+  } else if (posture === 'spray_milo') {
+    // Kandy leaning forward laughing, spritzing Milo off his teddy with a sky-blue water spray bottle! (V1.22)
+    const sq = Math.sin(phase * 10) * 5;
+    const headY = 79 + breath * 0.4;
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="44" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 130, 126, 158, 158, 182 + sq * 0.5, 194, true, 'spray_bottle')}
+      ${renderJeansPelvis(p, 108, 198)}
+      ${renderLeg(p, 120, 198, 134, 246, 144, 295, true)}
+      ${renderLeg(p, 98, 198, 90, 246, 86, 295, false)}
+      ${renderHoodieTorso(p, 108, 108 + breath * 0.4, 12, 2, true)}
+      ${renderKandyHead(p, { cx: 120, cy: headY, tilt: 10, mood: 'laugh', blink, lookY: 0.9 })}
+      ${renderArm(p, 88, 126, 72, 160, 86, 180, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 120;
   } else if (posture === 'pet_pet') {
     const stroke = Math.sin(phase * 5.2) * 11;
     const headY = 124 + breath * 0.5;

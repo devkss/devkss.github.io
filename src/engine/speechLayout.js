@@ -33,9 +33,9 @@ function classifySpeechTheme(actorId, text) {
   if (/Mum|Dad|favourite|♥|cuddle|Milo|Hope|Raja|Billie|Konnichiwa|Okaeri|Japan|Mata ne|🇯🇵/i.test(text)) return 'warm';
   if (/DISCO|TUNES|🎵|🎶/i.test(text)) return 'disco';
   if (/hic|Crawling|😵/i.test(text)) return 'tipsy';
-  if (/VR|FLYING|kitchen|quartz|taps|cupboards|penny|Marvel|Doomsday|Doom|🍿|🎬/i.test(text)) return 'sky';
-  if (/LEGO|🌷|puzzle|🧩|bag|🛍️|CLEAN|bin|🗑️/i.test(text)) return 'mint';
-  if (/marriage|girl|single|wife|auntie|💍|West Ham|Man Utd|Irons|GOAAAL|⚒|🎮|poop|💩|accident/i.test(text)) return 'gold';
+  if (/VR|FLYING|kitchen|quartz|taps|cupboards|penny|Marvel|Doomsday|Doom|🍿|🎬|PSST|spray|💦/i.test(text)) return 'sky';
+  if (/LEGO|🌷|puzzle|🧩|bag|🛍️|CLEAN|bin|🗑️|CATNIP|🌿|purring|helicopter|purple/i.test(text)) return 'mint';
+  if (/marriage|girl|single|wife|auntie|💍|West Ham|Man Utd|Irons|GOAAAL|⚒|🎮|poop|💩|accident|teddy|🧸|Has she gone/i.test(text)) return 'gold';
   if (actorId === 'hope' || actorId === 'maggie' || actorId === 'gavin' || actorId === 'lacy' || actorId === 'max') return 'sunny';
   return 'cream';
 }

@@ -50,9 +50,13 @@ class PetActor {
     this.speech = '';
     this.jumpTilt = 0;
     this.underBlanket = false;
+    this.carryingTeddy = false;
     this.visible = true;
     this.blink = 0;
     this.blinkTimer = rand(2.2, 5.5);
+    this.catnipDazedTimer = 0;
+    this._dazedTick = 0;
+    this._dazedPause = 0;
 
     // State machine
     this.state = 'idle';
@@ -78,6 +82,7 @@ class PetActor {
     this.scareCooldown = 0;
     this.peeCooldown = rand(14, 28);
     this.poopCooldown = rand(26, 48);
+    this.teddyCooldown = rand(16, 32);
     this.inSocialScript = false;
     this.outsideElapsed = 0;
 
@@ -203,13 +208,15 @@ class PetActor {
     return !owner || owner === this.id;
   }
 
-  // True whenever this pet is outside, mid-cat-flap, actively demanding a door, carried by Maggie, or Rani avoiding Lacy!
+  // True whenever this pet is outside, mid-cat-flap, actively demanding a door, carried by Maggie, Rani avoiding Lacy, or mid-catnip trip!
   isBusyOutsideOrDoor() {
     return !this.visible
       || this.state === 'cat_flap_trip'
       || this.state === 'rani_outside_trip'
       || this.state === 'rani_avoiding_lacy'
       || this.state === 'held_by_visitor'
+      || this.state === 'catnip_dazed'
+      || this.activeAction === 'catnip_roll'
       || this.activeAction === 'door_meow'
       || this.activeAction === 'door_bark_maggie'
       || this.targetSpot === 'cat_flap';
@@ -541,13 +548,30 @@ class PetActor {
         this.setStatus('Grooming fur');
         break;
 
-      case 'watch_tv':
-        this.posture = 'sit';
-        this.mood = this.profile.defaultMood;
+      case 'eat_own_bowl':
+        this.posture = 'quadruped';
+        this.mood = 'eat';
         this.speed = 0;
-        this.stateTimer = rand(4.5, 7.2);
-        this.setSpeech('');
-        this.setStatus('Watching the telly');
+        this.stateTimer = rand(4.5, 6.8);
+        this.hunger = Math.max(0, this.hunger - 0.65);
+        this.setSpeech(Math.random() < 0.5 ? 'NOM NOM! My bowl! 🦴' : 'Yummy kibble! 🦴');
+        this.setStatus('Eating from his own turquoise bowl! 🦴');
+        this.sim.soundFx.playHappyBark();
+        break;
+
+      case 'watch_tv':
+      case 'watch_cat_tv':
+        this.posture = 'sit';
+        this.mood = this.id === 'raja' ? 'chatter' : 'playful';
+        this.speed = 0;
+        this.stateTimer = rand(5.2, 8.0);
+        // Flip the wall TV onto Cat TV (birds & darting mouse!) when a cat watches from the armchair or floor!
+        if (!this.isDog && !this.sim.visitorManager?.isVisitorInside()) {
+          this.sim.world.setTvOn(true, 'cat_tv');
+        }
+        this.setSpeech(this.id === 'raja' ? 'ek-ek-ek! Cat TV! 📺🐦' : (this.id === 'rani' ? 'oooh birdies! 📺👑' : 'birdies on telly 📺'));
+        this.setStatus(spot.id === 'armchair' ? 'Watching Cat TV in the armchair! 📺🐦' : 'Watching Cat TV! 📺🐦');
+        if (this.id === 'raja') this.sim.soundFx.playChatter();
         break;
 
       case 'watch_window':
@@ -575,11 +599,18 @@ class PetActor {
   pickNextBehavior() {
     if (this.inSocialScript) return;
 
-    // 1. User-tossed floor toys/treats (Milo loves treats too; cats never steal Milo's own special ball!)
-    const toys = this.sim.world.toys.filter((t) => !t.consumed);
-    if (toys.length > 0 && (this.id === 'raja' || this.id === 'milo' || Math.random() < 0.5)) {
-      this.chaseToy(toys[0]);
-      return;
+    // 1. User-tossed floor toys/treats/catnip (cats sprint straight for catnip; Milo never takes catnip!)
+    const toys = this.sim.world.toys.filter((t) => !t.consumed && (!this.isDog || t.type !== 'catnip'));
+    if (toys.length > 0) {
+      const catnipToy = !this.isDog ? toys.find((t) => t.type === 'catnip') : null;
+      if (catnipToy) {
+        this.chaseToy(catnipToy);
+        return;
+      }
+      if (this.id === 'raja' || this.id === 'milo' || Math.random() < 0.5) {
+        this.chaseToy(toys[0]);
+        return;
+      }
     }
 
     // 2. Coordinated Multi-Pet Social Scripts!
@@ -736,13 +767,18 @@ class PetActor {
     }
 
     if (this.id === 'billie') {
-      if (this.isSpotFree('armchair')) choices.push({ w: 20, fn: () => this.goToSpot('armchair', Math.random() < 0.6 ? 'sleep' : 'sit') });
+      if (this.isSpotFree('armchair')) choices.push({ w: 20, fn: () => this.goToSpot('armchair', Math.random() < 0.45 ? 'watch_cat_tv' : (Math.random() < 0.6 ? 'sleep' : 'sit')) });
       const wCounter = wOf('billie_counter_chill', 14);
       if (wCounter > 0 && this.isSpotFree('kitchen_counter')) choices.push({ w: wCounter, fn: () => this.goToSpot('kitchen_counter', Math.random() < 0.5 ? 'sit' : 'sleep') });
       if (this.isSpotFree('stairs_step')) choices.push({ w: 13, fn: () => this.goToSpot('stairs_step', 'sit') });
       if (this.isSpotFree('kitchen_floor')) choices.push({ w: 12, fn: () => this.goToSpot('kitchen_floor', Math.random() < 0.5 ? 'sit' : 'sleep') });
       const wBFlap = wOf('billie_flap', 10);
       if (wBFlap > 0 && this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) choices.push({ w: wBFlap, fn: () => this.goToSpot('cat_flap', 'use_flap', 'walk') });
+    }
+
+    // Any cat can hop onto the Navy Armchair to watch Cat TV (fluttering birds & darting mouse!) (V1.22)
+    if (this.isSpotFree('armchair') && !this.sim.visitorManager?.isVisitorInside()) {
+      choices.push({ w: 11, fn: () => this.goToSpot('armchair', 'watch_cat_tv') });
     }
 
     // Inject any user-created Custom Actions from the BiddyBoo Cartoon Studio! (V1.21)
@@ -836,16 +872,47 @@ class PetActor {
       },
     });
 
-    // 5. Sneak into the kitchen to eat from the cat bowl (and possibly trigger Billie!)
-    const wSneak = wOf('milo_sneak_food', 11);
-    if (wSneak > 0 && this.isSpotFree('bowl_food_1')) {
+    // 5. Hungry Milo: 50/50 chance of eating from his OWN turquoise bowl next to the pee mat OR sneaking a cat bowl (where Billie warns him off!) (V1.22)
+    const wEat = wOf('milo_sneak_food', 16);
+    if (wEat > 0 && (this.isSpotFree('milo_bowl') || this.isSpotFree('bowl_food_1'))) {
       choices.push({
-        w: wSneak,
+        w: wEat,
         fn: () => {
-          if (!this.sim.activeSocialScript && Math.random() < 0.65 && this.sim.tryStartMiloBowlBillieWards()) return;
-          this.goToSpot('bowl_food_1', 'eat', 'walk');
+          const useOwnBowl = this.isSpotFree('milo_bowl') && (!this.isSpotFree('bowl_food_1') || Math.random() < 0.5);
+          if (useOwnBowl) {
+            this.setStatus('Trotting to his own turquoise bowl! 🦴');
+            this.goToSpot('milo_bowl', 'eat_own_bowl', 'walk');
+          } else {
+            if (!this.sim.activeSocialScript && Math.random() < 0.7 && this.sim.tryStartMiloBowlBillieWards()) return;
+            this.goToSpot('bowl_food_1', 'eat', 'walk');
+          }
         },
       });
+    }
+
+    // 5B. Carry his favourite scruffy brown teddy bear around OR hilariously hump it (until Kandy sprays him!) (V1.22)
+    if (this.teddyCooldown <= 0 && this.sim.world.miloTeddy?.state === 'floor') {
+      const wCarry = wOf('milo_carry_teddy', 12);
+      if (wCarry > 0) {
+        choices.push({ w: wCarry, fn: () => this.startCarryTeddy() });
+      }
+      const wHump = wOf('milo_hump_teddy', 10);
+      if (
+        wHump > 0 &&
+        !this.sim.activeSocialScript &&
+        !this.sim.visitorManager?.isVisitorInside() &&
+        this.sim.kandy &&
+        this.sim.kandy.state !== 'drunk_wander' &&
+        !this.sim.kandy.poopCleanupTask &&
+        !this.sim.kandy.sprayMiloTask
+      ) {
+        choices.push({
+          w: wHump,
+          fn: () => {
+            if (!this.sim.tryStartMiloTeddyHump()) this.startCarryTeddy();
+          },
+        });
+      }
     }
 
     // 6. Hop onto low navy sofa seat (only if Queen Rani isn't already there!)
@@ -925,6 +992,53 @@ class PetActor {
     });
   }
 
+  dropTeddyIfCarrying() {
+    if (!this.carryingTeddy) return;
+    this.carryingTeddy = false;
+    const dropX = Math.max(545, Math.min(1045, this.x + this.facing * 20));
+    const dropY = Math.max(668, Math.min(728, this.y));
+    this.sim.world.setMiloTeddyState?.('floor', dropX, dropY);
+    this._dirtyPose = true;
+  }
+
+  startCarryTeddy() {
+    const teddy = this.sim.world.miloTeddy;
+    if (!teddy || teddy.state !== 'floor') {
+      this.startSpotAction({ label: 'Living Room' }, 'yap');
+      return;
+    }
+    this.ensureOnFloor(() => {
+      this.setStatus('Trotting over to pick up his teddy bear! 🧸');
+      const approachX = teddy.x + (this.x < teddy.x ? -24 : 24);
+      this.walkToFloor(approachX, teddy.y, 'walk', () => {
+        if (!this.sim.world.miloTeddy || this.sim.world.miloTeddy.state !== 'floor') {
+          this.pickNextBehavior();
+          return;
+        }
+        this.carryingTeddy = true;
+        this.teddyCooldown = rand(20, 34);
+        this.sim.world.setMiloTeddyState('carried');
+        this.setStatus('Carrying his favourite brown teddy bear! 🧸');
+        this.sim.soundFx.playHappyBark();
+        this._dirtyPose = true;
+
+        const pt1 = ROOM.clampToWalkableFloor(rand(560, 1020), rand(670, 725));
+        const pt2 = ROOM.clampToWalkableFloor(rand(620, 960), rand(675, 726));
+        this.walkToFloor(pt1.x, pt1.y, 'walk', () => {
+          if (!this.carryingTeddy) return;
+          this.walkToFloor(pt2.x, pt2.y, 'walk', () => {
+            if (!this.carryingTeddy) return;
+            this.dropTeddyIfCarrying();
+            this.startSpotAction({ label: 'Living Room' }, 'sit');
+            this.setSpeech('Good teddy! 🧸');
+          });
+          this.setSpeech('Where shall we go, Teddy? 🧸');
+        });
+        this.setSpeech('My teddy!! 🧸');
+      });
+    });
+  }
+
   _pickBowl(mode) {
     const bowl = this.isSpotFree('bowl_food_1') ? 'bowl_food_1' : 'bowl_food_2';
     this.goToSpot(bowl, mode);
@@ -953,11 +1067,28 @@ class PetActor {
   }
 
   chaseToy(toy) {
+    if (toy.type === 'catnip' && this.isDog) {
+      this.pickNextBehavior();
+      return;
+    }
     this.ensureOnFloor(() => {
-      this.setStatus(toy.type === 'yarn' ? 'Chasing yarn ball!' : 'Heading for a treat!');
-      this.walkToFloor(toy.x, toy.floorY, this.id === 'billie' ? 'walk' : 'run', () => {
+      this.setStatus(
+        toy.type === 'catnip'
+          ? 'Sprinting for the catnip!! 🌿'
+          : (toy.type === 'yarn' ? 'Chasing yarn ball!' : 'Heading for a treat!')
+      );
+      const speedMode = toy.type === 'catnip' ? 'run' : (this.id === 'billie' ? 'walk' : 'run');
+      this.walkToFloor(toy.x, toy.floorY, speedMode, () => {
         if (toy.consumed) {
+          if (toy.type === 'catnip') {
+            this.setSpeech('hey! all gone?! 🌿');
+          }
           this.pickNextBehavior();
+          return;
+        }
+        if (toy.type === 'catnip') {
+          this.sim.world.consumeToy(toy);
+          this.startCatnipTrip();
           return;
         }
         if (toy.type === 'treat') {
@@ -986,6 +1117,126 @@ class PetActor {
     });
   }
 
+  // Phase 1 of Catnip: joyful rolling around on the floor in green catnip leaves! (V1.22)
+  startCatnipTrip() {
+    this.releaseSpot();
+    this.waypoints = [];
+    this.onArrive = null;
+    this.jumpData = null;
+    this.state = 'action';
+    this.activeAction = 'catnip_roll';
+    this.posture = 'catnip_roll';
+    this.mood = 'dazed';
+    this.speed = 0;
+    this.stateTimer = 3.4;
+    this._actionTick = 0;
+    this.pulseSquash(0.14);
+    const rollLine = this.id === 'rani'
+      ? 'OH MY!! ROYAL CATNIP!! 🌿👑'
+      : (this.id === 'raja' ? 'WHOA!! CATNIP ROLL!! 🌿✨' : 'oooh... groovy catnip... 🌿');
+    this.setSpeech(rollLine);
+    this.setStatus('Rolling wildly in catnip!! 🌿✨');
+    this.sim.soundFx.playPurr(this.id, { forced: true });
+    this.sim.world.spawnParticles(this.x, this.y - 26, 'heart', 5);
+    this._dirtyPose = true;
+  }
+
+  // Phase 2 of Catnip: gets up dazed & confused for 10 full seconds until it wears off! (V1.22)
+  startCatnipDazed(duration = 10.0) {
+    this.releaseSpot();
+    this.waypoints = [];
+    this.onArrive = null;
+    this.jumpData = null;
+    this.state = 'catnip_dazed';
+    this.activeAction = '';
+    this.catnipDazedTimer = duration;
+    this._dazedTick = 0;
+    this._dazedPause = 0.45;
+    this.posture = 'sit';
+    this.mood = 'dazed';
+    this.speed = 0;
+    this.setSpeech('whoa... the walls are purring... 🌿😵‍💫');
+    this.setStatus('Dazed & confused on catnip! 🌿😵‍💫');
+    if (this.sim.soundFx.playCatnipDizzy) this.sim.soundFx.playCatnipDizzy({ forced: true });
+    this.sim.world.spawnBurst(this.x, this.y - 96, 'WHOA!! 🌿😵‍💫', '#d7ffdb');
+    this._dirtyPose = true;
+  }
+
+  _updateCatnipDazed(dt) {
+    this.catnipDazedTimer -= dt;
+    this._dazedTick += dt;
+
+    if (this._dazedTick >= 2.55) {
+      this._dazedTick = 0;
+      const lines = [
+        'whoa... purple mice!! 🌿😵‍💫',
+        'why is the carpet floating?! 😵‍💫',
+        'am I a helicopter...? 🌿✨',
+        'everything tastes like tuna!! 😵‍💫',
+        'the walls are purring... 🌿',
+      ];
+      this.setSpeech(lines[Math.floor(Math.random() * lines.length)]);
+      if (this.sim.soundFx.playCatnipDizzy) this.sim.soundFx.playCatnipDizzy();
+      if (Math.random() < 0.5) this.facing *= -1;
+      this.pulseSquash(0.08);
+      this._dirtyPose = true;
+    }
+
+    // Slow, wobbly confused wandering around the floor!
+    if (this.waypoints.length === 0) {
+      this.speed = 0;
+      this.posture = 'sit';
+      this.mood = 'dazed';
+      this._dazedPause -= dt;
+      if (this._dazedPause <= 0 && this.catnipDazedTimer > 0.9) {
+        const dest = ROOM.clampToWalkableFloor(this.x + rand(-145, 145), this.y + rand(-34, 34));
+        this.waypoints = [{ x: dest.x, y: dest.y }];
+        this.moveSpeed = 58;
+        this.posture = 'quadruped';
+        this.mood = 'dazed';
+        this.speed = 0.72;
+        this._dazedPause = rand(0.65, 1.35);
+        this._dirtyPose = true;
+      }
+    } else {
+      const wp = this.waypoints[0];
+      const dx = wp.x - this.x;
+      const dy = wp.y - this.y;
+      const dist = Math.hypot(dx, dy);
+      if (Math.abs(dx) > 4) this.facing = dx >= 0 ? 1 : -1;
+      const step = 58 * dt;
+      if (dist <= step + 2) {
+        this.x = wp.x;
+        this.y = wp.y;
+        this.waypoints.shift();
+        this.speed = 0;
+        this.posture = 'sit';
+        this._dirtyPose = true;
+      } else {
+        this.x += (dx / dist) * step;
+        this.y += (dy / dist) * step + Math.sin(this.phase * 2.2) * 0.45;
+        this.posture = 'quadruped';
+        this.mood = 'dazed';
+        this.speed = 0.72;
+      }
+      this.scale = ROOM.depthScale(this.y) * this.profile.scale;
+    }
+
+    if (this.catnipDazedTimer <= 0) {
+      this.catnipDazedTimer = 0;
+      this.waypoints = [];
+      this.speed = 0;
+      this.posture = 'sit';
+      this.mood = this.profile.defaultMood;
+      this.state = 'action';
+      this.activeAction = 'sit';
+      this.stateTimer = 2.0;
+      this.setSpeech('Whoa... what just happened?! 😸');
+      this.setStatus('Catnip wore off — back to normal!');
+      this._dirtyPose = true;
+    }
+  }
+
   update(dt) {
     this.hunger = Math.min(1, this.hunger + dt * 0.012);
     this.energy = Math.max(0, this.energy - dt * 0.008);
@@ -996,6 +1247,7 @@ class PetActor {
     if (this.scareCooldown > 0) this.scareCooldown -= dt;
     if (this.peeCooldown > 0) this.peeCooldown -= dt;
     if (this.poopCooldown > 0) this.poopCooldown -= dt;
+    if (this.teddyCooldown > 0) this.teddyCooldown -= dt;
 
     // Damped spring decay for smooth elastic squash-and-stretch!
     if (Math.abs(this.squash) > 0.001 || Math.abs(this.squashVel) > 0.001) {
@@ -1027,13 +1279,13 @@ class PetActor {
 
     // Bulletproof Outdoor Watchdog & Zero-Ghost Guarantee:
     // 1. Exempt 'held_by_visitor' (Milo snuggled in Mum Maggie's arms)
-    // 2. Exempt 'rani_avoiding_lacy' ONLY while Lacy is actively visiting — auto-returns Rani the instant Lacy leaves!
+    // 2. Exempt 'rani_avoiding_lacy' ONLY while Lacy is actively visiting — auto-returns Rani saying "Has she gone!" the instant Lacy leaves!
     // 3. If a cat somehow lost its outdoor state while invisible, restore visibility immediately!
     // 4. Hard 1-minute max outdoor cap (MAX_OUTSIDE_SECONDS = 60s) for normal Rani, Raja & Billie trips!
     const lacyVisitingNow = this.sim.visitorManager?.activeId === 'lacy' && this.sim.visitorManager?.phase !== 'idle';
     if (this.state === 'rani_avoiding_lacy' && !lacyVisitingNow) {
       this.outsideElapsed = 0;
-      this.sim.onKandyOpenedDoorForRani('front', 'in');
+      this.sim.returnRaniFromLacyCleanly();
     } else if (!this.visible && this.state !== 'held_by_visitor' && this.state !== 'rani_avoiding_lacy') {
       this.outsideElapsed += dt;
       if (this.state !== 'cat_flap_trip' && this.state !== 'rani_outside_trip') {
@@ -1080,6 +1332,8 @@ class PetActor {
       this._updateCatFlapTrip(dt);
     } else if (this.state === 'rani_outside_trip') {
       this._updateRaniOutsideTrip(dt);
+    } else if (this.state === 'catnip_dazed') {
+      this._updateCatnipDazed(dt);
     } else if (this.state === 'action') {
       this._updateAction(dt);
     } else if (this.state === 'idle') {
@@ -1349,6 +1603,11 @@ class PetActor {
         this.sim.world.spawnParticles(this.x, this.y - 4, 'sand', 5);
         this._dirtyPose = true;
       }
+    } else if (this.activeAction === 'catnip_roll' && this._actionTick >= 1.1) {
+      this._actionTick = 0;
+      this.pulseSquash(0.1);
+      this.sim.world.spawnParticles(this.x, this.y - 24, 'heart', 3);
+      this.sim.soundFx.playPurr(this.id);
     } else if (this.activeAction === 'eat' && this.id === 'rani' && this.stateTimer < 4.5 && this.speech === 'MEOW!') {
       this.setSpeech('nom');
     }
@@ -1356,9 +1615,19 @@ class PetActor {
     if (this.stateTimer <= 0) {
       const wasLitter = this.activeAction === 'litter';
       const wasSofaHide = this.activeAction === 'sofa_hide';
+      const wasCatnipRoll = this.activeAction === 'catnip_roll';
+      const wasWatchCatTv = this.activeAction === 'watch_cat_tv' || this.activeAction === 'watch_tv';
       if (this.underBlanket) this.setUnderBlanket(false);
       this.setSpeech('');
-      if (wasSofaHide) {
+      if (wasWatchCatTv && this.sim.world.tvChannel === 'cat_tv' && !this.sim.visitorManager?.isVisitorInside() && this.sim.kandy?.activeAction !== 'watch_tv') {
+        const anotherCatWatching = ['rani', 'raja', 'billie'].some(
+          (cid) => cid !== this.id && this.sim.cats[cid]?.activeAction === 'watch_cat_tv'
+        );
+        if (!anotherCatWatching) this.sim.world.setTvOn(false);
+      }
+      if (wasCatnipRoll) {
+        this.startCatnipDazed(10.0);
+      } else if (wasSofaHide) {
         // Cautiously creep out from under the sofa!
         this.releaseSpot();
         this.walkToFloor(rand(760, 960), 705, 'walk', () => this.pickNextBehavior());
@@ -1397,6 +1666,7 @@ class PetActor {
       speech: this.sim.speechOverlay ? '' : this.speech,
       jumpTilt: this.jumpTilt,
       underBlanket: this.underBlanket,
+      carryingTeddy: this.carryingTeddy,
       width: '100%',
       height: '100%',
     });
@@ -1611,10 +1881,326 @@ class CatHouseSimulation {
   triggerMiloPeeMat() {
     const milo = this.cats.milo;
     if (!milo || !milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.state === 'following_max' || milo.activeAction === 'door_bark_maggie' || milo.posture === 'sofa_hide') return false;
+    milo.dropTeddyIfCarrying();
     milo.peeCooldown = rand(24, 44);
     milo.setStatus('Trotting to his kitchen pee mat! 💦');
     milo.goToSpot('milo_pee_mat', 'pee_mat', 'walk');
     return true;
+  }
+
+  // Trigger Milo to eat happily from his OWN turquoise food bowl next to the pee mat! (V1.22)
+  triggerMiloOwnBowl() {
+    const milo = this.cats.milo;
+    if (!milo || !milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.state === 'following_max' || milo.activeAction === 'door_bark_maggie' || milo.posture === 'sofa_hide') return false;
+    milo.dropTeddyIfCarrying();
+    milo.setStatus('Trotting to his own turquoise bowl! 🦴');
+    milo.goToSpot('milo_bowl', 'eat_own_bowl', 'walk');
+    return true;
+  }
+
+  // Clicking Milo's brown teddy bear triggers either humping (if Kandy can spray him!) or carrying it! (V1.22)
+  triggerMiloTeddyAction() {
+    const milo = this.cats.milo;
+    if (!milo || !milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.state === 'following_max' || milo.activeAction === 'door_bark_maggie' || milo.posture === 'sofa_hide') return false;
+    if (
+      !this.activeSocialScript &&
+      !this.visitorManager?.isVisitorInside() &&
+      this.kandy &&
+      this.kandy.state !== 'drunk_wander' &&
+      !this.kandy.poopCleanupTask &&
+      !this.kandy.sprayMiloTask &&
+      Math.random() < 0.6
+    ) {
+      if (this.tryStartMiloTeddyHump()) return true;
+    }
+    milo.startCarryTeddy();
+    return true;
+  }
+
+  // Trigger Milo humping his poor brown teddy bear -> Kandy rushes over with water spray bottle -> Milo stops & whimpers away! (V1.22)
+  tryStartMiloTeddyHump(force = false) {
+    const milo = this.cats.milo;
+    const kandy = this.kandy;
+    const teddy = this.world.miloTeddy;
+    if (!milo || !kandy || !teddy) return false;
+    if (!force) {
+      if (this.activeSocialScript) return false;
+      if (!milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.state === 'following_max' || milo.posture === 'sofa_hide') return false;
+      if (this.visitorManager?.isVisitorInside() || this.visitorManager?.phase !== 'idle') return false;
+      if (kandy.state === 'hosting_visitor' || kandy.state === 'drunk_wander' || kandy.poopCleanupTask || kandy.sprayMiloTask) return false;
+      if (teddy.state !== 'floor') return false;
+    } else {
+      this.abortPoopCleanupCleanly();
+      this.abortTeddyHumpCleanly();
+    }
+
+    milo.dropTeddyIfCarrying();
+    milo.releaseSpot();
+    milo.waypoints = [];
+    milo.onArrive = null;
+    milo.jumpData = null;
+    milo.inSocialScript = true;
+    milo.teddyCooldown = rand(42, 68);
+
+    const tx = Math.max(545, Math.min(1040, teddy.x || 768));
+    const ty = Math.max(668, Math.min(726, teddy.y || 720));
+    const sc = {
+      name: 'milo_hump_teddy',
+      stage: 'walking_to_teddy',
+      teddyX: tx,
+      teddyY: ty,
+      timer: 14.0,
+    };
+    this.activeSocialScript = sc;
+
+    milo.setStatus('Eyeing his brown teddy bear mischievously... 🧸');
+    milo.ensureOnFloor(() => {
+      if (this.activeSocialScript !== sc) return;
+      milo.walkToFloor(tx, ty, 'run', () => {
+        if (this.activeSocialScript !== sc) return;
+        sc.stage = 'humping';
+        sc.timer = 15.0;
+        this.world.setMiloTeddyState('humped', tx, ty);
+        milo.facing = tx > 780 ? -1 : 1;
+        milo.posture = 'hump_teddy';
+        milo.mood = 'playful';
+        milo.speed = 0;
+        milo.state = 'action';
+        milo.activeAction = 'hump_teddy';
+        milo.stateTimer = 99;
+        milo.setSpeech('OH TEDDY!! ♥🧸');
+        milo.setStatus('Humping his poor brown teddy bear!! 🧸😳');
+        milo._dirtyPose = true;
+        this.soundFx.playHappyBark({ forced: true });
+        this.world.spawnParticles(milo.x, milo.y - 54, 'heart', 4);
+
+        // Kandy spots Milo immediately and marches over with his water spray bottle!
+        kandy.startSprayMilo(
+          milo.x,
+          milo.y,
+          () => {
+            // Instant Kandy sprays Milo with water!
+            if (this.activeSocialScript !== sc) return;
+            sc.stage = 'milo_whimper_away';
+            sc.timer = 6.0;
+            this.world.setMiloTeddyState('floor', sc.teddyX, sc.teddyY);
+            milo.posture = 'quadruped';
+            milo.mood = 'scared';
+            milo.activeAction = '';
+            milo.pulseSquash(-0.16);
+            milo.setSpeech('YIPE!! Sorry Kandy!! 🥺💦');
+            milo.setStatus('Sprayed with water — whimpering away! 🥺💦');
+            milo._dirtyPose = true;
+            this.soundFx.playWhimper({ forced: true });
+            this.world.spawnParticles(milo.x, milo.y - 44, 'drop', 7);
+
+            const fleeX = sc.teddyX > 780 ? rand(560, 645) : rand(895, 1020);
+            const fleePt = ROOM.clampToWalkableFloor(fleeX, rand(674, 725));
+            milo.walkToFloor(fleePt.x, fleePt.y, 'run', () => {
+              milo.inSocialScript = false;
+              milo.facing = sc.teddyX >= milo.x ? 1 : -1;
+              milo.posture = 'sit';
+              milo.mood = 'wary';
+              milo.state = 'action';
+              milo.activeAction = 'sit';
+              milo.stateTimer = 3.2;
+              milo.setSpeech('poor teddy... 🥺');
+              milo.setStatus('Sulking after getting sprayed! 🥺💦');
+              milo._dirtyPose = true;
+              if (this.activeSocialScript === sc) {
+                this.activeSocialScript = null;
+              }
+            });
+            milo.mood = 'scared';
+            milo.setSpeech('YIPE!! Sorry Kandy!! 🥺💦');
+          },
+          () => {
+            if (this.activeSocialScript === sc && sc.stage !== 'milo_whimper_away') {
+              this.abortTeddyHumpCleanly();
+            }
+          }
+        );
+      });
+    });
+    return true;
+  }
+
+  // Safely aborts an in-progress teddy hump (e.g. when a guest rings the doorbell!) (V1.22)
+  abortTeddyHumpCleanly() {
+    const milo = this.cats.milo;
+    if (this.activeSocialScript?.name === 'milo_hump_teddy') {
+      const tx = this.activeSocialScript.teddyX || 768;
+      const ty = this.activeSocialScript.teddyY || 720;
+      this.activeSocialScript = null;
+      this.world.setMiloTeddyState?.('floor', tx, ty);
+      if (milo) {
+        milo.inSocialScript = false;
+        if (milo.posture === 'hump_teddy' || milo.activeAction === 'hump_teddy') {
+          milo.posture = 'sit';
+          milo.mood = milo.profile.defaultMood;
+          milo.state = 'idle';
+          milo.activeAction = '';
+          milo.stateTimer = 0.8;
+          milo.setSpeech('');
+          milo._dirtyPose = true;
+        }
+      }
+    }
+    if (milo?.carryingTeddy) {
+      milo.dropTeddyIfCarrying();
+    }
+    if (this.world.miloTeddy && this.world.miloTeddy.state !== 'floor') {
+      this.world.setMiloTeddyState('floor', this.world.miloTeddy.x || 768, this.world.miloTeddy.y || 720);
+    }
+    this.kandy?.cancelSprayMilo?.();
+  }
+
+  // Summon all available indoor cats to sprint for freshly dropped catnip — FIRST cat to reach it rolls & gets dazed for 10s! (V1.22)
+  callCatsToCatnip(toy) {
+    if (!toy || toy.consumed) return false;
+    let called = 0;
+    for (const cid of ['raja', 'rani', 'billie']) {
+      const cat = this.cats[cid];
+      if (!cat || !cat.visible || cat.inSocialScript || cat.isBusyOutsideOrDoor()) continue;
+      if (cat.state === 'catnip_dazed' || cat.activeAction === 'catnip_roll') continue;
+      cat.chaseToy(toy);
+      called++;
+    }
+    return called > 0;
+  }
+
+  // Recall outdoor cats cleanly indoors whenever a visitor arrives so the full cast is present!
+  // EXCEPTION: Rani stays OUTSIDE when pretty Lacy arrives (handled by _triggerRaniJealousExitForLacy)! (V1.22)
+  recallOutdoorPetsForVisitor(visitorId) {
+    for (const cid of ['raja', 'billie']) {
+      const cat = this.cats[cid];
+      if (!cat) continue;
+      if (!cat.visible || cat.state === 'cat_flap_trip') {
+        cat.inSocialScript = false;
+        cat.releaseSpot();
+        cat.waypoints = [];
+        cat.onArrive = null;
+        cat.jumpData = null;
+        cat.visible = true;
+        cat.el.style.opacity = '1';
+        cat.outsideElapsed = 0;
+        cat.x = cid === 'raja' ? 182 : 216;
+        cat.y = cid === 'raja' ? 654 : 636;
+        cat.scale = ROOM.depthScale(cat.y) * cat.profile.scale;
+        cat.facing = 1;
+        cat.posture = 'quadruped';
+        cat.mood = cat.profile.defaultMood;
+        cat.setStatus('Popped back indoors for the visitor!');
+        cat._dirtyPose = true;
+        this.world.triggerCatFlap?.();
+        const dest = cid === 'raja' ? { x: 645, y: 690 } : { x: 355, y: 642 };
+        cat.walkToFloor(dest.x, dest.y, 'walk', () => {
+          cat.startSpotAction({ label: dest.x < 495 ? 'the Kitchen' : 'the Living Room' }, 'sit');
+        });
+        cat.setSpeech(cid === 'raja' ? "Oooh visitor!! 🐾" : "Company's here 🐾");
+      }
+    }
+
+    const rani = this.cats.rani;
+    if (!rani) return;
+    if (visitorId === 'lacy') {
+      // For pretty Lacy: if Rani is ALREADY outside, leave her outside cleanly & clear any pending door requests!
+      if (!rani.visible || rani.state === 'rani_outside_trip') {
+        this.world.setRaniWaitingOutside('front', false);
+        this.world.setRaniWaitingOutside('back', false);
+        if (this.kandy) {
+          this.kandy.doorRequest = null;
+          this.kandy.queuedDoorRequest = null;
+        }
+      }
+      return;
+    }
+
+    // For EVERY other visitor (Hope, Maggie, Gavin, Suky, Max): bring Rani cleanly indoors too!
+    if (!rani.visible || rani.state === 'rani_outside_trip' || rani.state === 'rani_avoiding_lacy' || rani.activeAction === 'door_meow') {
+      this.world.setRaniWaitingOutside('front', false);
+      this.world.setRaniWaitingOutside('back', false);
+      if (this.kandy) {
+        this.kandy.doorRequest = null;
+        this.kandy.queuedDoorRequest = null;
+      }
+      const fromBack = rani._outsideDoor === 'back' || rani._returnDoor === 'back';
+      rani.inSocialScript = false;
+      rani.releaseSpot();
+      rani.waypoints = [];
+      rani.onArrive = null;
+      rani.jumpData = null;
+      rani.visible = true;
+      rani.el.style.opacity = '1';
+      rani.outsideElapsed = 0;
+      rani.x = fromBack ? 148 : 1038;
+      rani.y = fromBack ? 648 : 636;
+      rani.scale = ROOM.depthScale(rani.y) * rani.profile.scale;
+      rani.facing = fromBack ? 1 : -1;
+      rani.posture = 'quadruped';
+      rani.mood = 'regal';
+      rani.setStatus('Came back indoors for the visitor! 👑');
+      rani._dirtyPose = true;
+      const dest = fromBack ? { x: 310, y: 656 } : { x: 890, y: 668 };
+      rani.walkToFloor(dest.x, dest.y, 'walk', () => {
+        rani.startSpotAction({ label: dest.x < 495 ? 'the Kitchen' : 'the Living Room' }, 'sit');
+      });
+      rani.setSpeech('Oh, company! 👑');
+    }
+  }
+
+  // Called ONLY after pretty Lacy has left! Rani slips right back indoors without interrupting Kandy and remarks "Has she gone!" (V1.22)
+  returnRaniFromLacyCleanly() {
+    const rani = this.cats.rani;
+    if (!rani) return;
+    this.world.setRaniWaitingOutside('front', false);
+    this.world.setRaniWaitingOutside('back', false);
+
+    if (rani.visible && rani.state !== 'rani_avoiding_lacy') {
+      rani.inSocialScript = false;
+      return;
+    }
+
+    rani.inSocialScript = false;
+    rani.releaseSpot();
+    rani.waypoints = [];
+    rani.onArrive = null;
+    rani.jumpData = null;
+    rani.visible = true;
+    rani.el.style.opacity = '1';
+    rani.outsideElapsed = 0;
+    rani.x = 1146;
+    rani.y = 582;
+    rani.scale = ROOM.depthScale(rani.y) * rani.profile.scale;
+    rani.facing = -1;
+    rani.posture = 'quadruped';
+    rani.mood = 'regal';
+    rani.setStatus('Returned after Lacy left — checking coast is clear! 👑');
+    rani._dirtyPose = true;
+    this.soundFx.playMeow('rani', { forced: true });
+    this.world.spawnBurst(1110, 515, 'Has she gone! 👑', '#ffe57f');
+
+    // Briefly swing the front door as Rani slips right back in (without interrupting Kandy!)
+    this.world.setDoorOpen('front', true);
+    setTimeout(() => {
+      if (!this.visitorManager?.isUsingFrontDoor()) {
+        this.world.setDoorOpen('front', false);
+      }
+    }, 1050);
+
+    rani.walkToFloor(965, 658, 'walk', () => {
+      rani.facing = 1;
+      rani.posture = 'sit';
+      rani.mood = 'regal';
+      rani.state = 'action';
+      rani.activeAction = 'sit';
+      rani.stateTimer = 2.8;
+      rani.setSpeech('Has she gone!');
+      rani.setStatus('Relieved pretty Lacy is gone — back to ruling the house! 👑');
+      rani._dirtyPose = true;
+    });
+    // Keep Rani's signature remark visible throughout her walk back indoors!
+    rani.setSpeech('Has she gone!');
   }
 
   // Trigger Milo's hilarious steaming house poop -> yelp to Kandy -> lead back -> bag -> bin script! (V1.20)
@@ -1992,6 +2578,7 @@ class CatHouseSimulation {
   triggerMiloScaredToSofa() {
     const milo = this.cats.milo;
     if (!milo || !milo.visible || milo.posture === 'sofa_hide') return;
+    milo.dropTeddyIfCarrying();
     milo.scareCooldown = 14;
     milo.releaseSpot();
     milo.waypoints = [];
@@ -2230,6 +2817,19 @@ class CatHouseSimulation {
           this.abortPoopCleanupCleanly();
         }
       }
+    } else if (sc.name === 'milo_hump_teddy') {
+      const milo = this.cats.milo;
+      sc.timer -= dt;
+      if (sc.stage === 'humping') {
+        sc._heartTick = (sc._heartTick || 0) + dt;
+        if (sc._heartTick >= 1.15 && milo) {
+          sc._heartTick = 0;
+          this.world.spawnParticles(milo.x, milo.y - 54, 'heart', 2);
+        }
+      }
+      if (sc.timer <= 0) {
+        this.abortTeddyHumpCleanly();
+      }
     }
   }
 
@@ -2262,7 +2862,7 @@ class CatHouseSimulation {
 
     // B. Guarding Milo's ball! If Raja (or any cat) walks near Milo's special ball, Milo rushes over yapping!
     const ball = this.world.miloBall;
-    if (ball && milo.state !== 'walking' && milo.activeAction !== 'party_trick') {
+    if (ball && milo.state !== 'walking' && !milo.carryingTeddy && milo.activeAction !== 'party_trick') {
       for (const cid of ['raja', 'billie', 'rani']) {
         const cat = this.cats[cid];
         if (!cat.visible || cat.id === 'rani') continue; // Milo won't dare confront Rani!

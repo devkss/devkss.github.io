@@ -38,6 +38,7 @@ function init() {
   const guestPickerGrid = document.getElementById('guestPickerGrid');
   const btnYarn = document.getElementById('btnYarn');
   const btnTreat = document.getElementById('btnTreat');
+  const btnCatnip = document.getElementById('btnCatnip');
   const btnTidy = document.getElementById('btnTidy');
   const btnSound = document.getElementById('btnSound');
   const btnFullscreen = document.getElementById('btnFullscreen');
@@ -638,6 +639,22 @@ function init() {
       awake.sort((a, b) => Math.hypot(a.x - toy.x, a.y - toy.floorY) - Math.hypot(a.x - toy.x, a.y - toy.floorY));
       awake[0].chaseToy(toy);
     }
+  });
+
+  // Catnip button: sprinkles fragrant green catnip onto the floor — first cat to reach it rolls & gets dazed for 10s! (V1.22)
+  btnCatnip?.addEventListener('click', () => {
+    let x = 560 + Math.random() * 520;
+    if (isCurrentlyPannable) {
+      const rect = viewportEl.getBoundingClientRect();
+      const visLeft = viewportEl.scrollLeft / stageScale;
+      const visW = rect.width / stageScale;
+      x = Math.max(220, Math.min(1120, visLeft + visW * (0.25 + Math.random() * 0.5)));
+    }
+    const y = 668 + Math.random() * 54;
+    const toy = world.spawnToy('catnip', x, y);
+    world.spawnBurst(toy.x, toy.floorY - 38, 'CATNIP! 🌿', '#baf5cb');
+    if (soundFx.playCatnipSprinkle) soundFx.playCatnipSprinkle({ forced: true });
+    sim.callCatsToCatnip?.(toy);
   });
 
   btnTidy.addEventListener('click', () => {
@@ -1406,6 +1423,157 @@ function init() {
 
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (
+    demoMode === 'milo_bowl_teddy' ||
+    demoMode === 'milo_hump_spray' ||
+    demoMode === 'catnip_roll_dazed' ||
+    demoMode === 'tv_football_lamp_night' ||
+    demoMode === 'tv_marvel_day_lamp_off' ||
+    demoMode === 'lacy_rani_rain'
+  ) {
+    // Showcase V1.22: Milo's Own Bowl & Teddy Bear, Water Spray Bottle, Catnip Roll & 10s Dazed Spiral Eyes,
+    // 4-Channel Animated TV (Football, Superheroes, Action, Cat TV), Auto-Glowing Lamp (Night ON / Day OFF),
+    // & Rain-Proof Lacy-Rani Jealousy!
+    sim._introDoorTimer = 0;
+    document.body.classList.add('atm-instant');
+
+    if (demoMode === 'milo_bowl_teddy') {
+      houseClock?.setCustomDateTime('2026-06-14T14:00');
+      atmosphere?.setWeatherMode('clear');
+      world.syncWallClock();
+      world.setMiloTeddyState('floor', 768, 720);
+      const sp = ROOM.SPOTS.milo_bowl;
+      sim.cats.milo.x = sp.x; sim.cats.milo.y = sp.y; sim.cats.milo.scale = ROOM.depthScale(sp.y) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = -1; sim.cats.milo.posture = 'quadruped'; sim.cats.milo.mood = 'eat';
+      sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'eat_own_bowl'; sim.cats.milo.stateTimer = 25;
+      sim.cats.milo.setSpeech('NOM NOM! My bowl! 🦴');
+      sim.cats.milo.setStatus('Eating from his own turquoise bowl! 🦴');
+
+      // Also showcase Raja in the armchair watching Cat TV (birds & mouse!)
+      const arm = ROOM.SPOTS.armchair;
+      sim.cats.raja.x = arm.x; sim.cats.raja.y = arm.y; sim.cats.raja.scale = ROOM.depthScale(arm.y) * sim.cats.raja.profile.scale;
+      sim.cats.raja.facing = 1; sim.cats.raja.posture = 'sit'; sim.cats.raja.mood = 'chatter';
+      sim.cats.raja.state = 'action'; sim.cats.raja.activeAction = 'watch_cat_tv'; sim.cats.raja.stateTimer = 25;
+      sim.cats.raja.setSpeech('ek-ek-ek! Cat TV! 📺🐦');
+      sim.cats.raja.setStatus('Watching Cat TV in the armchair! 📺🐦');
+      world.setTvOn(true, 'cat_tv');
+
+      sim.kandy.x = 585; sim.kandy.y = 668; sim.kandy.scale = ROOM.depthScale(668);
+      sim.kandy.facing = -1; sim.kandy.posture = 'stand'; sim.kandy.mood = 'fond'; sim.kandy.holding = 'thumbsup';
+      sim.kandy.state = 'action'; sim.kandy.stateTimer = 25;
+      sim.kandy.setSpeech('Good boy using your own bowl! 🦴');
+    } else if (demoMode === 'milo_hump_spray') {
+      houseClock?.setCustomDateTime('2026-06-14T14:30');
+      atmosphere?.setWeatherMode('clear');
+      world.syncWallClock();
+      world.setMiloTeddyState('humped', 768, 720);
+      sim.cats.milo.x = 768; sim.cats.milo.y = 720; sim.cats.milo.scale = ROOM.depthScale(720) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = 1; sim.cats.milo.posture = 'hump_teddy'; sim.cats.milo.mood = 'playful';
+      sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'hump_teddy'; sim.cats.milo.stateTimer = 25;
+      sim.cats.milo.setSpeech('OH TEDDY!! ♥🧸');
+      sim.cats.milo.setStatus('Humping his poor brown teddy bear!! 🧸😳');
+
+      sim.kandy.x = 894; sim.kandy.y = 716; sim.kandy.scale = ROOM.depthScale(716);
+      sim.kandy.facing = -1; sim.kandy.posture = 'spray_milo'; sim.kandy.mood = 'laugh'; sim.kandy.holding = 'spray_bottle';
+      sim.kandy.state = 'action'; sim.kandy.stateTimer = 25;
+      sim.kandy.setSpeech('PSST!! NO MILO!! Leave teddy alone! 💦');
+      sim.kandy.setStatus('Spraying Milo with water bottle! 💦');
+      world.spawnParticles(798, 678, 'drop', 6);
+      world.setTvOn(true, 'action');
+    } else if (demoMode === 'catnip_roll_dazed') {
+      houseClock?.setCustomDateTime('2026-06-14T15:00');
+      atmosphere?.setWeatherMode('clear');
+      world.syncWallClock();
+      // Raja rolling wildly on back in green catnip leaves!
+      sim.cats.raja.x = 670; sim.cats.raja.y = 716; sim.cats.raja.scale = ROOM.depthScale(716) * sim.cats.raja.profile.scale;
+      sim.cats.raja.facing = 1; sim.cats.raja.posture = 'catnip_roll'; sim.cats.raja.mood = 'dazed';
+      sim.cats.raja.state = 'action'; sim.cats.raja.activeAction = 'catnip_roll'; sim.cats.raja.stateTimer = 25;
+      sim.cats.raja.setSpeech('WHOA!! CATNIP ROLL!! 🌿✨');
+      sim.cats.raja.setStatus('Rolling wildly in catnip!! 🌿✨');
+      // Rani strolling dazed & confused with spinning green spiral eyes & orbiting stars!
+      sim.cats.rani.x = 918; sim.cats.rani.y = 708; sim.cats.rani.scale = ROOM.depthScale(708) * sim.cats.rani.profile.scale;
+      sim.cats.rani.facing = -1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'dazed';
+      sim.cats.rani.state = 'catnip_dazed'; sim.cats.rani.catnipDazedTimer = 25; sim.cats.rani._dazedPause = 25;
+      sim.cats.rani.setSpeech('whoa... the walls are purring... 🌿😵‍💫');
+      sim.cats.rani.setStatus('Dazed & confused on catnip! 🌿😵‍💫');
+      // Milo happily carrying his brown teddy bear in his mouth on the left!
+      world.setMiloTeddyState('carried');
+      sim.cats.milo.carryingTeddy = true;
+      sim.cats.milo.x = 465; sim.cats.milo.y = 706; sim.cats.milo.scale = ROOM.depthScale(706) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = 1; sim.cats.milo.posture = 'quadruped'; sim.cats.milo.mood = 'happy';
+      sim.cats.milo.state = 'action'; sim.cats.milo.stateTimer = 25;
+      sim.cats.milo.setSpeech('My teddy!! 🧸');
+      sim.cats.milo.setStatus('Carrying his favourite brown teddy bear! 🧸');
+      sim.kandy.x = 345; sim.kandy.y = 588; sim.kandy.facing = 1; sim.kandy.posture = 'coffee'; sim.kandy.state = 'action'; sim.kandy.stateTimer = 25;
+      sim.kandy.setSpeech('Haha catnip chaos!! 🌿😂');
+    } else if (demoMode === 'tv_football_lamp_night') {
+      houseClock?.setCustomDateTime('2026-11-29T22:15');
+      atmosphere?.setWeatherMode('clear');
+      world.syncWallClock();
+      world.setLampOn(true);
+      world.setTvOn(true, 'football');
+      const vm = sim.visitorManager;
+      if (vm) {
+        vm.activeId = 'max'; vm.phase = 'max_gaming'; vm.phaseTimer = 25;
+        vm.activeVisitor = new global.BiddyBoo.VisitorActor('max', sim, 868, 666);
+        vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'sofa_game'; vm.activeVisitor.mood = 'excited';
+        vm.activeVisitor.setSpeech('GOAL!! West Ham win!! ⚒️⚽');
+        vm.activeVisitor.setStatus('Playing football video game with Kandy! 🎮⚽');
+      }
+      sim.kandy.x = 678; sim.kandy.y = 668; sim.kandy.scale = ROOM.depthScale(668);
+      sim.kandy.facing = 1; sim.kandy.posture = 'armchair_game'; sim.kandy.mood = 'laugh';
+      sim.kandy.state = 'hosting_visitor';
+      sim.kandy.setSpeech('20 league titles mate!! Man Utd!! 🔴🎮');
+      sim.kandy.setStatus('Gaming on Football TV at night! ⚽');
+      sim.cats.milo.x = 918; sim.cats.milo.y = 722; sim.cats.milo.facing = -1; sim.cats.milo.posture = 'sit'; sim.cats.milo.state = 'action'; sim.cats.milo.stateTimer = 25;
+      sim.cats.milo.setSpeech('GO MAX!! ARF!! ⚒️');
+    } else if (demoMode === 'tv_marvel_day_lamp_off') {
+      houseClock?.setCustomDateTime('2026-06-14T13:30');
+      atmosphere?.setWeatherMode('clear');
+      world.syncWallClock();
+      world.setLampOn(false);
+      world.setTvOn(true, 'superheroes');
+      const vm = sim.visitorManager;
+      if (vm) {
+        vm.activeId = 'max'; vm.phase = 'max_marvel_movie'; vm.phaseTimer = 25;
+        vm.activeVisitor = new global.BiddyBoo.VisitorActor('max', sim, 868, 666);
+        vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'sofa_movie'; vm.activeVisitor.mood = 'laugh';
+        vm.activeVisitor.setSpeech("Can't wait for Avengers: Doomsday!! 🔥🍿");
+        vm.activeVisitor.setStatus('Watching Superheroes movie with Kandy! 🦸');
+      }
+      sim.kandy.x = 678; sim.kandy.y = 668; sim.kandy.scale = ROOM.depthScale(668);
+      sim.kandy.facing = 1; sim.kandy.posture = 'armchair_movie'; sim.kandy.mood = 'laugh';
+      sim.kandy.state = 'hosting_visitor';
+      sim.kandy.setSpeech('Doctor Doom is gonna be EPIC!! 🦸✨');
+      sim.kandy.setStatus('Watching Marvel superheroes on TV! 🦸');
+    } else if (demoMode === 'lacy_rani_rain') {
+      houseClock?.setCustomDateTime('2026-11-29T13:30');
+      atmosphere?.setWeatherMode('rain');
+      world.syncWallClock();
+      world.setDoorOpen('front', true);
+      const vm = sim.visitorManager;
+      if (vm) {
+        vm.activeId = 'lacy'; vm.phase = 'entering'; vm.phaseTimer = 25;
+        vm.activeVisitor = new global.BiddyBoo.VisitorActor('lacy', sim, 1085, 622);
+        vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'stand'; vm.activeVisitor.mood = 'laugh';
+        vm.activeVisitor.setSpeech('Hey Kandy!! 🌷');
+        vm.activeVisitor.setStatus('Arriving at the front door! 🌷');
+      }
+      sim.kandy.x = 975; sim.kandy.y = 648; sim.kandy.scale = ROOM.depthScale(648);
+      sim.kandy.facing = 1; sim.kandy.posture = 'open_door'; sim.kandy.mood = 'laugh';
+      sim.kandy.state = 'hosting_visitor';
+      sim.kandy.setSpeech('LACY!! Come on in! 🌷');
+      sim.kandy.setStatus('Welcoming Lacy — NOT interrupted by Rani!');
+      sim.cats.rani.x = 1138; sim.cats.rani.y = 586; sim.cats.rani.scale = ROOM.depthScale(586);
+      sim.cats.rani.facing = 1; sim.cats.rani.posture = 'quadruped'; sim.cats.rani.mood = 'regal'; sim.cats.rani.speed = 1.8;
+      sim.cats.rani.state = 'action'; sim.cats.rani.stateTimer = 25;
+      sim.cats.rani.setSpeech("Rain?! Still leaving — Lacy's too pretty!! 👑🌧️");
+      sim.cats.rani.setStatus('Storming out into rain — jealous of pretty Lacy! 👑🌧️');
+      atmosphere?.renderWeather(0.05);
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
   }
 
   // Optional direct backdrop preview (?backdrop=tokyo_sakura | seaside_boardwalk | autumn_park | winter_village)
@@ -1455,6 +1623,9 @@ function init() {
       } else if (sim.cats[act.actor]) {
         if (act.id === 'milo_pee_mat') sim.triggerMiloPeeMat();
         else if (act.id === 'milo_poop_accident') sim.tryStartMiloPoopAccident();
+        else if (act.id === 'milo_sneak_food') sim.triggerMiloOwnBowl();
+        else if (act.id === 'milo_carry_teddy') sim.cats.milo.startCarryTeddy();
+        else if (act.id === 'milo_hump_teddy') sim.tryStartMiloTeddyHump(true);
         else sim.cats[act.actor].executeCustomAction(act);
       } else if (sim.visitorManager && ['max', 'suky', 'lacy', 'gavin', 'maggie', 'hope'].includes(act.actor)) {
         sim.visitorManager.inviteVisitorNow(act.actor);

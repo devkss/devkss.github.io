@@ -81,9 +81,11 @@ class RoomWorld {
 
     this.props = new Map();
     this.particles = [];
-    this.toys = []; // user-tossed yarn balls or treats!
+    this.toys = []; // user-tossed yarn balls, treats, or catnip!
     this.tvOn = true;
-    this.lampOn = true;
+    this.tvChannel = 'action'; // 'action' | 'football' | 'superheroes' | 'cat_tv'
+    this.lampOn = false;
+    this._lastAutoLampDark = null;
     this.flapSwing = 0;
     this.monitorText = '';
     this.monitorTimer = 0;
@@ -93,6 +95,7 @@ class RoomWorld {
     this._initPortals();
     this._initProps();
     this._initMiloItems();
+    this._bindAtmosphereLampSync();
   }
 
   _buildOverlayLayers() {
@@ -147,8 +150,9 @@ class RoomWorld {
         <div class="disco-spots"></div>
       </div>
 
-      <!-- Animated TV screen under the stairs (clickable toggle!) -->
-      <div class="tv-screen-overlay" id="tvOverlay" title="Click to toggle TV">
+      <!-- Animated 4-Channel Cartoon TV Screen under the stairs (Action, Football, Superheroes, Cat TV!) -->
+      <div class="tv-screen-overlay" id="tvOverlay" data-channel="action" title="Click to change TV channel or switch off! 📺">
+        <div class="tv-channel-mount" id="tvChannelMount"></div>
         <div class="tv-bars"></div>
       </div>
 
@@ -157,8 +161,11 @@ class RoomWorld {
         <div class="pc-screen-text" id="pcScreenText"></div>
       </div>
 
-      <!-- Clickable warm sideboard lamp halo -->
-      <div class="lamp-glow-overlay" id="lampOverlay" title="Click to toggle lamp"></div>
+      <!-- Clickable Warm Glowing Sideboard Lamp (auto-ON at sunset/night, auto-OFF at daylight! V1.22) -->
+      <div class="lamp-glow-overlay lamp-off" id="lampOverlay" title="Click to switch lamp on or off! 💡">
+        <div class="lamp-ambient-cone" aria-hidden="true"></div>
+        <div class="lamp-shade-glow" aria-hidden="true"></div>
+      </div>
 
       <!-- Swinging kitchen cat flap -->
       <div class="cat-flap-overlay" id="catFlapOverlay"></div>
@@ -245,21 +252,35 @@ class RoomWorld {
     this.particlesLayer.className = 'layer-particles';
     this.stageEl.appendChild(this.particlesLayer);
 
-    // Interactive room toggles
+    // Interactive room toggles (TV cycles 4 live cartoon channels -> OFF; Lamp toggles glow!)
     const tvEl = this.ambientLayer.querySelector('#tvOverlay');
+    this.tvMountEl = this.ambientLayer.querySelector('#tvChannelMount');
+    this._renderTvChannel(this.tvChannel);
     tvEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.tvOn = !this.tvOn;
-      tvEl.classList.toggle('tv-off', !this.tvOn);
-      this.spawnBurst(792, 378, this.tvOn ? 'CLICK!' : 'OFF', '#a9e2ff');
+      const order = ['action', 'football', 'superheroes', 'cat_tv'];
+      if (!this.tvOn) {
+        this.setTvOn(true, 'action');
+        this.spawnBurst(792, 378, 'ACTION FILM! 💥', '#ffd094');
+      } else {
+        const idx = order.indexOf(this.tvChannel);
+        if (idx >= 0 && idx < order.length - 1) {
+          const next = order[idx + 1];
+          this.setTvOn(true, next);
+          const labels = { football: 'FOOTBALL! ⚽', superheroes: 'MARVEL! 🦸', cat_tv: 'CAT TV! 🐦' };
+          this.spawnBurst(792, 378, labels[next] || 'CLICK!', '#a9e2ff');
+        } else {
+          this.setTvOn(false);
+          this.spawnBurst(792, 378, 'TV OFF', '#dce6f2');
+        }
+      }
     });
 
     const lampEl = this.ambientLayer.querySelector('#lampOverlay');
     lampEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.lampOn = !this.lampOn;
-      lampEl.classList.toggle('lamp-off', !this.lampOn);
-      this.spawnBurst(1106, 386, this.lampOn ? '✨' : 'click', '#ffe97d');
+      this.setLampOn(!this.lampOn);
+      this.spawnBurst(1110, 356, this.lampOn ? 'LAMP ON! 💡' : 'LAMP OFF', this.lampOn ? '#ffe97d' : '#d5dce8');
     });
 
     const bellHit = this.ambientLayer.querySelector('#frontDoorBellHit');
@@ -518,7 +539,7 @@ class RoomWorld {
     this.peeMatEl = document.createElement('div');
     this.peeMatEl.className = 'milo-pee-mat';
     this.peeMatEl.title = "Milo's puppy pee mat (click to invite Milo!)";
-    this.peeMatEl.innerHTML = `<svg viewBox="0 0 150 62" width="138" height="56">
+    this.peeMatEl.innerHTML = `<svg viewBox="0 0 150 62" width="130" height="54">
       <!-- Subtle ground contact shadow -->
       <polygon points="18,12 142,10 132,55 4,56" fill="#181c22" opacity="0.24"/>
       <!-- Sky-blue waterproof taped border -->
@@ -538,7 +559,7 @@ class RoomWorld {
       <!-- Animated golden wee puddle (fades in smoothly when Milo cocks his leg & dries naturally!) -->
       <ellipse class="pee-mat-spot" id="peeMatSpot" cx="68" cy="31" rx="22" ry="9.5" fill="#f2dc5d" stroke="#d4b534" stroke-width="1.4"/>
     </svg>`;
-    this.peeMatEl.style.left = '100px';
+    this.peeMatEl.style.left = '90px';
     this.peeMatEl.style.top = '688px';
     this.peeMatEl.addEventListener('pointerdown', (e) => e.stopPropagation());
     this.peeMatEl.addEventListener('click', (e) => {
@@ -550,9 +571,113 @@ class RoomWorld {
     this.propsLayer.appendChild(this.peeMatEl);
     this._peeSpotTimer = 0;
 
-    // 5. Dynamic Milo House Poop prop (spawned randomly with rising cartoon steam until Kandy bags & bins it!)
+    // 5. Milo's Own Turquoise Food Bowl (right next to his Pee Mat! V1.22)
+    this.miloBowlEl = document.createElement('div');
+    this.miloBowlEl.className = 'milo-own-bowl';
+    this.miloBowlEl.title = "Milo's own food bowl (click to call Milo for dinner! 🦴)";
+    this.miloBowlEl.innerHTML = `<svg viewBox="0 0 60 38" width="54" height="34">
+      <!-- Floor contact shadow -->
+      <ellipse cx="30" cy="31" rx="25" ry="6.5" fill="#181c22" opacity="0.34"/>
+      <!-- Crunchy kibble mound inside bowl -->
+      <ellipse cx="30" cy="14" rx="18" ry="6.2" fill="#7a4c28" stroke="${OUTLINE}" stroke-width="2"/>
+      <circle cx="23" cy="12.5" r="2.4" fill="#9c6638"/><circle cx="30" cy="11.5" r="2.6" fill="#683d1d"/>
+      <circle cx="36" cy="13" r="2.3" fill="#9c6638"/><circle cx="27" cy="14.5" r="2.2" fill="#8b582e"/>
+      <circle cx="33" cy="14.8" r="2.1" fill="#683d1d"/>
+      <!-- Cel-shaded turquoise slanted pet bowl matching Milo's bow tie! -->
+      <path d="M 9,14 L 5,27 C 5,32 16,35 30,35 C 44,35 55,32 55,27 L 51,14 C 46,18 14,18 9,14 Z"
+            fill="#36c2cc" stroke="${OUTLINE}" stroke-width="2.4" stroke-linejoin="round"/>
+      <!-- Rim highlight & shade -->
+      <path d="M 9,14 C 14,18 46,18 51,14" fill="none" stroke="#92f0f5" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M 41,17 L 43,33 C 49,32 54,30 55,27 L 51,14 Z" fill="#1f8c94" opacity="0.45"/>
+      <!-- Crisp white dog bone emblem on front of bowl -->
+      <g fill="#ffffff" stroke="${OUTLINE}" stroke-width="1.3" transform="translate(30, 25.5)">
+        <rect x="-7" y="-2.2" width="14" height="4.4" rx="1.6"/>
+        <circle cx="-7.5" cy="-2" r="2.4"/><circle cx="-7.5" cy="2" r="2.4"/>
+        <circle cx="7.5" cy="-2" r="2.4"/><circle cx="7.5" cy="2" r="2.4"/>
+      </g>
+    </svg>`;
+    this.miloBowlEl.style.left = '228px';
+    this.miloBowlEl.style.top = '704px';
+    this.miloBowlEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.miloBowlEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (global.BiddyBoo.app?.sim?.triggerMiloOwnBowl) {
+        global.BiddyBoo.app.sim.triggerMiloOwnBowl();
+      }
+    });
+    this.propsLayer.appendChild(this.miloBowlEl);
+
+    // 6. Milo's Favourite Soft Brown Teddy Bear Toy (carry around or hilariously hump! V1.22)
+    this.miloTeddy = { x: 768, y: 720, state: 'floor' };
+    this.miloTeddyEl = document.createElement('div');
+    this.miloTeddyEl.className = 'milo-teddy-prop';
+    this.miloTeddyEl.title = "Milo's favourite brown teddy bear (click to invite Milo!)";
+    this.miloTeddyEl.innerHTML = `<svg viewBox="-26 -28 52 46" width="44" height="40" style="overflow:visible;">
+      <!-- Soft shadow -->
+      <ellipse cx="0" cy="11" rx="17" ry="5.5" fill="#2b1e15" opacity="0.24"/>
+      <!-- Cute plush stubby legs sticking forward -->
+      <ellipse cx="-10" cy="8" rx="6.5" ry="5.5" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2.1"/>
+      <ellipse cx="-10" cy="8.5" rx="3.4" ry="2.8" fill="#cfa072"/>
+      <ellipse cx="10" cy="8" rx="6.5" ry="5.5" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2.1"/>
+      <ellipse cx="10" cy="8.5" rx="3.4" ry="2.8" fill="#cfa072"/>
+      <!-- Soft round tummy & stitched belly patch -->
+      <ellipse cx="0" cy="2" rx="12" ry="11" fill="#9c6138" stroke="${OUTLINE}" stroke-width="2.3"/>
+      <ellipse cx="0" cy="3" rx="7" ry="6.5" fill="#d9ab7c" stroke="${OUTLINE}" stroke-width="1.3"/>
+      <!-- Little outstretched plush arms -->
+      <ellipse cx="-12.5" cy="-1" rx="5" ry="4" transform="rotate(-24 -12.5 -1)" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2"/>
+      <ellipse cx="12.5" cy="-1" rx="5" ry="4" transform="rotate(24 12.5 -1)" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2"/>
+      <!-- Round teddy ears -->
+      <circle cx="-9.5" cy="-18.5" r="5" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2.1"/>
+      <circle cx="-9.5" cy="-18.5" r="2.4" fill="#cfa072"/>
+      <circle cx="9.5" cy="-18.5" r="5" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2.1"/>
+      <circle cx="9.5" cy="-18.5" r="2.4" fill="#cfa072"/>
+      <!-- Fluffy brown bear head & snout -->
+      <circle cx="0" cy="-11.5" r="10.5" fill="#a6683d" stroke="${OUTLINE}" stroke-width="2.3"/>
+      <ellipse cx="0" cy="-8.5" rx="5.2" ry="4" fill="#e0b589" stroke="${OUTLINE}" stroke-width="1.3"/>
+      <ellipse cx="0" cy="-9.8" rx="2.4" ry="1.6" fill="#3a2419"/>
+      <path d="M -2.2,-7 Q 0,-5.4 2.2,-7" fill="none" stroke="#3a2419" stroke-width="1.3" stroke-linecap="round"/>
+      <!-- Cute glossy black button eyes -->
+      <circle cx="-4.2" cy="-13" r="1.8" fill="#1c1411"/><circle cx="-4.8" cy="-13.6" r="0.6" fill="#fff"/>
+      <circle cx="4.2" cy="-13" r="1.8" fill="#1c1411"/><circle cx="3.6" cy="-13.6" r="0.6" fill="#fff"/>
+      <!-- Red stitched mini bow tie on teddy! -->
+      <polygon points="0,-2 -5,-4.5 -5,0.5" fill="#d94848" stroke="${OUTLINE}" stroke-width="1.2"/>
+      <polygon points="0,-2 5,-4.5 5,0.5" fill="#d94848" stroke="${OUTLINE}" stroke-width="1.2"/>
+    </svg>`;
+    this.miloTeddyEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.miloTeddyEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (global.BiddyBoo.app?.sim?.triggerMiloTeddyAction) {
+        global.BiddyBoo.app.sim.triggerMiloTeddyAction();
+      }
+    });
+    this.propsLayer.appendChild(this.miloTeddyEl);
+    this._renderMiloTeddy();
+
+    // 7. Dynamic Milo House Poop prop (spawned randomly with rising cartoon steam until Kandy bags & bins it!)
     this.activePoop = null;
     this._poopSteamTick = 0;
+  }
+
+  _renderMiloTeddy() {
+    if (!this.miloTeddyEl || !this.miloTeddy) return;
+    const t = this.miloTeddy;
+    this.miloTeddyEl.style.left = `${(t.x - 22).toFixed(1)}px`;
+    this.miloTeddyEl.style.top = `${(t.y - 32).toFixed(1)}px`;
+    this.miloTeddyEl.style.zIndex = String(Math.round(t.y - 1));
+    this.miloTeddyEl.style.display = t.state === 'floor' ? '' : 'none';
+    this.miloTeddyEl.style.opacity = t.state === 'floor' ? '1' : '0';
+    this.miloTeddyEl.style.pointerEvents = t.state === 'floor' ? 'auto' : 'none';
+  }
+
+  setMiloTeddyState(state = 'floor', x = null, y = null) {
+    if (!this.miloTeddy) return;
+    this.miloTeddy.state = state;
+    if (typeof x === 'number' && typeof y === 'number') {
+      const clamped = global.BiddyBoo.ROOM.clampToWalkableFloor(x, y);
+      this.miloTeddy.x = Math.max(545, Math.min(1110, clamped.x));
+      this.miloTeddy.y = Math.max(668, Math.min(732, clamped.y));
+    }
+    this._renderMiloTeddy();
   }
 
   setBinOpen(open) {
@@ -722,10 +847,182 @@ class RoomWorld {
     if (el) el.textContent = this.monitorText;
   }
 
-  setTvOn(on) {
+  _bindAtmosphereLampSync() {
+    const syncLamp = (state) => {
+      if (!state) return;
+      const isDark = state.phase === 'sunset' || state.phase === 'night';
+      if (this._lastAutoLampDark !== isDark) {
+        this._lastAutoLampDark = isDark;
+        this.setLampOn(isDark);
+      }
+    };
+    const atm = global.BiddyBoo.atmosphere;
+    if (atm) {
+      syncLamp(atm.getState());
+      atm.onChange(syncLamp);
+    } else {
+      this.setLampOn(false);
+    }
+  }
+
+  setLampOn(on) {
+    this.lampOn = Boolean(on);
+    const lampEl = this.ambientLayer.querySelector('#lampOverlay');
+    if (lampEl) {
+      lampEl.classList.toggle('lamp-off', !this.lampOn);
+      lampEl.classList.toggle('lamp-on', this.lampOn);
+    }
+  }
+
+  _renderTvChannel(channel = 'action') {
+    if (!this.tvMountEl) return;
+    let svg = '';
+    if (channel === 'football') {
+      // Computer Football Game (West Ham claret/sky vs Man Utd red!) when gaming with Max!
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 64 60" preserveAspectRatio="none">
+        <!-- Stadium crowd strip & scoreboard -->
+        <rect x="0" y="0" width="64" height="11" fill="#1b263b"/>
+        <rect x="4" y="2" width="56" height="7" rx="1.5" fill="#0d1422" stroke="#4fe078" stroke-width="0.7"/>
+        <text x="32" y="7.5" text-anchor="middle" font-size="5.3" font-weight="900" fill="#ffe156" font-family="Trebuchet MS, sans-serif">WHU 2-2 MUN</text>
+        <!-- Vivid striped football pitch -->
+        <rect x="0" y="11" width="64" height="49" fill="#2ea84b"/>
+        <rect x="0" y="11" width="16" height="49" fill="#37bd57" opacity="0.55"/>
+        <rect x="32" y="11" width="16" height="49" fill="#37bd57" opacity="0.55"/>
+        <!-- White touchlines, halfway line, center circle & goal boxes -->
+        <rect x="3" y="14" width="58" height="43" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9"/>
+        <line x1="32" y1="14" x2="32" y2="57" stroke="#ffffff" stroke-width="1.1"/>
+        <circle cx="32" cy="35" r="7.5" fill="none" stroke="#ffffff" stroke-width="1.1"/>
+        <rect x="3" y="25" width="8" height="20" fill="none" stroke="#ffffff" stroke-width="1.1"/>
+        <rect x="53" y="25" width="8" height="20" fill="none" stroke="#ffffff" stroke-width="1.1"/>
+        <!-- West Ham claret/blue players vs Man Utd red players darting across pitch! -->
+        <g class="tv-player-a">
+          <circle cx="20" cy="28" r="3.4" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.2"/>
+          <circle cx="15" cy="43" r="3.4" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.2"/>
+          <circle cx="29" cy="46" r="3.4" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.2"/>
+        </g>
+        <g class="tv-player-b">
+          <circle cx="44" cy="27" r="3.4" fill="#e02424" stroke="#ffffff" stroke-width="1.2"/>
+          <circle cx="49" cy="42" r="3.4" fill="#e02424" stroke="#ffffff" stroke-width="1.2"/>
+          <circle cx="37" cy="22" r="3.4" fill="#e02424" stroke="#ffffff" stroke-width="1.2"/>
+        </g>
+        <!-- Animated bouncing black-and-white football -->
+        <g class="tv-ball">
+          <circle cx="23" cy="36" r="2.9" fill="#ffffff" stroke="#181818" stroke-width="1.1"/>
+          <circle cx="23" cy="36" r="1.1" fill="#181818"/>
+        </g>
+      </svg>`;
+    } else if (channel === 'superheroes') {
+      // Marvel Superheroes Fighting Doctor Doom when watching movies with Max!
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 64 60" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="tvHeroBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#190e3b"/>
+            <stop offset="55%" stop-color="#45196e"/>
+            <stop offset="100%" stop-color="#1c2a5e"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="64" height="60" fill="url(#tvHeroBg)"/>
+        <!-- Cosmic speed lines & stars -->
+        <circle cx="12" cy="10" r="1.1" fill="#fff7b8"/><circle cx="34" cy="8" r="1.3" fill="#7ef2ff"/>
+        <circle cx="54" cy="13" r="1.2" fill="#fff7b8"/><circle cx="26" cy="50" r="1.1" fill="#ff94c8"/>
+        <!-- Crimson & Gold Superhero (Left) blasting energy beam -->
+        <g class="tv-player-a">
+          <path d="M 5,45 L 11,26 L 21,28 L 16,49 Z" fill="#e02a2a" stroke="#181024" stroke-width="1.1"/>
+          <circle cx="15" cy="21" r="5" fill="#e02a2a" stroke="#181024" stroke-width="1.1"/>
+          <rect x="13" y="19" width="5" height="3" rx="1" fill="#ffe156"/>
+          <path d="M 10,27 L 2,38 L 9,40 Z" fill="#ffb82e"/>
+        </g>
+        <!-- Crackling cyan/gold clash energy beams! -->
+        <path class="tv-laser" d="M 21,30 L 31,26 L 35,33 L 45,28" fill="none" stroke="#5cf2ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="tv-laser" d="M 22,33 L 33,36 L 44,31" fill="none" stroke="#ffe156" stroke-width="2.1" stroke-linecap="round"/>
+        <!-- Starburst impact POW! in center -->
+        <polygon class="tv-boom" points="33,19 36,26 42,24 37,31 42,37 35,35 33,42 30,35 24,37 28,31 24,25 30,27" fill="#ffe156" stroke="#ff5e2b" stroke-width="1.2"/>
+        <!-- Green-cloaked Doctor Doom Villain (Right)! -->
+        <g class="tv-player-b">
+          <path d="M 43,49 L 47,25 L 59,25 L 61,51 Z" fill="#218c4a" stroke="#101c16" stroke-width="1.2"/>
+          <circle cx="52" cy="21" r="5.2" fill="#218c4a" stroke="#101c16" stroke-width="1.2"/>
+          <ellipse cx="51" cy="22" rx="3.4" ry="3.8" fill="#c7d1dc"/>
+          <circle cx="49.5" cy="21.5" r="0.9" fill="#5cff80"/><circle cx="52.5" cy="21.5" r="0.9" fill="#5cff80"/>
+        </g>
+      </svg>`;
+    } else if (channel === 'cat_tv') {
+      // Cat TV Channel — Bright sunny blue sky, fluttering birds & scurrying cartoon mouse!
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 64 60" preserveAspectRatio="none">
+        <rect x="0" y="0" width="64" height="42" fill="#7fd8ff"/>
+        <circle cx="11" cy="11" r="5.5" fill="#fff078"/>
+        <rect x="0" y="40" width="64" height="20" fill="#68c94e"/>
+        <path d="M 0,40 Q 16,35 32,40 Q 48,44 64,39 L 64,44 L 0,44 Z" fill="#82de64"/>
+        <!-- Bright canary yellow fluttering bird -->
+        <g class="tv-bird-1">
+          <ellipse cx="22" cy="20" rx="5.5" ry="3.8" fill="#ffe142" stroke="#2b1e15" stroke-width="1.2"/>
+          <polygon points="27,19 31,20.5 27,22" fill="#ff7b24"/>
+          <path d="M 18,17 Q 21,11 25,17" fill="#fff294" stroke="#2b1e15" stroke-width="1.1"/>
+          <circle cx="24.5" cy="19.2" r="0.9" fill="#2b1e15"/>
+        </g>
+        <!-- Bright sky-blue fluttering bird -->
+        <g class="tv-bird-2">
+          <ellipse cx="46" cy="29" rx="5" ry="3.5" fill="#ff6b9c" stroke="#2b1e15" stroke-width="1.2"/>
+          <polygon points="41,28 37,29.5 41,31" fill="#ffcf48"/>
+          <path d="M 44,26 Q 47,20 50,26" fill="#ffa8c8" stroke="#2b1e15" stroke-width="1.1"/>
+          <circle cx="43.5" cy="28.2" r="0.9" fill="#2b1e15"/>
+        </g>
+        <!-- Cute darting grey mouse along the bottom grass! -->
+        <g class="tv-mouse">
+          <path d="M 22,50 Q 16,46 15,51" fill="none" stroke="#f092a8" stroke-width="1.5" stroke-linecap="round"/>
+          <ellipse cx="30" cy="51" rx="7" ry="4.2" fill="#9da6b5" stroke="#2b1e15" stroke-width="1.2"/>
+          <circle cx="34" cy="47.5" r="2.6" fill="#f092a8" stroke="#2b1e15" stroke-width="1"/>
+          <circle cx="36.5" cy="50.5" r="1.2" fill="#ff7597"/>
+        </g>
+      </svg>`;
+    } else {
+      // Action Film (Kandy's default TV channel!) — fiery cartoon explosion, speeding chase car & leaping hero!
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 64 60" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="tvActBg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#221738"/>
+            <stop offset="65%" stop-color="#752b34"/>
+            <stop offset="100%" stop-color="#2e2629"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="64" height="60" fill="url(#tvActBg)"/>
+        <!-- Sweeping helicopter spotlight -->
+        <polygon points="10,7 22,7 42,52 16,52" fill="#fff7b8" opacity="0.22"/>
+        <rect x="6" y="5" width="12" height="4" rx="2" fill="#181a24"/>
+        <line x1="2" y1="4" x2="22" y2="4" stroke="#cbd5e1" stroke-width="1.3"/>
+        <!-- Giant fiery orange-gold cartoon action explosion! -->
+        <g class="tv-boom">
+          <polygon points="40,11 45,21 56,16 50,27 60,34 48,37 51,47 40,41 31,47 33,36 22,32 32,25 29,15 38,21"
+                   fill="#ff6a1a" stroke="#2b140c" stroke-width="1.1"/>
+          <polygon points="40,18 44,25 51,23 46,30 52,35 44,36 40,41 36,35 29,34 35,28 34,22 39,25"
+                   fill="#ffe44d"/>
+        </g>
+        <!-- Speeding dark action chase car + leaping hero silhouette -->
+        <rect x="0" y="45" width="64" height="15" fill="#242730"/>
+        <line x1="4" y1="53" x2="60" y2="53" stroke="#ffe156" stroke-width="1.3" stroke-dasharray="6 5"/>
+        <g class="tv-player-a">
+          <path d="M 8,49 L 11,42 L 24,42 L 28,49 Z" fill="#181c26" stroke="#7ec8f2" stroke-width="1"/>
+          <circle cx="13" cy="50" r="2.7" fill="#111" stroke="#fff" stroke-width="0.9"/>
+          <circle cx="24" cy="50" r="2.7" fill="#111" stroke="#fff" stroke-width="0.9"/>
+          <circle cx="28" cy="46" r="1.6" fill="#fff6a8"/>
+        </g>
+      </svg>`;
+    }
+    this.tvMountEl.innerHTML = svg;
+  }
+
+  setTvOn(on, channel = null) {
     this.tvOn = Boolean(on);
+    if (channel && ['action', 'football', 'superheroes', 'cat_tv'].includes(channel)) {
+      if (this.tvChannel !== channel) {
+        this.tvChannel = channel;
+        this._renderTvChannel(channel);
+      }
+    }
     const tvEl = this.ambientLayer.querySelector('#tvOverlay');
-    if (tvEl) tvEl.classList.toggle('tv-off', !this.tvOn);
+    if (tvEl) {
+      tvEl.classList.toggle('tv-off', !this.tvOn);
+      tvEl.dataset.channel = this.tvChannel;
+    }
   }
 
   setDoorOpen(door, isOpen) {
@@ -734,10 +1031,16 @@ class RoomWorld {
     if (el) el.classList.toggle('is-open', Boolean(isOpen));
   }
 
-  setRaniWaitingOutside(door, waiting) {
+  setRaniWaitingOutside(door, waiting, customText = null) {
     const id = door === 'back' ? '#backDoorRaniWait' : '#frontDoorRaniWait';
     const el = this.ambientLayer.querySelector(id);
-    if (el) el.classList.toggle('is-waiting', Boolean(waiting));
+    if (!el) return;
+    const bub = el.querySelector('.rani-wait-bubble');
+    if (bub) {
+      if (customText) bub.textContent = customText;
+      else if (!waiting) bub.textContent = door === 'back' ? 'MEOW! LET ME IN! 👑' : 'MEOW! OPEN UP! 👑';
+    }
+    el.classList.toggle('is-waiting', Boolean(waiting));
   }
 
   setVisitorDoorbell(active, label = 'DING-DONG! 🔔') {
@@ -781,6 +1084,25 @@ class RoomWorld {
         <path d="M -8,-7 Q 2,-1 9,-6 M -10,1 Q 0,6 10,0 M -6,9 Q 1,4 7,8" fill="none" stroke="${OUTLINE}" stroke-width="1.6" opacity="0.65"/>
         <path d="M 10,6 Q 16,10 13,14" fill="none" stroke="${col}" stroke-width="2.6" stroke-linecap="round"/>
       </svg>`;
+    } else if (type === 'catnip') {
+      // Fragrant bright-green cartoon catnip leaf pile with floating aroma swirls! (V1.22)
+      el.innerHTML = `<svg viewBox="-22 -24 44 38" width="42" height="36" style="overflow:visible;">
+        <ellipse cx="0" cy="8" rx="16" ry="5.5" fill="#2b1e15" opacity="0.22"/>
+        <!-- Animated green fragrant aroma swirls -->
+        <g class="catnip-aroma" fill="none" stroke="#47c96b" stroke-width="2" stroke-linecap="round">
+          <path d="M -8,-4 Q -12,-12 -7,-18"/>
+          <path d="M 1,-6 Q 5,-14 0,-21"/>
+          <path d="M 9,-4 Q 13,-12 8,-17"/>
+        </g>
+        <!-- Crisp layered serrated catnip leaves -->
+        <path d="M -16,7 C -15,-1 -6,-5 0,2 C 6,-5 15,-1 16,7 C 10,11 -10,11 -16,7 Z"
+              fill="#3db862" stroke="${OUTLINE}" stroke-width="2.1" stroke-linejoin="round"/>
+        <path d="M -11,4 C -10,-4 -2,-8 2,-1 C 7,-7 13,-2 11,5 C 5,8 -6,8 -11,4 Z"
+              fill="#5ad97c" stroke="${OUTLINE}" stroke-width="1.9" stroke-linejoin="round"/>
+        <circle cx="-5" cy="4" r="2.2" fill="#2b8c48"/>
+        <circle cx="4" cy="2" r="2.0" fill="#92f5aa"/>
+        <circle cx="0" cy="6" r="2.1" fill="#2b8c48"/>
+      </svg>`;
     } else {
       el.innerHTML = `<svg viewBox="-16 -12 32 24" width="28" height="22">
         <path d="M -10,0 C -8,-7 3,-7 7,0 C 3,7 -8,7 -10,0 Z" fill="#f09d46" stroke="${OUTLINE}" stroke-width="2.2"/>
@@ -795,10 +1117,10 @@ class RoomWorld {
       x: clamped.x,
       y: clamped.y - 60,
       floorY: clamped.y,
-      vx: (Math.random() - 0.5) * 140,
-      vy: -90,
+      vx: type === 'catnip' ? (Math.random() - 0.5) * 40 : (Math.random() - 0.5) * 140,
+      vy: type === 'catnip' ? -55 : -90,
       rot: 0,
-      life: type === 'yarn' ? 24 : 18,
+      life: type === 'yarn' ? 24 : (type === 'catnip' ? 26 : 18),
       consumed: false,
       el,
     };
@@ -819,7 +1141,11 @@ class RoomWorld {
     toy.consumed = true;
     toy.el.remove();
     this.toys = this.toys.filter((t) => t !== toy);
-    this.spawnBurst(toy.x, toy.floorY - 18, 'YUM!', '#ffe57f');
+    if (toy.type === 'catnip') {
+      this.spawnBurst(toy.x, toy.floorY - 22, 'CATNIP!! 🌿', '#baf5cb');
+    } else {
+      this.spawnBurst(toy.x, toy.floorY - 18, 'YUM!', '#ffe57f');
+    }
   }
 
   spawnParticles(x, y, kind = 'dust', count = 5) {

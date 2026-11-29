@@ -1,6 +1,24 @@
-# www.biddyboo.co.uk 🐾 (`V1.21`)
+# www.biddyboo.co.uk 🐾 (`V1.22`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
+
+## What's New in V1.22
+- **Milo's Own Turquoise Food Bowl (50/50 Hungry Choice)**:
+  - Placed Milo's own turquoise bone-emblem dog bowl right beside his kitchen pee mat. Whenever hungry, Milo has a **50/50 chance** of happily munching from his own bowl (`eat_own_bowl`) or sneaking a cat bowl (where stoic **Billie** still marches over to warn him off!).
+- **Milo's Favourite Brown Teddy Bear + Kandy's Water Spray Bottle (`hump_teddy`, `spray_milo`, `playWaterSpray`)**:
+  - Added Milo's scruffy brown soft teddy bear on the living-room floorboards! Milo happily carries it around in his mouth — and hilariously humps the blushing teddy until **Kandy** hurries over with his sky-blue **water spray bottle** (`"PSST!! NO MILO!! 💦"`), sending Milo whimpering sheepishly away!
+- **Rani & Lacy Rain/Snow-Proof Jealousy + All-Cast Visitor Recall**:
+  - **Rani** now ALWAYS storms out when pretty **Lacy** arrives — **even in British rain or snow** — making it crystal clear why she's leaving, without interrupting Kandy to open the door! If Rani was already outside, she stays out and makes a jealous comment on Lacy's entry. Only once Lacy has actually left does Rani slip right back inside remarking **`"Has she gone!"`** before carrying on about her business.
+  - Whenever ANY visitor arrives, all outdoor cats (`Raja`, `Billie`, and `Rani` for every guest except Lacy) promptly return indoors so the full cast is present for every scene!
+- **4-Channel Animated Wall TV**:
+  - **Football Video Game** (`football` — WHU vs MUN pitch & animated ball!) when Kandy & Max play video games.
+  - **Superheroes Fighting** (`superheroes` — crimson hero vs Doctor Doom laser clash!) when Kandy & Max watch Marvel movies.
+  - **Action Film** (`action` — explosion, chase car & helicopter spotlight!) when Kandy watches TV.
+  - **Cat TV** (`cat_tv` — fluttering cartoon birds & darting mouse!) whenever a cat hops into the armchair to watch TV!
+- **Auto-Glowing Sideboard Lamp**:
+  - Upgraded the living-room sideboard lamp with a warm glowing shade & ambient light cone when ON (and crisp unlit state when OFF) — **automatically switching ON at sunset/night** and **automatically switching OFF when daylight returns** (plus clickable manual toggle!).
+- **Catnip Action Button (`🌿 Catnip`)**:
+  - Added a **`🌿 Catnip`** button to the bottom bar! Sprinkle catnip onto the floor (`playCatnipSprinkle`) and watch the first cat to reach it roll wildly on their back (`catnip_roll`), then stagger up **dazed and confused for 10 full seconds** (`catnip_dazed` — spinning green spiral eyes, orbiting stars & leaves, and `playCatnipDizzy`) until it wears off!
 
 ## What's New in V1.21
 - **Password-Protected BiddyBoo Cartoon Studio & Admin Suite (`admin.html`, `src/engine/studioConfig.js`, `src/admin/adminApp.js`)**:

@@ -1685,6 +1685,94 @@ class SoundFx {
       osc.stop(now + 0.17);
     });
   }
+
+  // Crisp "PSST! PSST!" water spray bottle spritz when Kandy sprays Milo off his teddy! (V1.22)
+  playWaterSpray(opts = {}) {
+    if (!this._allowVoice('water_spray', 0.45, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [0, 0.22].forEach((off) => {
+      const dur = 0.14;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.9;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(4200, now + off);
+      bp.frequency.exponentialRampToValueAtTime(2400, now + off + dur);
+      bp.Q.value = 1.4;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.linearRampToValueAtTime(0.16, now + off + 0.014);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + dur);
+
+      src.connect(bp).connect(g).connect(bus.input);
+      src.start(now + off);
+      src.stop(now + off + dur + 0.02);
+    });
+  }
+
+  // Shimmering herbal sprinkle chime when pressing the Catnip button! (V1.22)
+  playCatnipSprinkle(opts = {}) {
+    if (!this._allowVoice('catnip_sprinkle', 0.45, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+      const t = now + i * 0.055;
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.001, t);
+      g.gain.linearRampToValueAtTime(0.08, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+      osc.connect(g).connect(bus.input);
+      osc.start(t);
+      osc.stop(t + 0.26);
+    });
+  }
+
+  // Playful woozy cartoon vibrato chime while a cat is dazed & confused on catnip! (V1.22)
+  playCatnipDizzy(opts = {}) {
+    if (!this._allowVoice('catnip_dizzy', 1.4, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const osc = ctx.createOscillator();
+    const lfo = ctx.createOscillator();
+    const lfoG = ctx.createGain();
+    const g = ctx.createGain();
+
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.linearRampToValueAtTime(580, now + 0.24);
+    osc.frequency.linearRampToValueAtTime(340, now + 0.55);
+
+    lfo.type = 'sine';
+    lfo.frequency.value = 11;
+    lfoG.gain.value = 48;
+    lfo.connect(lfoG).connect(osc.frequency);
+
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.095, now + 0.04);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+
+    osc.connect(g).connect(bus.input);
+    lfo.start(now);
+    osc.start(now);
+    lfo.stop(now + 0.6);
+    osc.stop(now + 0.6);
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

@@ -277,6 +277,25 @@ function renderHead(profile, x, y, opts) {
       <path d="M -13,-1 Q -8,4 -3,-1" fill="none" stroke="${strokeCol}" stroke-width="2.5" stroke-linecap="round"/>
       <path d="M 6,-1 Q 11,4 16,-1" fill="none" stroke="${strokeCol}" stroke-width="2.5" stroke-linecap="round"/>
     `;
+  } else if (mood === 'dazed') {
+    // Hilarious catnip-dazed spinning cartoon spiral eyes (@_@)! (V1.22)
+    const spin = ((phase * 140) % 360).toFixed(1);
+    eyesSvg = `
+      <g transform="translate(-8, -2)">
+        <circle cx="0" cy="0" r="6.8" fill="#ffffff" stroke="${p.eyeRim}" stroke-width="2.2"/>
+        <g transform="rotate(${spin})">
+          <path d="M 0,0 C 1.8,-1.8 3.6,0 2.6,2.2 C 1.4,4.2 -2.6,4.2 -3.8,1.4 C -4.8,-1.8 -2,-5 1.8,-4.4"
+                fill="none" stroke="#228c45" stroke-width="1.9" stroke-linecap="round"/>
+        </g>
+      </g>
+      <g transform="translate(11, -2)">
+        <circle cx="0" cy="0" r="6.8" fill="#ffffff" stroke="${p.eyeRim}" stroke-width="2.2"/>
+        <g transform="rotate(${(-Number(spin)).toFixed(1)})">
+          <path d="M 0,0 C 1.8,-1.8 3.6,0 2.6,2.2 C 1.4,4.2 -2.6,4.2 -3.8,1.4 C -4.8,-1.8 -2,-5 1.8,-4.4"
+                fill="none" stroke="#228c45" stroke-width="1.9" stroke-linecap="round"/>
+        </g>
+      </g>
+    `;
   } else if (isBlinking) {
     const curveY = mood === 'greet' ? -6 : 2;
     const strokeCol = id === 'billie' ? '#95b8a4' : OUTLINE;
@@ -376,6 +395,32 @@ function renderHead(profile, x, y, opts) {
     accessorySvg = renderHalo(1, haloY, -3, phase * 1.8);
   }
 
+  // Orbiting glowing cartoon stars & bright green catnip leaves when dazed & confused! (V1.22)
+  const dazedOrbitSvg = mood === 'dazed'
+    ? (() => {
+        const a1 = phase * 3.4;
+        const a2 = a1 + 2.1;
+        const a3 = a1 + 4.2;
+        const ox1 = Math.cos(a1) * 24, oy1 = -34 + Math.sin(a1) * 7;
+        const ox2 = Math.cos(a2) * 24, oy2 = -34 + Math.sin(a2) * 7;
+        const ox3 = Math.cos(a3) * 22, oy3 = -34 + Math.sin(a3) * 6;
+        return `
+          <g>
+            <ellipse cx="1" cy="-34" rx="25" ry="7.5" fill="none" stroke="#8ff0a8" stroke-width="1.5" stroke-dasharray="4 4" opacity="0.72"/>
+            <g transform="translate(${ox1.toFixed(1)}, ${oy1.toFixed(1)})">
+              <polygon points="0,-5 1.5,-1.5 5,0 1.5,1.5 0,5 -1.5,1.5 -5,0 -1.5,-1.5" fill="#ffe45c" stroke="${OUTLINE}" stroke-width="1.1"/>
+            </g>
+            <g transform="translate(${ox2.toFixed(1)}, ${oy2.toFixed(1)}) rotate(22)">
+              <ellipse cx="0" cy="0" rx="4.5" ry="2.6" fill="#46d46c" stroke="${OUTLINE}" stroke-width="1.2"/>
+            </g>
+            <g transform="translate(${ox3.toFixed(1)}, ${oy3.toFixed(1)})">
+              <polygon points="0,-4.5 1.3,-1.3 4.5,0 1.3,1.3 0,4.5 -1.3,1.3 -4.5,0 -1.3,-1.3" fill="#b894ff" stroke="${OUTLINE}" stroke-width="1.1"/>
+            </g>
+          </g>
+        `;
+      })()
+    : '';
+
   return `
     <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${tilt.toFixed(1)}) scale(${profile.build.headScale.toFixed(2)})">
       <defs><clipPath id="${headClipId}"><path d="${headPath}"/></clipPath></defs>
@@ -400,6 +445,7 @@ function renderHead(profile, x, y, opts) {
       ${noseSvg}
       ${whiskersSvg}
       ${accessorySvg}
+      ${dazedOrbitSvg}
     </g>
   `;
 }
@@ -619,7 +665,42 @@ function renderCatSVG(catId, opts = {}) {
   let bodySvg = '';
   let speechAnchor = { x: 162, y: 42 };
 
-  if (posture === 'stretch') {
+  if (posture === 'catnip_roll') {
+    // JOYFUL CATNIP ROLL (V1.22): Upside-down on back, tummy up, all 4 paws waving blissfully in green catnip leaves!
+    const rock = Math.sin(phase * 6.5) * 10;
+    const pawWave = Math.sin(phase * 11) * 18;
+    const rollBody = `M 64,132 C 62,114 82,106 112,107 C 138,108 156,118 156,136 C 156,154 134,160 108,160 C 82,160 66,150 64,132 Z`;
+    const tummyCol = id === 'raja' ? p.belly : (id === 'rani' ? p.creamChin : p.baseLight);
+
+    bodySvg = `
+      <ellipse cx="110" cy="166" rx="56" ry="8.5" fill="#2b1e15" opacity="0.22"/>
+      <!-- Scattered bright green catnip leaves fluttering around the rolling cat! -->
+      <g fill="#4ad970" stroke="${OUTLINE}" stroke-width="1.5">
+        <ellipse cx="56" cy="158" rx="6.5" ry="3.4" transform="rotate(-18 56 158)"/>
+        <ellipse cx="164" cy="156" rx="6.5" ry="3.4" transform="rotate(24 164 156)"/>
+        <ellipse cx="78" cy="102" rx="5.5" ry="2.8" transform="rotate(${(-25 + rock).toFixed(1)} 78 102)"/>
+        <ellipse cx="144" cy="96" rx="5.5" ry="2.8" transform="rotate(${(28 - rock).toFixed(1)} 144 96)"/>
+        <ellipse cx="110" cy="86" rx="5" ry="2.6" transform="rotate(${(rock * 2).toFixed(1)} 110 86)"/>
+      </g>
+      <g transform="translate(110, 138) rotate(${rock.toFixed(1)}) translate(-110, -138)">
+        ${renderTail(profile, 64, 146, 'sit', phase * 2.2, 'playful')}
+        <!-- 4 joyful upside-down paws kicking in the air! -->
+        <g transform="translate(82, 112) rotate(${(-156 + pawWave).toFixed(1)}) scale(0.86)">${renderFelineLeg(profile, 0, 0, 0, false, false)}</g>
+        <g transform="translate(126, 112) rotate(${(156 - pawWave).toFixed(1)}) scale(0.86)">${renderFelineLeg(profile, 0, 0, 0, true, false)}</g>
+        <defs><clipPath id="${bodyClipId}"><path d="${rollBody}"/></clipPath></defs>
+        <path d="${rollBody}" fill="${p.base}"/>
+        <g clip-path="url(#${bodyClipId})">
+          <ellipse cx="110" cy="122" rx="34" ry="15" fill="${tummyCol}" opacity="0.82"/>
+        </g>
+        <path d="${rollBody}" fill="none" stroke="${OUTLINE}" stroke-width="2.8" stroke-linejoin="round"/>
+        <g transform="translate(94, 114) rotate(${(-148 - pawWave).toFixed(1)}) scale(0.88)">${renderFelineLeg(profile, 0, 0, 0, false, true)}</g>
+        <g transform="translate(136, 114) rotate(${(148 + pawWave).toFixed(1)}) scale(0.88)">${renderFelineLeg(profile, 0, 0, 0, true, true)}</g>
+        <!-- Blissful tilted head rolling on back with happy/dazed face! -->
+        ${renderHead(profile, 152, 128, { tilt: 24 + rock * 0.6, mood: 'dazed', posture: 'catnip_roll', blink: 0, phase, uid })}
+      </g>
+    `;
+    speechAnchor = { x: 158, y: 74 };
+  } else if (posture === 'stretch') {
     // Classic feline yoga stretch: front paws stretched far forward, chest low, rump & tail high!
     const stretchPulse = Math.sin(phase * 1.8) * 2.0;
     const bodyPath = `M 64,104 C 76,92 104,114 134,136 C 145,144 146,158 134,160 C 110,160 88,144 68,128 C 58,120 58,110 64,104 Z`;

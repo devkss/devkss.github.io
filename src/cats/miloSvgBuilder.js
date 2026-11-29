@@ -196,6 +196,11 @@ function renderMiloHead(x, y, opts) {
     <line x1="3.5" y1="10.0" x2="3.5" y2="11.6" stroke="${OUTLINE}" stroke-width="1.7" stroke-linecap="round"/>
   `;
 
+  // Optional favourite scruffy brown teddy bear clenched adorably in Milo's mouth! (V1.22)
+  const mouthTeddySvg = opts.carryingTeddy
+    ? renderMiniBrownTeddy(18, 22, 16 + Math.sin(phase * 6) * 8, false, 0.86)
+    : '';
+
   return `
     <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${tilt.toFixed(1)})">
       <defs><clipPath id="${clipId}"><path d="${headPath}"/></clipPath></defs>
@@ -218,6 +223,41 @@ function renderMiloHead(x, y, opts) {
       ${eyesSvg}
       ${mouthSvg}
       ${noseSvg}
+      ${mouthTeddySvg}
+    </g>
+  `;
+}
+
+// Reusable miniature scruffy brown teddy bear SVG (carried in Milo's mouth OR hilariously humped! V1.22)
+function renderMiniBrownTeddy(x, y, rot = 0, blushing = false, scale = 1.0) {
+  const eyes = blushing
+    ? `<circle cx="-4.2" cy="-13" r="2.8" fill="#ffffff" stroke="${OUTLINE}" stroke-width="1.3"/>
+       <circle cx="-4.2" cy="-13" r="1.2" fill="#1c1411"/>
+       <circle cx="4.2" cy="-13" r="2.8" fill="#ffffff" stroke="${OUTLINE}" stroke-width="1.3"/>
+       <circle cx="4.2" cy="-13" r="1.2" fill="#1c1411"/>
+       <ellipse cx="-7.5" cy="-9.5" rx="2.6" ry="1.5" fill="#ff7fa0" opacity="0.72"/>
+       <ellipse cx="7.5" cy="-9.5" rx="2.6" ry="1.5" fill="#ff7fa0" opacity="0.72"/>
+       <path d="M 10,-22 Q 14,-18 11,-14 Q 8,-18 10,-22 Z" fill="#70d6ff" stroke="${OUTLINE}" stroke-width="1.1"/>`
+    : `<circle cx="-4.2" cy="-13" r="1.7" fill="#1c1411"/><circle cx="4.2" cy="-13" r="1.7" fill="#1c1411"/>`;
+  return `
+    <g transform="translate(${x.toFixed(1)}, ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${scale.toFixed(2)})">
+      <ellipse cx="-9" cy="8" rx="6" ry="5" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2"/>
+      <ellipse cx="9" cy="8" rx="6" ry="5" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2"/>
+      <ellipse cx="0" cy="2" rx="11.5" ry="10.5" fill="#9c6138" stroke="${OUTLINE}" stroke-width="2.2"/>
+      <ellipse cx="0" cy="3" rx="6.5" ry="6" fill="#d9ab7c" stroke="${OUTLINE}" stroke-width="1.2"/>
+      <ellipse cx="-12" cy="-1" rx="4.8" ry="3.8" transform="rotate(-24 -12 -1)" fill="#8f5732" stroke="${OUTLINE}" stroke-width="1.9"/>
+      <ellipse cx="12" cy="-1" rx="4.8" ry="3.8" transform="rotate(24 12 -1)" fill="#8f5732" stroke="${OUTLINE}" stroke-width="1.9"/>
+      <circle cx="-9" cy="-18" r="4.8" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2"/>
+      <circle cx="-9" cy="-18" r="2.2" fill="#cfa072"/>
+      <circle cx="9" cy="-18" r="4.8" fill="#8f5732" stroke="${OUTLINE}" stroke-width="2"/>
+      <circle cx="9" cy="-18" r="2.2" fill="#cfa072"/>
+      <circle cx="0" cy="-11.5" r="10.2" fill="#a6683d" stroke="${OUTLINE}" stroke-width="2.2"/>
+      <ellipse cx="0" cy="-8.5" rx="5" ry="3.8" fill="#e0b589" stroke="${OUTLINE}" stroke-width="1.2"/>
+      <ellipse cx="0" cy="-9.8" rx="2.2" ry="1.5" fill="#3a2419"/>
+      <path d="M -2,-7 Q 0,${blushing ? '-8.5' : '-5.4'} 2,-7" fill="none" stroke="#3a2419" stroke-width="1.3" stroke-linecap="round"/>
+      ${eyes}
+      <polygon points="0,-2 -4.8,-4.3 -4.8,0.4" fill="#d94848" stroke="${OUTLINE}" stroke-width="1.1"/>
+      <polygon points="0,-2 4.8,-4.3 4.8,0.4" fill="#d94848" stroke="${OUTLINE}" stroke-width="1.1"/>
     </g>
   `;
 }
@@ -287,6 +327,7 @@ function renderMiloSVG(opts = {}) {
   const speech = opts.speech || '';
   const jumpTilt = opts.jumpTilt ?? 0;
   const underBlanket = opts.underBlanket !== false;
+  const carryingTeddy = Boolean(opts.carryingTeddy);
   const width = opts.width || 220;
   const height = opts.height || 190;
   const bodyClip = `miloBodyClip_${uid}`;
@@ -440,7 +481,7 @@ function renderMiloSVG(opts = {}) {
         <ellipse cx="132" cy="162" rx="6.6" ry="4.2" fill="${p.tan}" stroke="${OUTLINE}" stroke-width="2.2"/>
         ${renderBowTie(122, 104, 4, phase)}
       </g>
-      ${renderMiloHead(122, 77 + breath, { tilt: headTilt, mood, posture: 'sit', blink, phase, uid })}
+      ${renderMiloHead(122, 77 + breath, { tilt: headTilt, mood, posture: 'sit', blink, phase, uid, carryingTeddy })}
     `;
     speechAnchor = { x: 168, y: 36 };
   } else if (posture === 'pee_mat') {
@@ -510,6 +551,44 @@ function renderMiloSVG(opts = {}) {
       </g>
     `;
     speechAnchor = { x: 170, y: 40 };
+  } else if (posture === 'hump_teddy') {
+    // COMEDY ACTION (V1.22): Milo straddling his poor blushing brown teddy bear with hilarious hip wiggle!
+    const thrust = Math.sin(phase * 18) * 5.2;
+    const bounce = Math.abs(Math.sin(phase * 18)) * -3.5;
+    const bodyPath = `M 78,128 C 82,108 106,96 130,98 C 142,100 148,110 143,124 C 138,136 116,142 96,142 C 82,142 75,137 78,128 Z`;
+
+    bodySvg = `
+      <ellipse cx="116" cy="167" rx="50" ry="8" fill="#2b1e15" opacity="0.24"/>
+      <!-- Poor blushing wide-eyed brown teddy bear lying underneath Milo! -->
+      ${renderMiniBrownTeddy(132, 152, 74 + Math.sin(phase * 18) * 4, true, 1.16)}
+      <!-- Comical floating little pink hearts & motion lines -->
+      <g fill="#ff6b9c" opacity="0.88">
+        <path d="M 158,76 C 154,71 154,66 158,66 C 160,66 161,68 161,69 C 161,68 162,66 164,66 C 168,66 168,71 164,76 L 161,79 Z"
+              transform="translate(0, ${(Math.sin(phase * 8) * 4).toFixed(1)})"/>
+      </g>
+      <g transform="translate(${(thrust * 0.7).toFixed(1)}, ${bounce.toFixed(1)})">
+        ${renderDogLeg(88, 134, -14 + thrust * 2, false, false)}
+        ${renderMiloTail(78, 126, phase * 2.8, 'playful', 'quadruped')}
+        <defs><clipPath id="${bodyClip}"><path d="${bodyPath}"/></clipPath></defs>
+        <path d="${bodyPath}" fill="${p.merleBase}"/>
+        <g clip-path="url(#${bodyClip})">
+          <ellipse cx="94" cy="118" rx="14" ry="10" fill="${p.merleDark}" opacity="0.78"/>
+          <ellipse cx="118" cy="112" rx="13" ry="10" fill="${p.merleDark}" opacity="0.72"/>
+          <path d="M 80,131 Q 114,142 141,126 L 143,146 L 78,146 Z" fill="${p.tan}"/>
+          <ellipse cx="137" cy="116" rx="11" ry="13" fill="${p.whiteChest}"/>
+        </g>
+        <path d="${bodyPath}" fill="none" stroke="${OUTLINE}" stroke-width="2.7" stroke-linejoin="round"/>
+        <!-- Hind legs braced & front paws clutching poor teddy bear! -->
+        ${renderDogLeg(82, 135, -18 + thrust * 2.2, false, true)}
+        <g transform="translate(132, 122) rotate(24)">
+          <path d="M -4,-2 C -4,9 -2,18 -1,26 L 4,26 C 5,18 5,9 4,-2 Z" fill="${p.tan}" stroke="${OUTLINE}" stroke-width="2.3" stroke-linejoin="round"/>
+          <ellipse cx="2" cy="27" rx="5.5" ry="3.8" fill="${p.tan}" stroke="${OUTLINE}" stroke-width="2.1"/>
+        </g>
+        ${renderBowTie(139, 112, 14, phase * 2)}
+        ${renderMiloHead(146, 88, { tilt: 6 + Math.sin(phase * 18) * 4, mood: 'playful', posture: 'hump_teddy', blink: 0, phase, uid })}
+      </g>
+    `;
+    speechAnchor = { x: 170, y: 36 };
   } else if (posture === 'jump') {
     const bodyPath = `M 74,114 C 78,99 104,97 132,100 C 144,102 148,113 142,124 C 136,133 116,135 96,132 C 80,130 70,123 74,114 Z`;
     bodySvg = `
@@ -580,7 +659,7 @@ function renderMiloSVG(opts = {}) {
         ${renderDogLeg(133, 129, flAngle, true, true)}
         ${isEat ? '' : renderBowTie(139, 117, 14, phase)}
       </g>
-      ${renderMiloHead(headX, headY, { tilt: headTilt, mood, posture: 'quadruped', blink, phase, uid })}
+      ${renderMiloHead(headX, headY, { tilt: headTilt, mood, posture: 'quadruped', blink, phase, uid, carryingTeddy })}
     `;
     speechAnchor = { x: 172, y: 40 };
   }

@@ -296,6 +296,9 @@ class VisitorManager {
     this._sukySavedStatus = '';
     this._miloFollowingMax = false;
     this._miloFollowTick = 0;
+    this._raniExitingFrontDoor = false;
+    this._lacyEnteredFrontDoor = false;
+    this._lacyRaniCommentTimer = 0;
 
     // First visitor drops by naturally ~24 seconds after load (gives Rani's opening door service plenty of space!)
     this.nextVisitCooldown = 24.0;
@@ -398,11 +401,8 @@ class VisitorManager {
 
   _isDoorBusyWithRani() {
     const kandy = this.sim.kandy;
-    const rani = this.sim.cats.rani;
     if (!kandy) return true;
-    if (kandy.state === 'door_service' || kandy.doorRequest || kandy.queuedDoorRequest) return true;
-    if (rani && rani.state === 'action' && rani.activeAction === 'door_meow') return true;
-    if (rani && rani.state === 'rani_outside_trip' && rani.subStep === 2) return true;
+    if (kandy.state === 'door_service' || kandy.doorRequest) return true;
     return false;
   }
 
@@ -418,6 +418,7 @@ class VisitorManager {
     }
 
     this.sim.abortPoopCleanupCleanly?.();
+    this.sim.abortTeddyHumpCleanly?.();
     const targetId = specificVisitorId || this._pendingVisitorId;
     this._pendingDoorbellAfterRani = false;
     this._pendingVisitorId = null;
@@ -431,6 +432,9 @@ class VisitorManager {
       vid = this.roster[this.rosterIdx % this.roster.length];
       this.rosterIdx++;
     }
+
+    // Ensure all outdoor cats come back inside for visitors (EXCEPT Rani when pretty Lacy arrives!) (V1.22)
+    this.sim.recallOutdoorPetsForVisitor?.(vid);
 
     this.activeId = vid;
     this.phase = 'ringing';
@@ -501,15 +505,20 @@ class VisitorManager {
       kandy.setStatus('Answering doorbell for Lacy!');
       kandy._dirtyPose = true;
 
+      this._raniExitingFrontDoor = false;
+      this._lacyEnteredFrontDoor = false;
       this.activeVisitor.setSpeech('Hey Kandy!! 🌷');
       this.activeVisitor.setStatus('Arriving at the front door!');
-      // Jealous Queen Rani refuses to share the house with pretty Lacy — storms out until Lacy leaves!
+      // Jealous Queen Rani ALWAYS leaves when pretty Lacy arrives — EVEN in rain or snow, WITHOUT interrupting Kandy! (V1.22)
       this._triggerRaniJealousExitForLacy();
 
       this.activeVisitor.walkToFloor(1060, 656, 136, () => {
         if (this.phase !== 'entering') return;
-        this.sim.world.setDoorOpen('front', false);
-        this.sim.soundFx.playDoorClose({ forced: true });
+        this._lacyEnteredFrontDoor = true;
+        if (!this._raniExitingFrontDoor) {
+          this.sim.world.setDoorOpen('front', false);
+          this.sim.soundFx.playDoorClose({ forced: true });
+        }
         this._startLacyHighFive();
       });
     } else if (this.activeId === 'suky') {
@@ -690,6 +699,7 @@ class VisitorManager {
     maggie._dirtyPose = true;
 
     if (milo) {
+      milo.dropTeddyIfCarrying?.();
       milo.inSocialScript = true;
       milo.state = 'held_by_visitor';
       milo.waypoints = [];
@@ -1241,38 +1251,87 @@ class VisitorManager {
     const rani = this.sim.cats.rani;
     if (!rani) return;
 
-    // Clear any waiting-outside bubble cleanly
+    // Clear any leftover door badges cleanly (NEVER interrupts Kandy!)
     this.sim.world.setRaniWaitingOutside('front', false);
     this.sim.world.setRaniWaitingOutside('back', false);
+    this._lacyRaniCommentTimer = 0;
+
+    const atm = global.BiddyBoo.atmosphere ? global.BiddyBoo.atmosphere.getState() : null;
+    const isSnow = atm?.weather === 'snow';
+    const isRain = atm?.weather === 'rain';
 
     if (!rani.visible) {
-      // Already outside — keep Rani outside until pretty Lacy leaves!
+      // Rani was ALREADY outside — keep her outside until Lacy leaves, AND show her jealous remark on entry! (V1.22)
       rani.inSocialScript = true;
       rani.state = 'rani_avoiding_lacy';
+      const outsideRemark = isSnow
+        ? "Pretty Lacy's inside?! Staying in the snow!! 👑❄️"
+        : (isRain ? "Pretty Lacy's inside?! Staying in the rain!! 👑🌧️" : "Pretty Lacy's inside?! Staying out till she leaves!! 👑😤");
+      rani.setSpeech(outsideRemark);
       rani.setStatus('Staying outside — jealous of pretty Lacy! 👑');
+      this.sim.world.setRaniWaitingOutside('front', true, outsideRemark);
+      this._lacyRaniCommentTimer = 4.6;
+      this.sim.soundFx.playLoudMeow('rani', { forced: true });
       return;
     }
 
-    // Rani sees pretty Lacy entering, glares jealously & storms straight out of the house!
+    // Clear any stale multi-pet social script involving Rani so nothing can overwrite her jealous exit!
+    if (this.sim.activeSocialScript && ['raja_bothers_rani', 'billie_greets_rani', 'milo_scared_by_rani'].includes(this.sim.activeSocialScript.name)) {
+      for (const cid of ['rani', 'raja', 'billie', 'milo']) {
+        const c = this.sim.cats[cid];
+        if (c && c.inSocialScript && c.state !== 'held_by_visitor') {
+          c.inSocialScript = false;
+          c.setSpeech('');
+        }
+      }
+      this.sim.activeSocialScript = null;
+    }
+
+    // Rani is INSIDE — she ALWAYS leaves when pretty Lacy arrives, EVEN in rain or snow,
+    // clearly explaining WHY she's leaving, WITHOUT interrupting Kandy to open the door! (V1.22)
     rani.inSocialScript = true;
     rani.releaseSpot();
     rani.waypoints = [];
     rani.onArrive = null;
     rani.jumpData = null;
-    rani.setSpeech('HMPH! Too pretty! Leaving!! 👑');
-    rani.setStatus('Storming out — jealous of pretty Lacy! 👑');
-    this.sim.soundFx.playLoudMeow('rani');
 
-    const useBack = rani.x < 520;
-    const exitPt = useBack ? { x: 112, y: 646 } : { x: 1148, y: 582 };
+    const exitSpeech = isSnow
+      ? "Snow?! Still leaving — Lacy's too pretty!! 👑❄️"
+      : (isRain ? "Rain?! Still leaving — Lacy's too pretty!! 👑🌧️" : "HMPH! Lacy's too pretty! I'm leaving!! 👑😤");
+    const exitStatus = isSnow
+      ? 'Storming out into snow — jealous of pretty Lacy! 👑❄️'
+      : (isRain ? 'Storming out into rain — jealous of pretty Lacy! 👑🌧️' : 'Storming out — jealous of pretty Lacy! 👑');
+    rani.setSpeech(exitSpeech);
+    rani.setStatus(exitStatus);
+    this.sim.soundFx.playLoudMeow('rani', { forced: true });
+    this.sim.world.spawnBurst(rani.x, rani.y - 135, isSnow ? 'TOO PRETTY! ❄️👑' : (isRain ? 'TOO PRETTY! 🌧️👑' : 'TOO PRETTY! 👑'), '#ffe57f');
+
+    // Use the already-open KANDY Front Door (or kitchen back door if she's over in the kitchen) — Kandy NEVER interrupted!
+    const useBack = rani.x < 430;
+    const exitPt = useBack ? { x: 112, y: 646 } : { x: 1150, y: 580 };
+    if (!useBack) {
+      this._raniExitingFrontDoor = true;
+      this.sim.world.setDoorOpen('front', true);
+    }
+
     rani.ensureOnFloor(() => {
       if (this.activeId !== 'lacy' || this.phase === 'idle') {
+        this._raniExitingFrontDoor = false;
         rani.inSocialScript = false;
         return;
       }
       if (useBack) this.sim.world.setDoorOpen('back', true);
+      else this.sim.world.setDoorOpen('front', true);
       rani.walkToFloor(exitPt.x, exitPt.y, 'run', () => {
-        if (useBack) this.sim.world.setDoorOpen('back', false);
+        if (useBack) {
+          this.sim.world.setDoorOpen('back', false);
+        } else {
+          this._raniExitingFrontDoor = false;
+          if (this._lacyEnteredFrontDoor && !this.isUsingFrontDoor()) {
+            this.sim.world.setDoorOpen('front', false);
+            this.sim.soundFx.playDoorClose();
+          }
+        }
         if (this.activeId !== 'lacy' || this.phase === 'idle') {
           rani.inSocialScript = false;
           return;
@@ -1283,29 +1342,16 @@ class VisitorManager {
         rani.setSpeech('');
         rani.setStatus('Left house — jealous of pretty Lacy! 👑');
       });
+      // Keep Rani's clear jealous explanation displayed while she storms straight out the door!
+      rani.setSpeech(exitSpeech);
     });
   }
 
   _returnRaniAfterLacyLeaves() {
-    const rani = this.sim.cats.rani;
-    if (!rani) return;
-    if (rani.state === 'rani_avoiding_lacy' || (!rani.visible && rani.inSocialScript)) {
-      rani.inSocialScript = true;
-      rani.state = 'rani_outside_trip';
-      rani.subStep = 2;
-      rani._returnDoor = 'front';
-      rani._outsideDoor = 'front';
-      rani.stateTimer = 14.0;
-      rani._actionTick = 0;
-      this.sim.world.setRaniWaitingOutside('front', true);
-      this.sim.soundFx.playMeow('rani', { forced: true });
-      rani.setStatus('Back at Front Door now Lacy left! 👑');
-      this.sim.requestDoorService('front', 'in');
-    } else if (rani.inSocialScript && rani.visible) {
-      rani.inSocialScript = false;
-      rani.state = 'idle';
-      rani.stateTimer = 0.8;
-    }
+    this._raniExitingFrontDoor = false;
+    this._lacyRaniCommentTimer = 0;
+    // Only returns AFTER Lacy has left — slips right back in WITHOUT interrupting Kandy and remarks "Has she gone!" (V1.22)
+    this.sim.returnRaniFromLacyCleanly?.();
   }
 
   _startLacyHighFive() {
@@ -1313,7 +1359,9 @@ class VisitorManager {
     const lacy = this.activeVisitor;
     if (!kandy || !lacy) return;
 
-    this.sim.world.setDoorOpen('front', false);
+    if (!this._raniExitingFrontDoor) {
+      this.sim.world.setDoorOpen('front', false);
+    }
     this.phase = 'lacy_high_five';
     this.phaseTimer = LACY_HIGH_FIVE_SECONDS;
     this._tick = 0;
@@ -2235,7 +2283,7 @@ class VisitorManager {
 
     this._furnitureReserved = true;
     this.sim.clearFurnitureForHumans(MAGGIE_FURNITURE_SPOTS);
-    this.sim.world.setTvOn(true);
+    this.sim.world.setTvOn(true, 'football');
 
     max.waypoints = [];
     max.onArrive = null;
@@ -2279,7 +2327,7 @@ class VisitorManager {
     this._tick = 0;
 
     this._furnitureReserved = true;
-    this.sim.world.setTvOn(true);
+    this.sim.world.setTvOn(true, 'superheroes');
 
     max.waypoints = [];
     max.onArrive = null;
@@ -2801,6 +2849,9 @@ class VisitorManager {
     this._kandyReady = false;
     this._sukyStartleTimer = 0;
     this._sukyStartleCooldown = 0;
+    this._raniExitingFrontDoor = false;
+    this._lacyEnteredFrontDoor = false;
+    this._lacyRaniCommentTimer = 0;
     const sc = global.BiddyBoo.studioConfig;
     if (sc) this.roster = sc.getVisitorRoster();
     const baseCd = sc ? Number(sc.getRule('visitorCooldown', 42)) : 52;
@@ -3081,6 +3132,16 @@ class VisitorManager {
   // MAIN TICK UPDATE
   // =========================================================================
   update(dt) {
+    if (this._lacyRaniCommentTimer > 0) {
+      this._lacyRaniCommentTimer -= dt;
+      if (this._lacyRaniCommentTimer <= 0) {
+        this._lacyRaniCommentTimer = 0;
+        if (this.sim.cats.rani?.state === 'rani_avoiding_lacy') {
+          this.sim.world.setRaniWaitingOutside('front', false);
+          this.sim.cats.rani.setSpeech('');
+        }
+      }
+    }
     if (this.activeVisitor) {
       this.activeVisitor.update(dt);
     }
