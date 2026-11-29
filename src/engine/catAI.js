@@ -110,9 +110,61 @@ class PetActor {
   }
 
   setSpeech(text) {
-    if (this.speech !== text) {
-      this.speech = text;
+    const resolved = (text && global.BiddyBoo.studioConfig)
+      ? global.BiddyBoo.studioConfig.resolveSpeech(this.id, text)
+      : text;
+    if (this.speech !== resolved) {
+      this.speech = resolved;
       this._dirtyPose = true;
+    }
+  }
+
+  // Execute a user-created Custom Action from the BiddyBoo Cartoon Studio! (V1.21)
+  executeCustomAction(act) {
+    if (!act) return;
+    const sc = global.BiddyBoo.studioConfig;
+    const sp = ROOM.SPOTS[act.spotId] || ROOM.KANDY_SPOTS[act.spotId] || null;
+    const runPose = () => {
+      this.state = 'action';
+      this.activeAction = 'custom_' + act.id;
+      this.posture = act.posture || 'sit';
+      this.mood = act.mood || this.profile.defaultMood;
+      this.speed = 0;
+      this.stateTimer = Math.max(1.5, Number(act.duration) || 5.0);
+      this._actionTick = 0;
+      const lines = String(act.speech || '').split('|').map((s) => s.trim()).filter(Boolean);
+      this.setSpeech(lines.length ? lines[Math.floor(Math.random() * lines.length)] : '');
+      this.setStatus(act.status || act.name || 'Doing custom action!');
+      if (act.sfx && sc) sc.playSfxById(act.sfx, this.sim.soundFx);
+      if (act.particle && act.particle !== 'none') {
+        this.sim.world.spawnParticles(this.x, this.y - 54, act.particle, 5);
+      }
+      if (act.burst) {
+        this.sim.world.spawnBurst(this.x, this.y - 84, act.burst, '#ffe47a');
+      }
+      this._dirtyPose = true;
+    };
+
+    if (sp && ROOM.SPOTS[act.spotId] && !sp.elevated) {
+      this.ensureOnFloor(() => {
+        this.setStatus(`Heading to ${sp.label || 'spot'} (${act.name})`);
+        this.walkToFloor(sp.x, sp.y, 'walk', () => {
+          this.facing = sp.facing || this.facing;
+          runPose();
+        });
+      });
+    } else if (sp && ROOM.SPOTS[act.spotId] && sp.elevated && !this.isDog) {
+      this.setStatus(`Hopping to ${sp.label || 'spot'} (${act.name})`);
+      this.goToSpot(act.spotId, 'sit', 'walk');
+      // Apply custom pose smoothly once arrived
+      const origStart = this.startSpotAction.bind(this);
+      this._pendingCustomAfterSpot = act;
+    } else {
+      const targetPt = sp ? ROOM.clampToWalkableFloor(sp.x, sp.y) : ROOM.clampToWalkableFloor(rand(560, 1080), rand(650, 720));
+      this.ensureOnFloor(() => {
+        this.setStatus(`Heading over for ${act.name}`);
+        this.walkToFloor(targetPt.x, targetPt.y, 'walk', runPose);
+      });
     }
   }
 
@@ -277,6 +329,31 @@ class PetActor {
   }
 
   startSpotAction(spot, action) {
+    if (this._pendingCustomAfterSpot) {
+      const act = this._pendingCustomAfterSpot;
+      this._pendingCustomAfterSpot = null;
+      const sc = global.BiddyBoo.studioConfig;
+      this.state = 'action';
+      this.activeAction = 'custom_' + act.id;
+      this.posture = act.posture || 'sit';
+      this.mood = act.mood || this.profile.defaultMood;
+      this.speed = 0;
+      this.stateTimer = Math.max(1.5, Number(act.duration) || 5.0);
+      this._actionTick = 0;
+      const lines = String(act.speech || '').split('|').map((s) => s.trim()).filter(Boolean);
+      this.setSpeech(lines.length ? lines[Math.floor(Math.random() * lines.length)] : '');
+      this.setStatus(act.status || act.name || 'Doing custom action!');
+      if (act.sfx && sc) sc.playSfxById(act.sfx, this.sim.soundFx);
+      if (act.particle && act.particle !== 'none') {
+        this.sim.world.spawnParticles(this.x, this.y - 54, act.particle, 5);
+      }
+      if (act.burst) {
+        this.sim.world.spawnBurst(this.x, this.y - 84, act.burst, '#ffe47a');
+      }
+      this._dirtyPose = true;
+      return;
+    }
+
     this.state = 'action';
     this.activeAction = action;
     this.subStep = 0;
@@ -632,29 +709,47 @@ class PetActor {
       }
     }
 
+    const sc = global.BiddyBoo.studioConfig;
+    const wOf = (id, defW) => (sc ? sc.getActionWeight(id, defW) : defW);
+
     if (this.id === 'rani') {
-      if (this.isSpotFree('front_door_mat') && !hopeActor) choices.push({ w: 20, fn: () => this.goToSpot('front_door_mat', 'door_meow') });
-      if (this.isSpotFree('back_door')) choices.push({ w: hopeActor ? 10 : 15, fn: () => this.goToSpot('back_door', 'door_meow') });
-      if (this.isSpotFree('pc_desk')) choices.push({ w: 16, fn: () => this.goToSpot('pc_desk', Math.random() < 0.55 ? 'sleep' : 'type_keyboard') });
-      if (this.isSpotFree('sofa_seat')) choices.push({ w: 12, fn: () => this.goToSpot('sofa_seat', Math.random() < 0.65 ? 'sleep' : 'groom') });
+      const wDoor = wOf('rani_door_service', 20);
+      if (wDoor > 0 && this.isSpotFree('front_door_mat') && !hopeActor) choices.push({ w: wDoor, fn: () => this.goToSpot('front_door_mat', 'door_meow') });
+      if (wDoor > 0 && this.isSpotFree('back_door')) choices.push({ w: hopeActor ? Math.round(wDoor * 0.5) : Math.round(wDoor * 0.75), fn: () => this.goToSpot('back_door', 'door_meow') });
+      const wPc = wOf('rani_pc_nap', 16);
+      if (wPc > 0 && this.isSpotFree('pc_desk')) choices.push({ w: wPc, fn: () => this.goToSpot('pc_desk', Math.random() < 0.55 ? 'sleep' : 'type_keyboard') });
+      const wGroom = wOf('rani_groom', 12);
+      if (wGroom > 0 && this.isSpotFree('sofa_seat')) choices.push({ w: wGroom, fn: () => this.goToSpot('sofa_seat', Math.random() < 0.65 ? 'sleep' : 'groom') });
       if (this.isSpotFree('fridge_top')) choices.push({ w: 8, fn: () => this.goToSpot('fridge_top', 'sit') });
       if (this.isSpotFree('office_chair')) choices.push({ w: 8, fn: () => this.goToSpot('office_chair', 'sleep') });
     }
 
     if (this.id === 'raja') {
       choices.push({ w: 18, fn: () => this.startZoomies() });
-      if (this.isSpotFree('sofa_top')) choices.push({ w: 15, fn: () => this.goToSpot('sofa_top', 'sleep') });
+      const wBlep = wOf('raja_blep_nap', 15);
+      if (wBlep > 0 && this.isSpotFree('sofa_top')) choices.push({ w: wBlep, fn: () => this.goToSpot('sofa_top', 'sleep') });
       if (this.isSpotFree('fridge_top')) choices.push({ w: 9, fn: () => this.goToSpot('fridge_top', 'sit', 'run') });
-      if (this.isSpotFree('kitchen_stool')) choices.push({ w: 9, fn: () => this.goToSpot('kitchen_stool', 'watch_window', 'run') });
-      if (this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) choices.push({ w: 9, fn: () => this.goToSpot('cat_flap', 'use_flap', 'run') });
+      const wBirds = wOf('raja_birds', 9);
+      if (wBirds > 0 && this.isSpotFree('kitchen_stool')) choices.push({ w: wBirds, fn: () => this.goToSpot('kitchen_stool', 'watch_window', 'run') });
+      const wFlap = wOf('raja_flap', 9);
+      if (wFlap > 0 && this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) choices.push({ w: wFlap, fn: () => this.goToSpot('cat_flap', 'use_flap', 'run') });
     }
 
     if (this.id === 'billie') {
       if (this.isSpotFree('armchair')) choices.push({ w: 20, fn: () => this.goToSpot('armchair', Math.random() < 0.6 ? 'sleep' : 'sit') });
-      if (this.isSpotFree('kitchen_counter')) choices.push({ w: 14, fn: () => this.goToSpot('kitchen_counter', Math.random() < 0.5 ? 'sit' : 'sleep') });
+      const wCounter = wOf('billie_counter_chill', 14);
+      if (wCounter > 0 && this.isSpotFree('kitchen_counter')) choices.push({ w: wCounter, fn: () => this.goToSpot('kitchen_counter', Math.random() < 0.5 ? 'sit' : 'sleep') });
       if (this.isSpotFree('stairs_step')) choices.push({ w: 13, fn: () => this.goToSpot('stairs_step', 'sit') });
       if (this.isSpotFree('kitchen_floor')) choices.push({ w: 12, fn: () => this.goToSpot('kitchen_floor', Math.random() < 0.5 ? 'sit' : 'sleep') });
-      if (this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) choices.push({ w: 10, fn: () => this.goToSpot('cat_flap', 'use_flap', 'walk') });
+      const wBFlap = wOf('billie_flap', 10);
+      if (wBFlap > 0 && this.flapCooldown <= 0 && this.isSpotFree('cat_flap')) choices.push({ w: wBFlap, fn: () => this.goToSpot('cat_flap', 'use_flap', 'walk') });
+    }
+
+    // Inject any user-created Custom Actions from the BiddyBoo Cartoon Studio! (V1.21)
+    if (sc) {
+      for (const cact of sc.getCustomActions(this.id)) {
+        choices.push({ w: cact.weight || 18, fn: () => this.executeCustomAction(cact) });
+      }
     }
 
     choices.push({
@@ -700,9 +795,13 @@ class PetActor {
       return;
     }
 
+    const sc = global.BiddyBoo.studioConfig;
+    const wOf = (id, defW) => (sc ? sc.getActionWeight(id, defW) : defW);
+
     // 1. Milo's signature 2-leg waving party trick!
-    choices.push({
-      w: 19,
+    const wTrick = wOf('milo_party_trick', 19);
+    if (wTrick > 0) choices.push({
+      w: wTrick,
       fn: () => {
         const pt = ROOM.clampToWalkableFloor(rand(620, 1080), rand(668, 725));
         this.ensureOnFloor(() => {
@@ -714,11 +813,13 @@ class PetActor {
     });
 
     // 2. Play with & guard his own special lime-yellow ball!
-    choices.push({ w: 22, fn: () => this.playWithMiloBall() });
+    const wBall = wOf('milo_ball', 22);
+    if (wBall > 0) choices.push({ w: wBall, fn: () => this.playWithMiloBall() });
 
     // 3. Snuggle UNDER his cosy sky-blue plaid blanket for a nap!
-    if (this.isSpotFree('milo_blanket')) {
-      choices.push({ w: this.energy < 0.55 ? 24 : 15, fn: () => this.goToSpot('milo_blanket', 'sleep', 'walk') });
+    const wBlanket = wOf('milo_blanket', this.energy < 0.55 ? 24 : 15);
+    if (wBlanket > 0 && this.isSpotFree('milo_blanket')) {
+      choices.push({ w: wBlanket, fn: () => this.goToSpot('milo_blanket', 'sleep', 'walk') });
     }
 
     // 4. Energetic yapping around the living room!
@@ -736,9 +837,10 @@ class PetActor {
     });
 
     // 5. Sneak into the kitchen to eat from the cat bowl (and possibly trigger Billie!)
-    if (this.isSpotFree('bowl_food_1')) {
+    const wSneak = wOf('milo_sneak_food', 11);
+    if (wSneak > 0 && this.isSpotFree('bowl_food_1')) {
       choices.push({
-        w: 11,
+        w: wSneak,
         fn: () => {
           if (!this.sim.activeSocialScript && Math.random() < 0.65 && this.sim.tryStartMiloBowlBillieWards()) return;
           this.goToSpot('bowl_food_1', 'eat', 'walk');
@@ -752,9 +854,10 @@ class PetActor {
     }
 
     // 7. Cock leg & wee cleanly on Milo's kitchen pee mat beside the back door! (V1.20)
-    if (this.peeCooldown <= 0 && this.isSpotFree('milo_pee_mat')) {
+    const wPee = wOf('milo_pee_mat', 12);
+    if (wPee > 0 && this.peeCooldown <= 0 && this.isSpotFree('milo_pee_mat')) {
       choices.push({
-        w: 12,
+        w: wPee,
         fn: () => {
           this.setStatus('Trotting to his kitchen pee mat!');
           this.goToSpot('milo_pee_mat', 'pee_mat', 'walk');
@@ -763,7 +866,9 @@ class PetActor {
     }
 
     // 8. Random house poop accident with steam -> run & yelp to Kandy -> lead Kandy back -> poo bag into bin! (V1.20)
+    const wPoop = wOf('milo_poop_accident', 10);
     if (
+      wPoop > 0 &&
       this.poopCooldown <= 0 &&
       !this.sim.activeSocialScript &&
       !this.sim.world.activePoop &&
@@ -773,7 +878,7 @@ class PetActor {
       !this.sim.kandy.poopCleanupTask
     ) {
       choices.push({
-        w: 10,
+        w: wPoop,
         fn: () => {
           if (!this.sim.tryStartMiloPoopAccident()) {
             this.startSpotAction({ label: 'Living Room' }, 'yap');
@@ -784,6 +889,13 @@ class PetActor {
 
     // 9. Energetic little Chihuahua zoomies!
     choices.push({ w: 11, fn: () => this.startZoomies() });
+
+    // 10. Inject user-created Custom Actions for Milo from the BiddyBoo Cartoon Studio! (V1.21)
+    if (sc) {
+      for (const cact of sc.getCustomActions('milo')) {
+        choices.push({ w: cact.weight || 18, fn: () => this.executeCustomAction(cact) });
+      }
+    }
 
     pickWeighted(choices).fn();
   }

@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="jpSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#69b5ee"/>
+      <stop offset="52%" stop-color="#b8e2fc"/>
+      <stop offset="100%" stop-color="#ffeef5"/>
+    </linearGradient>
+    <linearGradient id="fujiGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5d78a6"/>
+      <stop offset="100%" stop-color="#9bb1d4"/>
+    </linearGradient>
+    <pattern id="jpRoof" width="36" height="18" patternUnits="userSpaceOnUse">
+      <rect width="36" height="18" fill="#3b495c"/>
+      <path d="M 0,9 Q 9,15 18,9 Q 27,15 36,9 M 0,18 Q 9,24 18,18 Q 27,24 36,18" fill="none" stroke="#222b38" stroke-width="1.8"/>
+    </pattern>
+    <pattern id="jpStone" width="84" height="44" patternUnits="userSpaceOnUse">
+      <rect width="84" height="44" fill="#d8cfc4"/>
+      <path d="M 0,22 L 84,22 M 0,44 L 84,44 M 42,0 L 42,22 M 0,22 L 0,44" stroke="#968b7e" stroke-width="1.8"/>
+    </pattern>
+  </defs>
+
+  <!-- Crisp Tokyo Spring Sky -->
+  <rect width="1920" height="1080" fill="url(#jpSky)"/>
+
+  <!-- Iconic Snow-Capped Mount Fuji on the Left Horizon! -->
+  <g stroke="#2b1e15" stroke-width="2.8" stroke-linejoin="round">
+    <polygon points="-40,620 168,318 228,318 450,620" fill="url(#fujiGrad)"/>
+    <polygon points="168,318 228,318 282,402 246,390 218,414 196,388 166,412 138,392 114,402" fill="#ffffff"/>
+  </g>
+
+  <!-- Soft Spring Clouds -->
+  <g stroke="#92c2e0" stroke-width="2.2" fill="#ffffff">
+    <path d="M 55,130 C 55,106 84,94 110,102 C 128,76 172,74 192,100 C 218,94 242,110 238,130 Z"/>
+    <path d="M 1580,108 C 1580,84 1612,72 1638,80 C 1656,54 1704,52 1726,78 C 1754,74 1780,90 1776,108 Z"/>
+  </g>
+
+  <!-- Left Side: Vermilion Torii Garden Gate & Lush Pink Sakura Tree -->
+  <g stroke="#2b1e15" stroke-width="2.8" stroke-linejoin="round">
+    <rect x="0" y="610" width="380" height="310" fill="#7ec45c"/>
+    <!-- Vermilion Torii Gate -->
+    <rect x="78" y="592" width="22" height="236" fill="#d93829"/>
+    <rect x="234" y="592" width="22" height="236" fill="#d93829"/>
+    <rect x="58" y="624" width="218" height="20" fill="#d93829"/>
+    <path d="M 42,586 Q 167,604 292,586 L 284,606 Q 167,620 50,606 Z" fill="#2b2626"/>
+    <rect x="52" y="598" width="230" height="18" fill="#e64535"/>
+    <!-- Sakura Cherry Blossom Tree Left -->
+    <path d="M 18,750 C 30,610 56,530 112,462 L 138,482 C 92,550 74,625 68,750 Z" fill="#6b4435"/>
+    <circle cx="48" cy="430" r="88" fill="#ffb8d1"/>
+    <circle cx="145" cy="395" r="92" fill="#ff9cc0"/>
+    <circle cx="222" cy="462" r="76" fill="#ffcce0"/>
+    <circle cx="110" cy="472" r="72" fill="#ffa8c8"/>
+    <!-- Hanging Glowing Paper Lantern -->
+    <line x1="167" y1="644" x2="167" y2="672" stroke="#2b1e15" stroke-width="2.6"/>
+    <ellipse cx="167" cy="698" rx="22" ry="28" fill="#ff5a4f"/>
+    <ellipse cx="167" cy="698" rx="14" ry="20" fill="#ffcf78" stroke="none" opacity="0.72"/>
+    <rect x="155" y="668" width="24" height="7" fill="#2b1e15"/>
+    <rect x="155" y="723" width="24" height="7" fill="#2b1e15"/>
+  </g>
+
+  <!-- Right Side: Cute Tokyo Neighbourhood Shop + Sakura Canopy -->
+  <g stroke="#2b1e15" stroke-width="2.8" stroke-linejoin="round">
+    <rect x="1560" y="610" width="380" height="310" fill="#79828f"/>
+    <!-- Tokyo Corner Shop -->
+    <rect x="1624" y="454" width="256" height="332" fill="#fff7e8"/>
+    <rect x="1616" y="454" width="272" height="44" fill="#3288c9"/>
+    <rect x="1616" y="498" width="272" height="16" fill="#ff668c"/>
+    <rect x="1648" y="544" width="96" height="110" rx="4" fill="#b8ebff"/>
+    <rect x="1762" y="544" width="92" height="156" rx="4" fill="#8fd6f2"/>
+    <!-- Red & White Hanging Paper Lanterns -->
+    <ellipse cx="1668" cy="534" rx="15" ry="20" fill="#ff5447"/>
+    <ellipse cx="1712" cy="534" rx="15" ry="20" fill="#fff4d6"/>
+    <!-- Sakura Tree Right -->
+    <circle cx="1862" cy="348" r="98" fill="#ffb3ce"/>
+    <circle cx="1776" cy="306" r="88" fill="#ff9cc0"/>
+    <circle cx="1698" cy="372" r="72" fill="#ffc9de"/>
+  </g>
+
+  <!-- Central House Roof Frame (Japanese Slate Wave Tiles!) -->
+  <g stroke="#2b1e15" stroke-width="3" stroke-linejoin="round">
+    <rect x="465" y="58" width="76" height="92" fill="#c76444"/>
+    <polygon points="318,156 376,92 1544,92 1602,156" fill="url(#jpRoof)"/>
+    <rect x="336" y="156" width="1248" height="766" fill="#f7eedb"/>
+  </g>
+
+  <!-- Foreground Stone Walkway + Drifting Pink Sakura Petals! -->
+  <rect x="0" y="886" width="1920" height="196" fill="url(#jpStone)" stroke="#2b1e15" stroke-width="3"/>
+  <g fill="#ff9cc0" stroke="#c95b84" stroke-width="1.4">
+    <ellipse cx="115" cy="842" rx="10" ry="5.5" transform="rotate(-24 115 842)"/>
+    <ellipse cx="268" cy="744" rx="9" ry="5" transform="rotate(32 268 744)"/>
+    <ellipse cx="195" cy="942" rx="11" ry="5.5" transform="rotate(14 195 942)"/>
+    <ellipse cx="1635" cy="825" rx="10" ry="5.5" transform="rotate(-18 1635 825)"/>
+    <ellipse cx="1780" cy="935" rx="11" ry="5.5" transform="rotate(26 1780 935)"/>
+    <ellipse cx="1695" cy="692" rx="9" ry="5" transform="rotate(-35 1695 692)"/>
+  </g>
+</svg>

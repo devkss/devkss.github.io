@@ -49,6 +49,25 @@ function init() {
 
   const isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
   const urlParams = new URLSearchParams(window.location.search);
+  const studioConfig = global.BiddyBoo.studioConfig;
+
+  // Apply BiddyBoo Cartoon Studio profile, backdrop, and household rule overrides immediately on boot! (V1.21)
+  if (studioConfig) {
+    studioConfig.applyProfileOverrides(CAT_PROFILES);
+    studioConfig.applyBackgroundsToDocument();
+    if (!urlParams.get('weather')) {
+      const defWeather = studioConfig.getRule('defaultWeather', 'auto');
+      if (atmosphere && ['auto', 'clear', 'rain', 'snow'].includes(defWeather)) {
+        atmosphere.setWeatherMode(defWeather);
+      }
+    }
+    if (studioConfig.getRule('defaultClockMode', 'live') === 'pinned' && houseClock && !urlParams.get('demo')) {
+      const t = studioConfig.getRule('defaultClockTime', '14:00');
+      const now = new Date();
+      const isoDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      houseClock.setCustomDateTime(`${isoDate}T${t}`);
+    }
+  }
 
   // Sync About popup & About top-bar pill version from single source of truth (APP_VERSION)
   if (aboutVersionEl && APP_VERSION) {
@@ -1387,6 +1406,60 @@ function init() {
 
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  }
+
+  // Optional direct backdrop preview (?backdrop=tokyo_sakura | seaside_boardwalk | autumn_park | winter_village)
+  const backdropParam = urlParams.get('backdrop');
+  if (backdropParam && studioConfig) {
+    const preset = (global.BiddyBoo.STUDIO_META?.OUTDOOR_BACKDROP_PRESETS || []).find((p) => p.id === backdropParam);
+    if (preset) {
+      document.documentElement.style.backgroundColor = preset.skyColor;
+      document.body.style.backgroundColor = preset.skyColor;
+      document.documentElement.style.backgroundImage = `url("${preset.url}")`;
+      document.body.style.backgroundImage = `url("${preset.url}")`;
+    }
+  }
+
+  // Apply Kitchen Disco always-on rule if enabled in Studio
+  if (studioConfig && studioConfig.getRule('kitchenDiscoAlwaysOn', false)) {
+    world.setDiscoMode(true);
+  }
+
+  // Live cross-tab sync: if Kandy saves changes in admin.html while index.html is open, apply them right away!
+  if (studioConfig) {
+    studioConfig.onChange(() => {
+      studioConfig.applyProfileOverrides(CAT_PROFILES);
+      studioConfig.applyBackgroundsToDocument();
+      for (const id of CAST_ORDER) {
+        const a = sim.actors[id];
+        if (a) {
+          a.scale = ROOM.depthScale(a.y) * (a.profile?.scale || 1);
+          a._dirtyPose = true;
+        }
+      }
+      if (sim.visitorManager) {
+        sim.visitorManager.roster = studioConfig.getVisitorRoster();
+      }
+      world.setDiscoMode(Boolean(studioConfig.getRule('kitchenDiscoAlwaysOn', false)));
+    });
+  }
+
+  // Direct Live Action Test Launcher from BiddyBoo Cartoon Studio (?testAction=<actionId>)! (V1.21)
+  const testActionId = urlParams.get('testAction');
+  if (testActionId && studioConfig) {
+    const act = studioConfig.getActionById(testActionId);
+    if (act) {
+      sim._introDoorTimer = 0;
+      if (act.actor === 'kandy' && sim.kandy) {
+        sim.kandy.executeCustomAction(act);
+      } else if (sim.cats[act.actor]) {
+        if (act.id === 'milo_pee_mat') sim.triggerMiloPeeMat();
+        else if (act.id === 'milo_poop_accident') sim.tryStartMiloPoopAccident();
+        else sim.cats[act.actor].executeCustomAction(act);
+      } else if (sim.visitorManager && ['max', 'suky', 'lacy', 'gavin', 'maggie', 'hope'].includes(act.actor)) {
+        sim.visitorManager.inviteVisitorNow(act.actor);
+      }
+    }
   }
 
   // Silky 60 FPS loop

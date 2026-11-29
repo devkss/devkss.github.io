@@ -1,6 +1,16 @@
-# www.biddyboo.co.uk 🐾 (`V1.20`)
+# www.biddyboo.co.uk 🐾 (`V1.21`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
+
+## What's New in V1.21
+- **Password-Protected BiddyBoo Cartoon Studio & Admin Suite (`admin.html`, `src/engine/studioConfig.js`, `src/admin/adminApp.js`)**:
+  - Accessible discreetly from the **About** popup (`🎬 Open Cartoon Studio Admin`) or directly at `/admin.html`, styled 100% in the Saturday-morning cel-shaded cartoon aesthetic behind a salted SHA-256 passcode gate (default passcode: `biddyboo`, changeable in Settings!).
+  - **📊 Dashboard & Household Pacing**: Live studio stats, 1-click Demo Scene Launchpad, real-time sliders for Guest Visit Gap, Speech Bubble Size, Rani's Outdoor Cap, Milo Pee/Poop Cooldowns, Default British Weather, Kitchen Disco Always-On toggle, and Visitor Auto-Rotation toggles!
+  - **🐾 Cast Profiles & Live 60fps Rig Turntable**: Inspect all **11 cast members** (5 Main Crew + 6 Special Visitors), scrub every real SVG posture, facial mood & held prop live, customize display names/titles/scales/bios, and live-recolor coat/outfit palettes!
+  - **💬 Live Conversation & Dialogue Script Editor**: Search & edit every speech bubble line across the cast, add multiple rotating random variants (`|`), mute lines, or add custom lines — wired straight into the live house via `studioConfig.resolveSpeech()`!
+  - **🎬 Action Studio (Inspect · Edit · Create · Duplicate · Delete)**: View and live-preview every built-in action, toggle enabled/disabled, tune frequency weights & durations, or **create brand-new custom autonomous cartoon actions** (target house spot, SVG posture, mood, held prop, speech variants, sound FX, particle FX, comic burst) that execute LIVE in the house (plus 1-click **`▶ Test Live in House`**)!
+  - **🎨 Backgrounds & Atmosphere Studio**: Switch between **5 handcrafted Saturday-morning cartoon outdoor backdrops** (*Classic British Garden*, *Sunny Seaside Boardwalk*, *Cosy Golden Autumn Park*, *Festive Winter Wonderland*, *Tokyo Cherry Blossom Street 🌸*), upload custom outdoor/indoor artwork safely (never touching `assets/master_background.png` on disk!), and apply 5 indoor color-grade presets!
+  - **🔊 Complete 43-Sound Procedural Soundboard & 🚀 Publishable GitHub Pages Export**: Audition all 43 Web Audio SFX, back up/import JSON configs, or export `src/engine/studioOverrides.js` to publish edits permanently for all visitors!
 
 ## Cast & Personalities
 - **Kandy** *(Friendly Pet Dad & Butler to Rani — Glasses, Beard & Beige Hoodie)*: Loves all the pets, remarks that **Rani is his favourite**, immediately stops whatever he is doing to open the **KANDY Front Door** or **Kitchen Back Door** whenever Rani meows to go out or come back in, walks up and down the stairs, makes coffee in the kitchen, washes up at the sink, works sitting at the PC, sits watching TV, plays ball with Milo & Raja, pets Billie, cleans up Milo's sneaky house poops in a green poo bag into the kitchen pedal bin, and shows off a shiny holo trading card!

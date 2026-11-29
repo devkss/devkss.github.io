@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="winSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#4e79b0"/>
+      <stop offset="55%" stop-color="#8eb8e0"/>
+      <stop offset="100%" stop-color="#e3f1fc"/>
+    </linearGradient>
+    <linearGradient id="snowHill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#cfe4f5"/>
+    </linearGradient>
+    <pattern id="snowRoof" width="32" height="16" patternUnits="userSpaceOnUse">
+      <rect width="32" height="16" fill="#46586e"/>
+      <path d="M 0,8 L 32,8 M 0,16 L 32,16 M 16,0 L 16,8 M 0,8 L 0,16" stroke="#2d3b4d" stroke-width="1.4"/>
+    </pattern>
+  </defs>
+
+  <!-- Crisp Winter Village Sky -->
+  <rect width="1920" height="1080" fill="url(#winSky)"/>
+  <!-- Soft Snowflakes Drifting Across Sky -->
+  <g fill="#ffffff" opacity="0.88">
+    <circle cx="95" cy="95" r="5"/><circle cx="215" cy="185" r="4"/><circle cx="295" cy="75" r="6"/>
+    <circle cx="1645" cy="105" r="5"/><circle cx="1795" cy="175" r="6"/><circle cx="1865" cy="82" r="4"/>
+    <circle cx="620" cy="48" r="4.5"/><circle cx="1180" cy="58" r="5"/><circle cx="1410" cy="44" r="4"/>
+  </g>
+
+  <!-- Rolling Snowdrifts -->
+  <path d="M -20,540 C 260,468 580,505 960,488 C 1340,472 1660,462 1940,520 L 1940,1080 L -20,1080 Z"
+        fill="url(#snowHill)" stroke="#2b1e15" stroke-width="2.8"/>
+
+  <!-- Left Side: Snow-Capped Evergreen Pines & Festive Cabin -->
+  <g stroke="#2b1e15" stroke-width="2.8" stroke-linejoin="round">
+    <!-- Tall Pine 1 -->
+    <rect x="86" y="654" width="28" height="74" fill="#6b4228"/>
+    <polygon points="100,320 26,510 174,510" fill="#2d6e4c"/>
+    <polygon points="100,415 16,595 184,595" fill="#255e40"/>
+    <polygon points="100,505 10,668 190,668" fill="#1e4f36"/>
+    <!-- Snow Caps on Pine 1 -->
+    <polygon points="100,320 66,406 100,392 134,406" fill="#ffffff"/>
+    <polygon points="62,480 100,468 138,480 156,510 44,510" fill="#ffffff"/>
+    <!-- Pine 2 -->
+    <rect x="234" y="688" width="24" height="54" fill="#6b4228"/>
+    <polygon points="246,432 184,590 308,590" fill="#327a54"/>
+    <polygon points="246,515 174,692 318,692" fill="#286344"/>
+    <polygon points="246,432 216,508 246,496 276,508" fill="#ffffff"/>
+    <!-- Festive Twinkling Bulbs on Pine 2 -->
+    <circle cx="222" cy="560" r="6" fill="#ff4d5a"/>
+    <circle cx="268" cy="575" r="6" fill="#ffe14d"/>
+    <circle cx="212" cy="635" r="6" fill="#4de0ff"/>
+    <circle cx="276" cy="645" r="6" fill="#ff4d5a"/>
+    <circle cx="246" cy="432" r="9" fill="#ffe14d"/>
+  </g>
+
+  <!-- Right Side: Jolly Cartoon Snowman & Cosy Snowy Village Cottage -->
+  <g stroke="#2b1e15" stroke-width="2.8" stroke-linejoin="round">
+    <!-- Snowy Cottage -->
+    <rect x="1632" y="518" width="218" height="220" fill="#c9855d"/>
+    <polygon points="1612,518 1741,428 1870,518" fill="#ffffff"/>
+    <rect x="1668" y="562" width="46" height="54" rx="4" fill="#ffe175"/>
+    <rect x="1768" y="562" width="46" height="54" rx="4" fill="#ffe175"/>
+    <rect x="1716" y="646" width="52" height="92" fill="#703b22"/>
+    <circle cx="1742" cy="672" r="14" fill="#2d7a47"/>
+    <circle cx="1742" cy="660" r="4" fill="#e53935"/>
+    <!-- Jolly Snowman in Front! -->
+    <g transform="translate(1686, 804)">
+      <circle cx="0" cy="48" r="42" fill="#ffffff"/>
+      <circle cx="0" cy="-6" r="30" fill="#ffffff"/>
+      <circle cx="0" cy="-50" r="22" fill="#ffffff"/>
+      <!-- Red Scarf -->
+      <rect x="-24" y="-32" width="48" height="12" rx="5" fill="#e53935"/>
+      <rect x="10" y="-26" width="12" height="34" rx="4" fill="#e53935"/>
+      <!-- Top Hat -->
+      <rect x="-26" y="-74" width="52" height="8" rx="3" fill="#2d323b"/>
+      <rect x="-17" y="-102" width="34" height="28" rx="2" fill="#2d323b"/>
+      <rect x="-17" y="-82" width="34" height="7" fill="#e53935"/>
+      <!-- Carrot Nose & Coal Eyes -->
+      <polygon points="0,-50 22,-46 0,-42" fill="#ff7a1a"/>
+      <circle cx="-8" cy="-55" r="3" fill="#2b1e15"/>
+      <circle cx="6" cy="-55" r="3" fill="#2b1e15"/>
+      <circle cx="0" cy="-8" r="3.5" fill="#2b1e15"/>
+      <circle cx="0" cy="10" r="3.5" fill="#2b1e15"/>
+    </g>
+  </g>
+
+  <!-- Central House Roof with Thick Snowy Blanket & Icicles -->
+  <g stroke="#2b1e15" stroke-width="3" stroke-linejoin="round">
+    <rect x="465" y="58" width="76" height="92" fill="#b86646"/>
+    <path d="M 455,58 Q 503,38 551,58 Z" fill="#ffffff"/>
+    <polygon points="328,156 382,92 1538,92 1592,156" fill="url(#snowRoof)"/>
+    <path d="M 358,108 Q 520,86 740,104 Q 980,84 1260,104 Q 1450,86 1562,108 L 1592,148 L 328,148 Z" fill="#ffffff"/>
+    <rect x="336" y="156" width="1248" height="766" fill="#f7eedb"/>
+  </g>
+
+  <!-- Snowy Foreground Path -->
+  <path d="M -20,894 Q 480,874 960,896 Q 1440,916 1940,886 L 1940,1088 L -20,1088 Z"
+        fill="#eaf5ff" stroke="#2b1e15" stroke-width="3"/>
+</svg>

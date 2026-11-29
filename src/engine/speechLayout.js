@@ -155,6 +155,11 @@ class SpeechOverlayManager {
   }
 
   update(sim) {
+    const sc = global.BiddyBoo.studioConfig;
+    const spScale = sc ? Number(sc.getRule('speechScale', 1.0)) : 1.0;
+    if (this.layer && Number.isFinite(spScale) && spScale > 0.5) {
+      this.layer.style.setProperty('--speech-scale', spScale.toFixed(2));
+    }
     const activeSlots = new Set();
     const items = [];
 

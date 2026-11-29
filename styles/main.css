@@ -2394,6 +2394,40 @@ body[data-time-phase="night"] .kitchen-disco-glow {
   .mobile-cat-card-status { font-size: 10px; }
 }
 
+/* Studio Admin Entry Button inside About Modal & Dynamic Speech Scale (V1.21) */
+.about-admin-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  border: 2.5px solid var(--ink);
+  background: linear-gradient(180deg, #ffe98a 0%, #ffcf48 100%);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 900;
+  text-decoration: none;
+  box-shadow: 0 3px 0 var(--ink);
+  transition: transform 0.1s ease, box-shadow 0.1s ease;
+}
+
+.about-admin-link:hover {
+  background: linear-gradient(180deg, #fff3b0 0%, #ffdb6b 100%);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 0 var(--ink);
+}
+
+.about-admin-link:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--ink);
+}
+
+.layer-speech .speech-bubble {
+  font-size: calc(16.5px * var(--speech-scale, 1));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kitchen-disco-glow, .tv-screen-overlay, .about-modal-backdrop, .about-modal-card, .wall-portal-holo .wall-portal-sheen::after, .is-scrolling .pill-marquee-track { animation: none; }
 }

@@ -111,10 +111,44 @@ class KandyActor {
   }
 
   setSpeech(text) {
-    if (this.speech !== text) {
-      this.speech = text;
+    const resolved = (text && global.BiddyBoo.studioConfig)
+      ? global.BiddyBoo.studioConfig.resolveSpeech('kandy', text)
+      : text;
+    if (this.speech !== resolved) {
+      this.speech = resolved;
       this._dirtyPose = true;
     }
+  }
+
+  // Execute a user-created Custom Action for Kandy from the BiddyBoo Cartoon Studio! (V1.21)
+  executeCustomAction(act) {
+    if (!act) return;
+    const sc = global.BiddyBoo.studioConfig;
+    const sp = ROOM.KANDY_SPOTS[act.spotId] || ROOM.SPOTS[act.spotId] || { x: 840, y: 672, facing: -1, label: 'Living Room' };
+    const clamped = ROOM.clampToWalkableFloor(sp.x, sp.y);
+    this._cancelCurrentTask();
+    this.setStatus(`Heading to ${sp.label || 'spot'} (${act.name})`);
+    this.walkToFloor(clamped.x, clamped.y, 134, () => {
+      this.facing = sp.facing || this.facing;
+      this.state = 'action';
+      this.activeAction = 'custom_' + act.id;
+      this.posture = act.posture || 'stand';
+      this.mood = act.mood || 'happy';
+      this.holding = act.prop || '';
+      this.stateTimer = Math.max(1.5, Number(act.duration) || 5.0);
+      this._actionTick = 0;
+      const lines = String(act.speech || '').split('|').map((s) => s.trim()).filter(Boolean);
+      this.setSpeech(lines.length ? lines[Math.floor(Math.random() * lines.length)] : '');
+      this.setStatus(act.status || act.name || 'Doing custom action!');
+      if (act.sfx && sc) sc.playSfxById(act.sfx, this.sim.soundFx);
+      if (act.particle && act.particle !== 'none') {
+        this.sim.world.spawnParticles(this.x, this.y - 125, act.particle, 6);
+      }
+      if (act.burst) {
+        this.sim.world.spawnBurst(this.x, this.y - 210, act.burst, '#ffe47a');
+      }
+      this._dirtyPose = true;
+    });
   }
 
   // User clicked Kandy (or his top pill!)
@@ -784,11 +818,14 @@ class KandyActor {
       return;
     }
 
+    const sc = global.BiddyBoo.studioConfig;
+    const wOf = (id, defW) => (sc ? sc.getActionWeight(id, defW) : defW);
     const choices = [];
 
     // 1. Make coffee in the kitchen!
-    choices.push({
-      w: 16,
+    const wCoffee = wOf('kandy_coffee', 16);
+    if (wCoffee > 0) choices.push({
+      w: wCoffee,
       fn: () => {
         const sp = ROOM.KANDY_SPOTS.kitchen_coffee;
         this.setStatus('Heading to make coffee');
@@ -798,10 +835,10 @@ class KandyActor {
           this.activeAction = 'coffee';
           this.posture = 'coffee';
           this.mood = 'happy';
-          this.stateTimer = rand(4.8, 6.8);
+          this.stateTimer = sc ? sc.getActionDuration('kandy_coffee', rand(4.8, 6.8)) : rand(4.8, 6.8);
           this._actionTick = 0;
           this.setSpeech('Time for coffee! ☕');
-          this.setStatus('Making coffee in kitchen');
+          this.setStatus(sc ? sc.getActionStatus('kandy_coffee', 'Making coffee in kitchen') : 'Making coffee in kitchen');
           this.sim.soundFx.playCoffeeBrew();
           this.sim.world.spawnParticles(306, 396, 'steam', 4);
           this._dirtyPose = true;
@@ -810,8 +847,9 @@ class KandyActor {
     });
 
     // 2. Wash up at the kitchen sink (stands snug right beside the sink basin & tap!)
-    choices.push({
-      w: 15,
+    const wWash = wOf('kandy_wash', 15);
+    if (wWash > 0) choices.push({
+      w: wWash,
       fn: () => {
         const sp = ROOM.KANDY_SPOTS.kitchen_sink;
         this.setStatus('Heading to wash up');
@@ -821,10 +859,10 @@ class KandyActor {
           this.activeAction = 'wash_dishes';
           this.posture = 'wash_dishes';
           this.mood = 'happy';
-          this.stateTimer = rand(4.8, 6.8);
+          this.stateTimer = sc ? sc.getActionDuration('kandy_wash', rand(4.8, 6.8)) : rand(4.8, 6.8);
           this._actionTick = 0;
           this.setSpeech('Washing up! 🫧');
-          this.setStatus('Washing up at the sink');
+          this.setStatus(sc ? sc.getActionStatus('kandy_wash', 'Washing up at the sink') : 'Washing up at the sink');
           this.sim.soundFx.playWaterSplash();
           this.sim.world.spawnParticles(246, 436, 'bubble', 5);
           this._dirtyPose = true;
@@ -833,8 +871,9 @@ class KandyActor {
     });
 
     // 3. Work sitting at the PC!
-    choices.push({
-      w: 16,
+    const wPc = wOf('kandy_pc', 16);
+    if (wPc > 0) choices.push({
+      w: wPc,
       fn: () => {
         const sp = ROOM.KANDY_SPOTS.pc_work;
         this.setStatus('Heading to work at PC');
@@ -861,10 +900,10 @@ class KandyActor {
           this.activeAction = 'sit_pc';
           this.posture = 'sit_pc';
           this.mood = 'focus';
-          this.stateTimer = rand(5.5, 8.2);
+          this.stateTimer = sc ? sc.getActionDuration('kandy_pc', rand(5.5, 8.2)) : rand(5.5, 8.2);
           this._actionTick = 0;
           this.setSpeech('Coding BiddyBoo!');
-          this.setStatus('Working at the PC');
+          this.setStatus(sc ? sc.getActionStatus('kandy_pc', 'Working at the PC') : 'Working at the PC');
           this.sim.world.triggerKandyTyping();
           this.sim.soundFx.playKeyClick();
           this._dirtyPose = true;
@@ -873,8 +912,9 @@ class KandyActor {
     });
 
     // 4. Sit on the navy sofa watching TV!
-    choices.push({
-      w: 15,
+    const wTv = wOf('kandy_tv', 15);
+    if (wTv > 0) choices.push({
+      w: wTv,
       fn: () => {
         const sp = ROOM.KANDY_SPOTS.sofa_tv;
         this.setStatus('Heading to watch TV');
@@ -884,11 +924,11 @@ class KandyActor {
           this.activeAction = 'sit_tv';
           this.posture = 'sit_tv';
           this.mood = 'happy';
-          this.stateTimer = rand(5.5, 8.0);
+          this.stateTimer = sc ? sc.getActionDuration('kandy_tv', rand(5.5, 8.0)) : rand(5.5, 8.0);
           this._actionTick = 0;
           this.sim.world.setTvOn(true);
           this.setSpeech(Math.random() < 0.5 ? 'Telly time! 📺' : 'Cosy sofa time!');
-          this.setStatus('Watching TV & having a smoke');
+          this.setStatus(sc ? sc.getActionStatus('kandy_tv', 'Watching TV & having a smoke') : 'Watching TV & having a smoke');
           this.sim.world.spawnParticles(this.x + 42, this.y - 118, 'smoke', 2);
           this._dirtyPose = true;
         });
@@ -896,16 +936,18 @@ class KandyActor {
     });
 
     // 5. Go up and down the stairs!
-    choices.push({
-      w: 14,
+    const wStairs = wOf('kandy_stairs', 14);
+    if (wStairs > 0) choices.push({
+      w: wStairs,
       fn: () => this.startGoUpstairs(),
     });
 
     // 6. Love interacting with Rani ("She is my favourite! ♥")!
     const rani = this.sim.cats.rani;
-    if (rani.visible && !rani.inSocialScript && !rani.isBusyOutsideOrDoor() && rani.state !== 'jumping' && rani.currentSpot !== 'fridge_top') {
+    const wPetRani = wOf('kandy_pet_rani', 22);
+    if (wPetRani > 0 && rani.visible && !rani.inSocialScript && !rani.isBusyOutsideOrDoor() && rani.state !== 'jumping' && rani.currentSpot !== 'fridge_top') {
       choices.push({
-        w: 22,
+        w: wPetRani,
         fn: () => this._startPetInteraction(rani, 'rani'),
       });
     }
@@ -913,25 +955,28 @@ class KandyActor {
     // 7. Play ball with Milo & Raja!
     const milo = this.sim.cats.milo;
     const raja = this.sim.cats.raja;
-    if ((milo.visible && milo.posture !== 'sofa_hide' && !milo.inSocialScript) || (raja.visible && !raja.inSocialScript && !raja.isBusyOutsideOrDoor())) {
+    const wBall = wOf('kandy_play_ball', 20);
+    if (wBall > 0 && ((milo.visible && milo.posture !== 'sofa_hide' && !milo.inSocialScript) || (raja.visible && !raja.inSocialScript && !raja.isBusyOutsideOrDoor()))) {
       choices.push({
-        w: 20,
+        w: wBall,
         fn: () => this._startPlayBallWithMiloAndRaja(),
       });
     }
 
     // 8. Pet chunky old Billie!
     const billie = this.sim.cats.billie;
-    if (billie.visible && !billie.inSocialScript && !billie.isBusyOutsideOrDoor() && billie.state !== 'jumping' && billie.currentSpot !== 'fridge_top' && billie.currentSpot !== 'kitchen_counter') {
+    const wPetBillie = wOf('kandy_pet_billie', 17);
+    if (wPetBillie > 0 && billie.visible && !billie.inSocialScript && !billie.isBusyOutsideOrDoor() && billie.state !== 'jumping' && billie.currentSpot !== 'fridge_top' && billie.currentSpot !== 'kitchen_counter') {
       choices.push({
-        w: 17,
+        w: wPetBillie,
         fn: () => this._startPetInteraction(billie, 'billie'),
       });
     }
 
     // 9. Quick proud check on his Trading Cards!
-    choices.push({
-      w: 7,
+    const wCards = wOf('kandy_cards', 7);
+    if (wCards > 0) choices.push({
+      w: wCards,
       fn: () => {
         const sp = ROOM.KANDY_SPOTS.trading_cards;
         this.setStatus('Checking his card collection');
@@ -942,14 +987,27 @@ class KandyActor {
           this.posture = 'stand';
           this.mood = 'laugh';
           this.holding = 'card';
-          this.stateTimer = 3.6;
+          this.stateTimer = sc ? sc.getActionDuration('kandy_cards', 3.6) : 3.6;
           this.setSpeech('Mint holo! ✨');
-          this.setStatus('Admiring a holo trading card!');
+          this.setStatus(sc ? sc.getActionStatus('kandy_cards', 'Admiring a holo trading card!') : 'Admiring a holo trading card!');
           this._dirtyPose = true;
         });
       },
     });
 
+    // 10. Inject user-created Custom Actions for Kandy from the BiddyBoo Cartoon Studio! (V1.21)
+    if (sc) {
+      for (const cact of sc.getCustomActions('kandy')) {
+        choices.push({ w: cact.weight || 18, fn: () => this.executeCustomAction(cact) });
+      }
+    }
+
+    if (choices.length === 0) {
+      this.state = 'action';
+      this.posture = 'stand';
+      this.stateTimer = 2.0;
+      return;
+    }
     pickWeighted(choices).fn();
   }
 

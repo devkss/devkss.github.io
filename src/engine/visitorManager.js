@@ -113,8 +113,11 @@ class VisitorActor {
   }
 
   setSpeech(text) {
-    if (this.speech !== text) {
-      this.speech = text;
+    const resolved = (text && global.BiddyBoo.studioConfig)
+      ? global.BiddyBoo.studioConfig.resolveSpeech(this.id, text)
+      : text;
+    if (this.speech !== resolved) {
+      this.speech = resolved;
       this._dirtyPose = true;
     }
   }
@@ -266,7 +269,8 @@ class VisitorActor {
 class VisitorManager {
   constructor(sim) {
     this.sim = sim;
-    this.roster = VISITOR_ORDER && VISITOR_ORDER.length ? [...VISITOR_ORDER] : ['maggie', 'hope'];
+    const sc = global.BiddyBoo.studioConfig;
+    this.roster = sc ? sc.getVisitorRoster() : (VISITOR_ORDER && VISITOR_ORDER.length ? [...VISITOR_ORDER] : ['maggie', 'hope']);
     this.rosterIdx = 0;
 
     this.activeVisitor = null;
@@ -2797,7 +2801,10 @@ class VisitorManager {
     this._kandyReady = false;
     this._sukyStartleTimer = 0;
     this._sukyStartleCooldown = 0;
-    this.nextVisitCooldown = rand(52, 82);
+    const sc = global.BiddyBoo.studioConfig;
+    if (sc) this.roster = sc.getVisitorRoster();
+    const baseCd = sc ? Number(sc.getRule('visitorCooldown', 42)) : 52;
+    this.nextVisitCooldown = rand(Math.max(12, baseCd * 0.8), Math.max(20, baseCd * 1.35));
 
     const kandy = this.sim.kandy;
     if (kandy) {

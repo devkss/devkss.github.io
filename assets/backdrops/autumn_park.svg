@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice">
+  <defs>
+    <linearGradient id="autSky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#e88a45"/>
+      <stop offset="48%" stop-color="#f7be74"/>
+      <stop offset="100%" stop-color="#fff0cc"/>
+    </linearGradient>
+    <linearGradient id="autGrass" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#9e8732"/>
+      <stop offset="100%" stop-color="#c9a544"/>
+    </linearGradient>
+    <pattern id="autPaving" width="70" height="40" patternUnits="userSpaceOnUse">
+      <rect width="70" height="40" fill="#c79b73"/>
+      <path d="M 0,20 L 70,20 M 0,40 L 70,40 M 35,0 L 35,20 M 0,20 L 0,40" stroke="#7d5638" stroke-width="1.8"/>
+      <rect x="3" y="2" width="28" height="15" fill="#d9b18a" opacity="0.45"/>
+    </pattern>
+    <pattern id="autRoof" width="32" height="16" patternUnits="userSpaceOnUse">
+      <rect width="32" height="16" fill="#6b3d2e"/>
+      <path d="M 0,8 L 32,8 M 0,16 L 32,16 M 16,0 L 16,8 M 0,8 L 0,16" stroke="#47261b" stroke-width="1.5"/>
+    </pattern>
+  </defs>
+
+  <!-- Warm Golden Autumn Sky -->
+  <rect width="1920" height="1080" fill="url(#autSky)"/>
+  <circle cx="320" cy="112" r="46" fill="#ffe694" opacity="0.92"/>
+  <circle cx="320" cy="112" r="82" fill="#fff1bd" opacity="0.34"/>
+
+  <!-- Warm Peach Clouds -->
+  <g stroke="#c97d4b" stroke-width="2.2" fill="#fff6e0">
+    <path d="M 90,140 C 90,115 116,102 142,110 C 160,84 202,82 222,108 C 248,104 270,120 266,140 Z"/>
+    <path d="M 1575,112 C 1575,88 1604,76 1630,84 C 1648,58 1692,56 1714,82 C 1742,76 1768,94 1764,112 Z"/>
+  </g>
+
+  <!-- Distant Rolling Golden Park Hills -->
+  <path d="M -20,520 C 260,415 580,455 960,440 C 1340,425 1640,395 1940,485 L 1940,940 L -20,940 Z"
+        fill="url(#autGrass)" stroke="#2b1e15" stroke-width="2.8"/>
+
+  <!-- Giant Lush Autumn Maple & Oak Trees Left -->
+  <g stroke="#2b1e15" stroke-width="3" stroke-linejoin="round">
+    <path d="M 110,745 L 122,420 L 176,420 L 194,745 Z" fill="#6b4128"/>
+    <circle cx="72" cy="360" r="102" fill="#d9542b"/>
+    <circle cx="165" cy="272" r="118" fill="#f08a24"/>
+    <circle cx="242" cy="368" r="98" fill="#f7b731"/>
+    <circle cx="152" cy="378" r="95" fill="#e66729"/>
+    <!-- Cosy Wooden Park Bench Left -->
+    <rect x="46" y="704" width="186" height="24" rx="4" fill="#8f542e"/>
+    <rect x="46" y="736" width="186" height="22" rx="4" fill="#a8683d"/>
+    <rect x="64" y="758" width="14" height="44" fill="#3a302b"/>
+    <rect x="200" y="758" width="14" height="44" fill="#3a302b"/>
+    <!-- Cute Pumpkins by the Bench! -->
+    <ellipse cx="268" cy="790" rx="28" ry="22" fill="#f07822"/>
+    <path d="M 268,768 Q 272,756 278,754" fill="none" stroke="#4f7a32" stroke-width="4.5" stroke-linecap="round"/>
+    <ellipse cx="308" cy="796" rx="20" ry="16" fill="#ff9f2e"/>
+  </g>
+
+  <!-- Autumn Cottage & Amber Tree Right -->
+  <g stroke="#2b1e15" stroke-width="3" stroke-linejoin="round">
+    <path d="M 1768,740 L 1782,428 L 1826,428 L 1842,740 Z" fill="#6b4128"/>
+    <circle cx="1845" cy="336" r="112" fill="#c94426"/>
+    <circle cx="1742" cy="296" r="102" fill="#f29b24"/>
+    <circle cx="1682" cy="382" r="88" fill="#f7c143"/>
+    <!-- Cosy Warm Cottage & Lantern -->
+    <rect x="1604" y="554" width="192" height="196" fill="#e6be8a"/>
+    <polygon points="1584,554 1700,468 1816,554" fill="#7a3e28"/>
+    <rect x="1636" y="592" width="44" height="52" rx="3" fill="#ffe180"/>
+    <rect x="1718" y="592" width="44" height="52" rx="3" fill="#ffe180"/>
+    <rect x="1674" y="668" width="48" height="82" fill="#6e3e24"/>
+    <!-- Ornate Vintage Park Lamp -->
+    <rect x="1572" y="458" width="10" height="310" fill="#2e2a29"/>
+    <polygon points="1558,458 1596,458 1588,426 1566,426" fill="#ffea94"/>
+    <polygon points="1554,426 1577,406 1600,426" fill="#2e2a29"/>
+  </g>
+
+  <!-- Central Cutaway House Roof Frame -->
+  <g stroke="#2b1e15" stroke-width="3" stroke-linejoin="round">
+    <rect x="465" y="58" width="76" height="92" fill="#9c4c30"/>
+    <rect x="458" y="48" width="90" height="14" fill="#6e3420"/>
+    <polygon points="328,156 382,92 1538,92 1592,156" fill="url(#autRoof)"/>
+    <rect x="336" y="156" width="1248" height="766" fill="#f7eedb"/>
+  </g>
+
+  <!-- Warm Stone Autumn Paving & Scattered Maple Leaves -->
+  <rect x="0" y="886" width="1920" height="196" fill="url(#autPaving)" stroke="#2b1e15" stroke-width="3"/>
+  <g stroke="#2b1e15" stroke-width="2">
+    <ellipse cx="82" cy="924" rx="14" ry="7" transform="rotate(-18 82 924)" fill="#e04f26"/>
+    <ellipse cx="186" cy="968" rx="16" ry="8" transform="rotate(24 186 968)" fill="#f5a623"/>
+    <ellipse cx="290" cy="918" rx="12" ry="6" transform="rotate(-32 290 918)" fill="#d63f24"/>
+    <ellipse cx="1635" cy="942" rx="15" ry="7" transform="rotate(14 1635 942)" fill="#f5a623"/>
+    <ellipse cx="1775" cy="975" rx="14" ry="7" transform="rotate(-22 1775 975)" fill="#e04f26"/>
+    <ellipse cx="1860" cy="920" rx="12" ry="6" transform="rotate(35 1860 920)" fill="#f7c844"/>
+    <!-- Floating Leaves in Air -->
+    <ellipse cx="268" cy="524" rx="12" ry="5.5" transform="rotate(32 268 524)" fill="#f07822"/>
+    <ellipse cx="1624" cy="488" rx="12" ry="5.5" transform="rotate(-26 1624 488)" fill="#e04f26"/>
+  </g>
+</svg>
