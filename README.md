@@ -1,6 +1,19 @@
-# www.biddyboo.co.uk 🐾 (`V1.23`)
+# www.biddyboo.co.uk 🐾 (`V1.24`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
+
+## What's New in V1.24
+- **4-Stage Sideboard Dimmer Lamp (`Off` → `Low` → `Medium` → `High` → `Off`)**:
+  - Clicking the living-room sideboard lamp now cycles smoothly through **4 lighting stages**: **Off (0)** → **Small Glow (1)** → **Medium Glow (2)** → **High Glow (3, matching the classic full glow)** → back to **Off**, with dusk/night auto-sync setting High Glow and daylight switching Off!
+- **Perspective-Matched `KITCHEN DISCO` Sign Glow**:
+  - Aligned the pulsing neon pink/gold glow (`skewY(14deg)`) precisely to the askew kitchen wall sign so the glow hugs the angled plaque cleanly at idle and during Gavin's Kitchen Disco!
+- **First-Entry 4-Second Golden Sound Button Glow**:
+  - On first entry to the homepage, the **`🔇 Sound`** button pulses with a gentle **4-second golden glow** (`sound-intro-glow`) inviting visitors to turn audio on (stopping cleanly after 4s or the instant Sound is clicked!).
+- **3 New Animated Widescreen TV Channels (`music`, `news`, `documentary`) + Gavin Music TV**:
+  - Added **Music Channel (`MUSIC TV` — spinning disco ball, spotlight beams, bouncing equalizer bars & musical notes)**, **News Channel (`LIVE` studio desk, news anchor, world globe & `BREAKING NEWS · UK` ticker)**, and **Wildlife Documentary Channel (`WILD DOC` golden savannah sunset, acacia tree, giraffe & prowling lion)** — bringing the clickable flat-screen TV to **7 animated cartoon channels**!
+  - Whenever **Gavin** visits, the TV automatically tunes to the **Music Channel** for his entire visit (and switches off cleanly when he heads home!). Kandy also mixes **Action**, **News**, and **Documentary** channels during sofa TV time!
+- **Cats' Kitchen Conspiracy & Milo Bodyguard (`cat_kitchen_plot`)**:
+  - Randomly, **Rani**, **Raja**, and **Billie** sneak into a secret huddle in the kitchen plotting how to get rid of Kandy and take over the fridge (`"Psst... Phase 1: lock Kandy out! 👑😈"`). **Kandy** stands by the coffee table watching suspiciously (`"Wait... what are those three plotting?! 👀🤔"`), and little **Milo** sprints straight to Kandy's side promising to protect him (`"Don't worry Kandy!! I'll protect you!! 🛡️🐶"`) until the busted cats play innocent!
 
 ## What's New in V1.23
 - **Gavin Loves Music, Can't Dance (`party_watch_drink`)**:

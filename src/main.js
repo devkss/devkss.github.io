@@ -663,12 +663,21 @@ function init() {
   });
 
   btnSound.addEventListener('click', () => {
+    btnSound.classList.remove('sound-intro-glow');
     const on = soundFx.toggle();
     btnSound.classList.toggle('active', on);
     btnSound.setAttribute('aria-pressed', String(on));
     btnSound.innerHTML = on ? '🔊 <span class="btn-label">On</span>' : '🔇 <span class="btn-label">Sound</span>';
     if (on) soundFx.playChirp('raja', { forced: true });
   });
+
+  // Gentle 4-second golden highlight on the Sound button on first entry to the homepage! (V1.24)
+  if (btnSound && !soundFx.enabled) {
+    btnSound.classList.add('sound-intro-glow');
+    setTimeout(() => {
+      btnSound.classList.remove('sound-intro-glow');
+    }, 4000);
+  }
 
   // Distinguish clean taps from horizontal pan drags on mobile touchscreens!
   let pointerDownPos = null;
@@ -970,6 +979,7 @@ function init() {
     if (demoMode === 'gavin_party') {
       vm.activeId = 'gavin'; vm.phase = 'gavin_disco_party'; vm.phaseTimer = 16;
       world.setDiscoMode(true);
+      world.setTvOn(true, 'music');
       vm.activeVisitor = new VisitorActor('gavin', sim, 924, 694);
       vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'party_watch_drink'; vm.activeVisitor.phase = 0.55;
       vm.activeVisitor.setSpeech("Love this tune — I'm no dancer tho! 🍻🕶️"); vm.activeVisitor.setStatus('Watching Kandy & cats dance (drinking & smoking!)');
@@ -1578,6 +1588,81 @@ function init() {
 
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'cat_plot' || demoMode === 'v124_news_lamp_med' || demoMode === 'v124_doc_lamp_low') {
+    // Showcase V1.24: Cats' Kitchen Conspiracy & Milo Bodyguard, 4-Stage Dimmer Lamp (Low/Med/High),
+    // Skewed Kitchen Disco Glow, 4s Golden Sound Button Highlight, & Music/News/Documentary TV Channels!
+    sim._introDoorTimer = 0;
+    document.body.classList.add('atm-instant');
+
+    if (demoMode === 'cat_plot') {
+      houseClock?.setCustomDateTime('2026-06-14T14:30');
+      atmosphere?.setWeatherMode('clear');
+      world.syncWallClock();
+      world.setTvOn(true, 'documentary');
+
+      // All 3 cats huddled secretly in the kitchen plotting against Kandy!
+      sim.cats.rani.x = 332; sim.cats.rani.y = 612; sim.cats.rani.scale = ROOM.depthScale(612) * sim.cats.rani.profile.scale;
+      sim.cats.rani.facing = 1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'swat';
+      sim.cats.rani.state = 'action'; sim.cats.rani.activeAction = 'sit'; sim.cats.rani.stateTimer = 25;
+      sim.cats.rani.setSpeech('Psst... Phase 1: lock Kandy out! 👑😈');
+      sim.cats.rani.setStatus('Masterminding a kitchen plot against Kandy! 👑😈');
+
+      sim.cats.billie.x = 256; sim.cats.billie.y = 636; sim.cats.billie.scale = ROOM.depthScale(636) * sim.cats.billie.profile.scale;
+      sim.cats.billie.facing = 1; sim.cats.billie.posture = 'sit'; sim.cats.billie.mood = 'stoic';
+      sim.cats.billie.state = 'action'; sim.cats.billie.activeAction = 'sit'; sim.cats.billie.stateTimer = 25;
+      sim.cats.billie.setSpeech("I'll raid the tuna! 😼");
+      sim.cats.billie.setStatus('Planning the kitchen tuna heist! 😼');
+
+      sim.cats.raja.x = 404; sim.cats.raja.y = 634; sim.cats.raja.scale = ROOM.depthScale(634) * sim.cats.raja.profile.scale;
+      sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit'; sim.cats.raja.mood = 'playful';
+      sim.cats.raja.state = 'action'; sim.cats.raja.activeAction = 'sit'; sim.cats.raja.stateTimer = 25;
+      sim.cats.raja.setSpeech('Unlimited treats forever!! 🐟😈');
+      sim.cats.raja.setStatus('Giggling at the kitchen conspiracy! 😈');
+
+      // Kandy stands by the coffee table watching the kitchen suspiciously!
+      sim.kandy.x = 868; sim.kandy.y = 684; sim.kandy.scale = ROOM.depthScale(684);
+      sim.kandy.facing = -1; sim.kandy.posture = 'stand'; sim.kandy.mood = 'happy'; sim.kandy.holding = '';
+      sim.kandy.state = 'kitchen_plot'; sim.kandy.stateTimer = 25;
+      sim.kandy.setSpeech('Wait... what are those three plotting?! 👀🤔');
+      sim.kandy.setStatus('By the coffee table wondering what the cats are plotting! 👀');
+
+      // Milo rushes right to Kandy's side promising to protect him!!
+      sim.cats.milo.x = 786; sim.cats.milo.y = 702; sim.cats.milo.scale = ROOM.depthScale(702) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = -1; sim.cats.milo.posture = 'party_trick'; sim.cats.milo.mood = 'yap';
+      sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'party_trick'; sim.cats.milo.stateTimer = 25;
+      sim.cats.milo.setSpeech("Don't worry Kandy!! I'll protect you!! 🛡️🐶");
+      sim.cats.milo.setStatus('Bravely protecting Kandy from the cats!! 🛡️🐶');
+
+      world.spawnBurst(332, 335, 'PLOT! 😈', '#ffdf4d');
+      world.spawnBurst(786, 616, 'PROTECT! 🛡️', '#ffe57f');
+    } else if (demoMode === 'v124_news_lamp_med') {
+      houseClock?.setCustomDateTime('2026-11-29T21:30');
+      atmosphere?.setWeatherMode('clear');
+      world.syncWallClock();
+      world.setLampLevel(2); // Medium Glow!
+      world.setTvOn(true, 'news');
+      const sp = ROOM.KANDY_SPOTS.sofa_tv;
+      sim.kandy.x = sp.x; sim.kandy.y = sp.y; sim.kandy.scale = ROOM.depthScale(sp.y);
+      sim.kandy.facing = sp.facing; sim.kandy.posture = 'sit_tv'; sim.kandy.mood = 'happy';
+      sim.kandy.state = 'action'; sim.kandy.activeAction = 'sit_tv'; sim.kandy.stateTimer = 25;
+      sim.kandy.setSpeech('Catching the evening news! 📺📰');
+      sim.kandy.setStatus('Watching the News Channel on TV');
+    } else if (demoMode === 'v124_doc_lamp_low') {
+      houseClock?.setCustomDateTime('2026-11-29T22:30');
+      atmosphere?.setWeatherMode('clear');
+      world.syncWallClock();
+      world.setLampLevel(1); // Small Glow!
+      world.setTvOn(true, 'documentary');
+      const sp = ROOM.KANDY_SPOTS.sofa_tv;
+      sim.kandy.x = sp.x; sim.kandy.y = sp.y; sim.kandy.scale = ROOM.depthScale(sp.y);
+      sim.kandy.facing = sp.facing; sim.kandy.posture = 'sit_tv'; sim.kandy.mood = 'happy';
+      sim.kandy.state = 'action'; sim.kandy.activeAction = 'sit_tv'; sim.kandy.stateTimer = 25;
+      sim.kandy.setSpeech('Ooh wildlife documentary! 📺🦁');
+      sim.kandy.setStatus('Watching a wildlife documentary on TV');
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
   }
 
   // Optional direct backdrop preview (?backdrop=tokyo_sakura | seaside_boardwalk | autumn_park | winter_village)
@@ -1630,6 +1715,7 @@ function init() {
         else if (act.id === 'milo_sneak_food') sim.triggerMiloOwnBowl();
         else if (act.id === 'milo_carry_teddy') sim.cats.milo.startCarryTeddy();
         else if (act.id === 'milo_hump_teddy') sim.tryStartMiloTeddyHump(true);
+        else if (act.id === 'cat_kitchen_plot') sim.tryStartCatKitchenPlot(true);
         else sim.cats[act.actor].executeCustomAction(act);
       } else if (sim.visitorManager && ['max', 'suky', 'lacy', 'gavin', 'maggie', 'hope'].includes(act.actor)) {
         sim.visitorManager.inviteVisitorNow(act.actor);

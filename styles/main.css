@@ -613,21 +613,25 @@ body[data-time-phase="night"] .kitchen-disco-glow {
 }
 
 /* ==================== LIVING AMBIENT OVERLAYS ==================== */
+/* Perspective-matched glow for the slightly askew KITCHEN DISCO neon sign (V1.24) */
 .kitchen-disco-glow {
   position: absolute;
-  left: 162px;
-  top: 148px;
-  width: 96px;
-  height: 74px;
-  border-radius: 14px;
-  background: radial-gradient(ellipse at center, rgba(255, 110, 215, 0.36) 0%, rgba(255, 110, 215, 0) 72%);
+  left: 163px;
+  top: 158px;
+  width: 90px;
+  height: 61px;
+  border-radius: 10px;
+  transform-origin: center;
+  transform: skewY(14deg);
+  background: radial-gradient(ellipse at center, rgba(255, 110, 215, 0.42) 0%, rgba(255, 110, 215, 0.14) 52%, rgba(255, 110, 215, 0) 78%);
+  box-shadow: 0 0 18px 4px rgba(255, 98, 216, 0.34);
   mix-blend-mode: screen;
   animation: discoPulse 3.6s ease-in-out infinite;
 }
 
 @keyframes discoPulse {
-  0%, 100% { opacity: 0.45; transform: scale(1); }
-  50% { opacity: 0.92; transform: scale(1.06); }
+  0%, 100% { opacity: 0.48; transform: skewY(14deg) scale(1); }
+  50% { opacity: 0.94; transform: skewY(14deg) scale(1.05); }
 }
 
 /* Seamless V1.23 Living-Room Wall Remodel Patches (never alters master_background.png!) */
@@ -747,6 +751,15 @@ body[data-time-phase="night"] .kitchen-disco-glow {
 .tv-screen-overlay[data-channel="cat_tv"] {
   box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 24px rgba(112, 214, 255, 0.46);
 }
+.tv-screen-overlay[data-channel="music"] {
+  box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 26px rgba(255, 92, 212, 0.50);
+}
+.tv-screen-overlay[data-channel="news"] {
+  box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 24px rgba(72, 162, 255, 0.48);
+}
+.tv-screen-overlay[data-channel="documentary"] {
+  box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 24px rgba(255, 198, 76, 0.48);
+}
 
 .tv-channel-mount {
   position: absolute;
@@ -769,6 +782,25 @@ body[data-time-phase="night"] .kitchen-disco-glow {
 .tv-bird-1 { animation: tvBirdFly 1.9s ease-in-out infinite alternate; }
 .tv-bird-2 { animation: tvBirdFlyRev 1.6s ease-in-out infinite alternate; }
 .tv-mouse { animation: tvMouseRun 1.4s ease-in-out infinite alternate; }
+.tv-eq-1 { transform-box: fill-box; transform-origin: bottom center; animation: tvEqBounce 0.55s ease-in-out infinite alternate; }
+.tv-eq-2 { transform-box: fill-box; transform-origin: bottom center; animation: tvEqBounce 0.42s 0.14s ease-in-out infinite alternate; }
+.tv-eq-3 { transform-box: fill-box; transform-origin: bottom center; animation: tvEqBounce 0.62s 0.24s ease-in-out infinite alternate; }
+.tv-music-note { animation: tvNoteFloat 1.4s ease-in-out infinite alternate; }
+.tv-news-live { animation: tvLiveBlink 1.1s ease-in-out infinite; }
+.tv-doc-sun { animation: tvBoomPulse 2.6s ease-in-out infinite alternate; }
+
+@keyframes tvEqBounce {
+  0% { transform: scaleY(0.42); }
+  100% { transform: scaleY(1.08); }
+}
+@keyframes tvNoteFloat {
+  0% { transform: translate(0, 3px) rotate(-6deg); }
+  100% { transform: translate(4px, -5px) rotate(8deg); }
+}
+@keyframes tvLiveBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
 
 @keyframes tvBallBounce {
   0% { transform: translate(0, 0); }
@@ -900,6 +932,31 @@ body[data-time-phase="night"] .lamp-glow-overlay:not(.lamp-off) .lamp-ambient-co
   opacity: 0;
 }
 
+/* 4-Stage Dimmer Sideboard Lamp: 0=Off, 1=Small Glow, 2=Medium Glow, 3=High Glow (full warm glow!) (V1.24) */
+.lamp-glow-overlay[data-lamp-level="1"] .lamp-shade-glow {
+  opacity: 0.46;
+  transform: scale(0.84);
+  box-shadow: 0 0 14px 4px rgba(255, 222, 102, 0.48), 0 0 26px 8px rgba(255, 196, 74, 0.22);
+}
+.lamp-glow-overlay[data-lamp-level="1"] .lamp-ambient-cone {
+  opacity: 0.28;
+  transform: scale(0.56);
+}
+.lamp-glow-overlay[data-lamp-level="2"] .lamp-shade-glow {
+  opacity: 0.74;
+  transform: scale(0.94);
+  box-shadow: 0 0 20px 6px rgba(255, 222, 102, 0.62), 0 0 42px 13px rgba(255, 196, 74, 0.34);
+}
+.lamp-glow-overlay[data-lamp-level="2"] .lamp-ambient-cone {
+  opacity: 0.62;
+  transform: scale(0.80);
+}
+.lamp-glow-overlay[data-lamp-level="3"] .lamp-shade-glow,
+.lamp-glow-overlay[data-lamp-level="3"] .lamp-ambient-cone {
+  opacity: 1;
+  transform: scale(1);
+}
+
 /* Subtle cool shade dim when lamp is switched OFF so ON vs OFF pops clearly even in daylight! */
 .lamp-glow-overlay.lamp-off::after {
   content: '';
@@ -911,6 +968,21 @@ body[data-time-phase="night"] .lamp-glow-overlay:not(.lamp-off) .lamp-ambient-co
   border-radius: 36% 36% 16% 16%;
   background: rgba(52, 58, 72, 0.24);
   pointer-events: none;
+}
+
+/* First-Entry 4-Second Gentle Golden Glow on Sound Button (V1.24) */
+.btn.sound-intro-glow {
+  background: linear-gradient(180deg, #fff9d6 0%, #ffe37a 100%) !important;
+  border-color: #2b1e15;
+  animation: soundIntroGlow 1.33s ease-in-out 3;
+}
+@keyframes soundIntroGlow {
+  0%, 100% {
+    box-shadow: 0 3px 0 var(--ink), 0 0 8px 2px rgba(255, 212, 72, 0.55);
+  }
+  50% {
+    box-shadow: 0 3px 0 var(--ink), 0 0 20px 6px rgba(255, 206, 54, 0.92), 0 0 34px 10px rgba(255, 226, 112, 0.5);
+  }
 }
 
 /* Milo's Own Turquoise Food Bowl & Favourite Brown Teddy Bear (V1.22) */

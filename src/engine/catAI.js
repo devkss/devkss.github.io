@@ -622,6 +622,9 @@ class PetActor {
         if (!hopeVisiting && roll < 0.28 && this.sim.tryStartRajaBothersRani()) return;
         if (!hopeVisiting && roll >= 0.28 && roll < 0.56 && this.sim.tryStartMiloPlaysWithRaja()) return;
       }
+      if (this.id === 'rani' && !hopeVisiting && this.sim.kitchenPlotCooldown <= 0 && Math.random() < 0.28) {
+        if (this.sim.tryStartCatKitchenPlot()) return;
+      }
       if (this.id === 'billie' && !hopeVisiting && Math.random() < 0.34) {
         if (this.sim.tryStartBillieGreetsRani()) return;
       }
@@ -1734,6 +1737,7 @@ class CatHouseSimulation {
 
     // Shortly after load, Rani triggers Kandy's royal door service so visitors see it right away!
     this._introDoorTimer = 2.2;
+    this.kitchenPlotCooldown = 28;
 
     this._hudTimer = 0;
     this._proximityTimer = 0;
@@ -2603,6 +2607,156 @@ class CatHouseSimulation {
     });
   }
 
+  // =========================================================================
+  // SOCIAL SCRIPT 6 (V1.24): ALL 3 CATS PLOT IN THE KITCHEN TO GET RID OF KANDY!
+  // Rani, Raja & Billie huddle in the kitchen whispering evil plans; Kandy stands
+  // by the coffee table wondering what they're plotting; Milo rushes to Kandy's side
+  // promising to protect him!
+  // =========================================================================
+  tryStartCatKitchenPlot(force = false) {
+    const rani = this.cats.rani;
+    const raja = this.cats.raja;
+    const billie = this.cats.billie;
+    const milo = this.cats.milo;
+    const kandy = this.kandy;
+    if (!rani || !raja || !billie || !milo || !kandy) return false;
+
+    const allPets = [rani, raja, billie, milo];
+    if (!force) {
+      if (this.activeSocialScript) return false;
+      if (this.world.discoActive) return false;
+      if (this.visitorManager?.isVisitorInside() || this.visitorManager?.phase !== 'idle') return false;
+      for (const p of allPets) {
+        if (!p.visible || p.inSocialScript || p.isBusyOutsideOrDoor()) return false;
+        if (p.state === 'held_by_visitor' || p.state === 'following_max' || p.state === 'catnip_dazed' || p.activeAction === 'catnip_roll') return false;
+      }
+      if (milo.posture === 'sofa_hide') return false;
+      if (
+        !kandy.visible ||
+        kandy.state === 'hosting_visitor' ||
+        kandy.state === 'drunk_wander' ||
+        kandy.state === 'door_service' ||
+        kandy.state === 'upstairs' ||
+        kandy.state === 'stairs_up' ||
+        kandy.state === 'stairs_down' ||
+        kandy.poopCleanupTask ||
+        kandy.sprayMiloTask
+      ) return false;
+    } else {
+      this.abortPoopCleanupCleanly();
+      this.abortTeddyHumpCleanly();
+      this.abortCatKitchenPlotCleanly();
+      for (const p of allPets) {
+        p.releaseSpot();
+        p.waypoints = [];
+        p.onArrive = null;
+        p.jumpData = null;
+        p.visible = true;
+        p.el.style.opacity = '1';
+        if (p.posture === 'sofa_hide') p.posture = 'sit';
+      }
+      kandy.visible = true;
+      kandy.el.style.opacity = '1';
+    }
+
+    milo.dropTeddyIfCarrying();
+    this.kitchenPlotCooldown = rand(68, 102);
+
+    const targets = {
+      rani: { x: 332, y: 612, facing: 1, mood: 'regal' },
+      billie: { x: 256, y: 636, facing: 1, mood: 'stoic' },
+      raja: { x: 404, y: 634, facing: -1, mood: 'playful' },
+    };
+
+    for (const p of allPets) {
+      p.releaseSpot();
+      p.waypoints = [];
+      p.onArrive = null;
+      p.jumpData = null;
+      p.inSocialScript = true;
+      p.socialCooldown = 30;
+    }
+
+    const sc = {
+      name: 'cat_kitchen_plot',
+      stage: 'gathering',
+      timer: 4.4,
+      elapsed: 0,
+      targets,
+      arrived: { rani: false, raja: false, billie: false },
+      miloAtSide: false,
+    };
+    this.activeSocialScript = sc;
+
+    // 1. All 3 cats sneak into a secret huddle in the kitchen!
+    for (const cid of ['rani', 'billie', 'raja']) {
+      const cat = this.cats[cid];
+      const t = targets[cid];
+      cat.setStatus('Sneaking into the kitchen for a secret cat meeting! 😈');
+      cat.ensureOnFloor(() => {
+        if (this.activeSocialScript !== sc) return;
+        cat.walkToFloor(t.x, t.y, 'walk', () => {
+          if (this.activeSocialScript !== sc) return;
+          cat.facing = t.facing;
+          cat.posture = 'sit';
+          cat.mood = t.mood;
+          cat.speed = 0;
+          cat.state = 'action';
+          cat.activeAction = 'sit';
+          cat.stateTimer = 99;
+          cat.setStatus('Huddled in the kitchen plotting against Kandy! 😈');
+          cat._dirtyPose = true;
+          sc.arrived[cid] = true;
+        });
+        cat.setSpeech(cid === 'rani' ? 'Kitchen meeting! 👑😈' : 'Psst... coming! 🐾');
+      });
+    }
+
+    // 2. Kandy walks over to stand by the coffee table, watching the kitchen suspiciously!
+    kandy.startKitchenPlotWatch();
+
+    // 3. Milo perks his ears up in the living room, ready to rush to Kandy's defence!
+    milo.setStatus('Watching the cats sneak into the kitchen... 👀');
+    milo.ensureOnFloor(() => {
+      if (this.activeSocialScript !== sc) return;
+      milo.facing = -1;
+      milo.posture = 'sit';
+      milo.mood = 'wary';
+      milo.speed = 0;
+      milo.state = 'action';
+      milo.activeAction = 'sit';
+      milo.stateTimer = 99;
+      milo.setSpeech('Huh? What are they up to? 🎀');
+      milo._dirtyPose = true;
+    });
+
+    return true;
+  }
+
+  abortCatKitchenPlotCleanly() {
+    if (this.activeSocialScript?.name === 'cat_kitchen_plot') {
+      this.activeSocialScript = null;
+      for (const id of CAT_ORDER) {
+        const c = this.cats[id];
+        if (!c) continue;
+        if (c.inSocialScript && c.state !== 'rani_outside_trip' && c.state !== 'rani_avoiding_lacy' && c.state !== 'being_petted') {
+          c.inSocialScript = false;
+          c.waypoints = [];
+          c.onArrive = null;
+          c.setSpeech('');
+          c.posture = 'sit';
+          c.mood = c.profile.defaultMood;
+          c.state = 'idle';
+          c.activeAction = '';
+          c.stateTimer = rand(1.0, 2.2);
+          c.setStatus('Back to normal business');
+          c._dirtyPose = true;
+        }
+      }
+    }
+    this.kandy?.endKitchenPlotWatch?.();
+  }
+
   _updateSocialScript(dt) {
     const sc = this.activeSocialScript;
     if (!sc) return;
@@ -2610,6 +2764,10 @@ class CatHouseSimulation {
     // Global safety watchdog: no multi-pet social script can ever hold pets stuck > 22s!
     sc.elapsed = (sc.elapsed || 0) + dt;
     if (sc.elapsed >= 22.0) {
+      if (sc.name === 'cat_kitchen_plot') {
+        this.abortCatKitchenPlotCleanly();
+        return;
+      }
       for (const id of CAT_ORDER) {
         const c = this.cats[id];
         if (c && c.inSocialScript && c.state !== 'rani_outside_trip' && c.state !== 'being_petted') {
@@ -2840,6 +2998,189 @@ class CatHouseSimulation {
       if (sc.timer <= 0) {
         this.abortTeddyHumpCleanly();
       }
+    } else if (sc.name === 'cat_kitchen_plot') {
+      const rani = this.cats.rani;
+      const raja = this.cats.raja;
+      const billie = this.cats.billie;
+      const milo = this.cats.milo;
+      const kandy = this.kandy;
+      if (!rani || !raja || !billie || !milo || !kandy) {
+        this.abortCatKitchenPlotCleanly();
+        return;
+      }
+
+      if (sc.stage === 'gathering') {
+        sc.timer -= dt;
+        const allArrived = sc.arrived.rani && sc.arrived.raja && sc.arrived.billie;
+        if (allArrived || sc.timer <= 0) {
+          // Ensure every plotting cat is positioned cleanly inside the kitchen huddle!
+          for (const cid of ['rani', 'billie', 'raja']) {
+            const cat = this.cats[cid];
+            const t = sc.targets[cid];
+            if (!sc.arrived[cid]) {
+              cat.waypoints = [];
+              cat.onArrive = null;
+              cat.jumpData = null;
+              cat.x = t.x;
+              cat.y = t.y;
+              cat.scale = ROOM.depthScale(cat.y) * cat.profile.scale;
+              sc.arrived[cid] = true;
+            }
+            cat.facing = t.facing;
+            cat.posture = 'sit';
+            cat.speed = 0;
+            cat.state = 'action';
+            cat.activeAction = 'sit';
+            cat.stateTimer = 99;
+            cat._dirtyPose = true;
+          }
+
+          sc.stage = 'plotting_1';
+          sc.timer = 3.6;
+
+          rani.mood = 'swat';
+          rani.setSpeech('Psst... Phase 1: lock Kandy out! 👑😈');
+          rani.setStatus('Masterminding a kitchen plot against Kandy! 👑😈');
+          rani._dirtyPose = true;
+
+          raja.mood = 'playful';
+          raja.setSpeech('Trip him with the yarn! 😈🐾');
+          raja.setStatus('Giggling at the kitchen conspiracy! 😈');
+          raja._dirtyPose = true;
+
+          billie.mood = 'stoic';
+          billie.setSpeech("I'll raid the tuna! 😼");
+          billie.setStatus('Planning the kitchen tuna heist! 😼');
+          billie._dirtyPose = true;
+
+          this.soundFx.playMeow('rani');
+          this.world.spawnBurst(332, 335, 'PLOT! 😈', '#ffdf4d');
+
+          if (kandy.state === 'kitchen_plot' && kandy.waypoints.length === 0) {
+            kandy.facing = -1;
+            kandy.posture = 'stand';
+            kandy.mood = 'happy';
+            kandy.setSpeech('Wait... what are those three plotting?! 👀🤔');
+            kandy.setStatus('By the coffee table wondering what the cats are plotting! 👀');
+            kandy._dirtyPose = true;
+          }
+
+          // Milo hears the conspiracy and bolts straight to Kandy's side to protect him!!
+          const protectPt = ROOM.clampToWalkableFloor(786, 702);
+          milo.setStatus('Rushing to Kandy’s side to protect him!! 🛡️🐶');
+          milo.walkToFloor(protectPt.x, protectPt.y, 'run', () => {
+            if (this.activeSocialScript !== sc) return;
+            sc.miloAtSide = true;
+            milo.facing = -1;
+            milo.posture = 'party_trick';
+            milo.mood = 'yap';
+            milo.speed = 0;
+            milo.state = 'action';
+            milo.activeAction = 'party_trick';
+            milo.stateTimer = 99;
+            milo.setSpeech("Don't worry Kandy!! I'll protect you!! 🛡️🐶");
+            milo.setStatus('Bravely protecting Kandy from the cats!! 🛡️🐶');
+            milo._dirtyPose = true;
+            this.soundFx.playHappyBark({ forced: true });
+            this.world.spawnBurst(milo.x, milo.y - 88, 'PROTECT! 🛡️', '#ffe57f');
+          });
+          milo.mood = 'yap';
+          milo.setSpeech('GASP!! Plotting on Kandy?! 🎀');
+          this.soundFx.playBark({ forced: true });
+        }
+      } else if (sc.stage === 'plotting_1') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          sc.stage = 'plotting_2';
+          sc.timer = 3.8;
+
+          rani.mood = 'regal';
+          rani.setSpeech('Soon WE rule the fridge!! 👑😼');
+          rani._dirtyPose = true;
+
+          raja.mood = 'playful';
+          raja.setSpeech('Unlimited treats forever!! 🐟😈');
+          raja._dirtyPose = true;
+
+          billie.mood = 'stoic';
+          billie.setSpeech('Uh oh... the Chihuahua heard us. 👀');
+          billie._dirtyPose = true;
+
+          // Make sure Milo is standing heroically at Kandy's side!
+          if (!sc.miloAtSide) {
+            milo.waypoints = [];
+            milo.onArrive = null;
+            milo.x = 786;
+            milo.y = 702;
+            milo.scale = ROOM.depthScale(milo.y) * milo.profile.scale;
+            sc.miloAtSide = true;
+          }
+          milo.facing = -1;
+          milo.posture = 'party_trick';
+          milo.mood = 'yap';
+          milo.speed = 0;
+          milo.setSpeech("Don't worry Kandy!! I'll protect you!! 🛡️🐶");
+          milo.setStatus('Standing guard beside Kandy!! 🛡️🐶');
+          milo._dirtyPose = true;
+          this.soundFx.playHappyBark({ forced: true });
+          this.world.spawnParticles(milo.x, milo.y - 54, 'heart', 3);
+
+          // Ensure Kandy is by the coffee table laughing & giving Milo a grateful thumbs up!
+          if (kandy.state === 'kitchen_plot') {
+            kandy.waypoints = [];
+            kandy.onArrive = null;
+            kandy.x = 868;
+            kandy.y = 684;
+            kandy.scale = ROOM.depthScale(kandy.y);
+            kandy.facing = -1;
+            kandy.posture = 'stand';
+            kandy.mood = 'laugh';
+            kandy.holding = 'thumbsup';
+            kandy.setSpeech('Haha cheers Milo! My brave bodyguard!! 😂🛡️');
+            kandy.setStatus('Grateful for Milo’s Chihuahua bodyguard duty! 😂🛡️');
+            kandy._dirtyPose = true;
+          }
+        }
+      } else if (sc.stage === 'plotting_2') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          sc.stage = 'busted';
+          sc.timer = 3.2;
+
+          rani.mood = 'regal';
+          rani.setSpeech('Plotting?! Us?! Never, darling~ 👑😇');
+          rani.setStatus('Acting totally innocent in the kitchen 😇');
+          rani._dirtyPose = true;
+          this.soundFx.playPurr('rani');
+
+          raja.mood = 'happy';
+          raja.setSpeech('Just chatting about... catnip! 😇');
+          raja._dirtyPose = true;
+
+          billie.mood = 'stoic';
+          billie.setSpeech('Nothing to see here. 😼');
+          billie._dirtyPose = true;
+
+          milo.facing = -1;
+          milo.posture = 'sit';
+          milo.mood = 'yap';
+          milo.setSpeech("Back off! Kandy's got ME!! ARF!! 🛡️🎀");
+          milo._dirtyPose = true;
+          this.soundFx.playBark({ forced: true });
+
+          if (kandy.state === 'kitchen_plot') {
+            kandy.mood = 'laugh';
+            kandy.holding = 'thumbsup';
+            kandy.setSpeech('Sure you weren’t, Rani!! Good boy Milo! 😂♥');
+            kandy._dirtyPose = true;
+          }
+        }
+      } else if (sc.stage === 'busted') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          this.abortCatKitchenPlotCleanly();
+        }
+      }
     }
   }
 
@@ -2927,6 +3268,8 @@ class CatHouseSimulation {
   }
 
   update(dt) {
+    if (this.kitchenPlotCooldown > 0) this.kitchenPlotCooldown -= dt;
+
     if (this._introDoorTimer > 0) {
       this._introDoorTimer -= dt;
       if (this._introDoorTimer <= 0 && this.cats.rani.activeAction === 'door_meow' && this.cats.rani.visible) {

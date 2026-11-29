@@ -253,6 +253,7 @@ const DEFAULT_DIALOGUES = [
   { id: 'k_poop_bag', actor: 'kandy', category: 'Milo Poop Cleanup', context: 'Scooping poop into green poo bag', original: 'Got the poo bag... 🤢🛍️', reply: 'Milo: "sorry Kandy! 🎀"', sfx: 'bag_rustle' },
   { id: 'k_poop_bin', actor: 'kandy', category: 'Milo Poop Cleanup', context: 'Dropping poo bag into kitchen bin', original: 'Into the bin! 🗑️', reply: 'Milo: "GOOD BOY KANDY!! ♥"', sfx: 'bin_clunk' },
   { id: 'k_spray_milo', actor: 'kandy', category: 'Teddy Bear Rescue', context: 'Spraying Milo off his brown teddy bear', original: 'PSST!! NO MILO!! Leave teddy alone! 💦', reply: 'Milo: "YIPE!! Sorry Kandy!! 🥺💦"', sfx: 'water_spray' },
+  { id: 'k_plot_wonder', actor: 'kandy', category: 'Kitchen Cat Conspiracy', context: 'Standing by coffee table wondering what the cats are plotting', original: 'Wait... what are those three plotting?! 👀🤔', reply: 'Milo sprints to Kandy’s side promising to protect him!', sfx: 'milo_happy' },
   { id: 'k_drunk_1', actor: 'kandy', category: 'Post-Gavin Drunk', context: 'Tipsy wandering after Gavin leaves', original: "Whoa... room's spinning! 😵‍💫", reply: '30-second tipsy stagger', sfx: 'hiccup' },
 
   // --- RANI ---
@@ -262,6 +263,7 @@ const DEFAULT_DIALOGUES = [
   { id: 'r_snow_nope', actor: 'rani', category: 'Weather Turn-Back', context: 'Refusing snow at open door', original: 'Snow?! Freeze my tiara?! NO! ❄️👑', reply: 'Kandy laughs & shuts door!', sfx: 'rain_patter' },
   { id: 'r_scare_milo', actor: 'rani', category: 'Pet Politics', context: 'Scaring Milo straight under the sofa', original: 'MEOW!!!', reply: 'Milo: "YIPE!!" -> bolts under sofa', sfx: 'rani_loud' },
   { id: 'r_swat_raja', actor: 'rani', category: 'Pet Politics', context: 'Swatting playful Raja away', original: 'BAP!', reply: 'Raja spook-jumps across room', sfx: 'bap' },
+  { id: 'r_plot_1', actor: 'rani', category: 'Kitchen Cat Conspiracy', context: 'All 3 cats huddling in kitchen plotting to get rid of Kandy', original: 'Psst... Phase 1: lock Kandy out! 👑😈', reply: 'Raja & Billie join in while Milo rushes to protect Kandy!', sfx: 'rani_meow' },
   { id: 'r_lacy_jealous', actor: 'rani', category: 'Visitor Reactions', context: 'Storming out when pretty Lacy arrives', original: "HMPH! Lacy's too pretty! I'm leaving!! 👑😤", reply: 'Stays outside until Lacy leaves (even in rain/snow!)', sfx: 'rani_loud' },
   { id: 'r_lacy_return', actor: 'rani', category: 'Visitor Reactions', context: 'Returning indoors right after pretty Lacy leaves', original: 'Has she gone!', reply: 'Slips back in & carries on ruling the house!', sfx: 'rani_meow' },
   { id: 'r_disco', actor: 'rani', category: 'Gavin Disco', context: 'Boogieing on hind legs at disco', original: 'DISCO QUEEN!! 👑🎵', reply: 'Dances beside Gavin & Billie', sfx: 'disco_bar' },
@@ -285,6 +287,7 @@ const DEFAULT_DIALOGUES = [
 
   // --- MILO ---
   { id: 'm_trick', actor: 'milo', category: 'Party Trick', context: 'Standing on 2 back legs waving paws', original: 'TA-DA!', reply: 'Bow tie jingles & tongue lolls!', sfx: 'milo_happy' },
+  { id: 'm_plot_protect', actor: 'milo', category: 'Kitchen Cat Conspiracy', context: 'Rushing to Kandy’s side to protect him from the plotting cats', original: "Don't worry Kandy!! I'll protect you!! 🛡️🐶", reply: 'Kandy laughs & gives Milo a grateful thumbs up!', sfx: 'milo_happy' },
   { id: 'm_ball', actor: 'milo', category: 'Tennis Ball', context: 'Guarding his tennis ball from cats', original: 'MY BALL!', reply: 'Dashes over bouncing ball', sfx: 'ball_bounce' },
   { id: 'm_own_bowl', actor: 'milo', category: 'Own Food Bowl', context: '50/50 eating happily from his turquoise bowl', original: 'NOM NOM! My bowl! 🦴', reply: 'Safe from Billie’s bowl glare!', sfx: 'milo_happy' },
   { id: 'm_carry_teddy', actor: 'milo', category: 'Brown Teddy Bear', context: 'Trotting happily carrying his brown teddy bear', original: 'My teddy!! 🧸', reply: 'Drops teddy neatly on living room floor', sfx: 'milo_happy' },
@@ -372,6 +375,7 @@ const DEFAULT_BUILTIN_ACTIONS = [
   { id: 'rani_pc_nap', actor: 'rani', name: 'Type Gibberish & Nap on PC', weight: 18, duration: 5.5, posture: 'sit', mood: 'regal', spotId: 'pc_desk', status: 'Typing gibberish on Kandy’s PC!', speech: 'tap tap', sfx: 'key_click', builtin: true },
   { id: 'rani_scare_milo', actor: 'rani', name: 'Roar MEOW!!! Scaring Milo', weight: 16, duration: 4.0, posture: 'sit', mood: 'meow', spotId: 'sunny_floor_center', status: 'Sending Milo under the sofa! 👑', speech: 'MEOW!!!', sfx: 'rani_loud', builtin: true },
   { id: 'rani_groom', actor: 'rani', name: 'Regal Groom & Lounge', weight: 20, duration: 5.0, posture: 'sit', mood: 'groom', spotId: 'sofa_seat', status: 'Grooming her royal tortie coat', speech: 'purr~', sfx: 'rani_purr', builtin: true },
+  { id: 'cat_kitchen_plot', actor: 'rani', name: 'Cats Kitchen Plot (Milo Protects Kandy!)', weight: 14, duration: 11.0, posture: 'sit', mood: 'swat', spotId: 'kitchen_floor', status: 'Huddled in the kitchen plotting against Kandy! 😈', speech: 'Psst... Phase 1: lock Kandy out! 👑😈', sfx: 'rani_meow', builtin: true },
 
   // Raja
   { id: 'raja_knock', actor: 'raja', name: 'Knock Props Off Tables (BAP!)', weight: 26, duration: 3.5, posture: 'sit', mood: 'swat', spotId: 'coffee_table', status: 'Plotting mischief on Coffee Table!', speech: 'BAP!', sfx: 'bap', builtin: true },

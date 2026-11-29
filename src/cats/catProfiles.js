@@ -2,7 +2,7 @@
 // for Rani, Raja, and Billie — matched to the Classic 90s Saturday-Morning Cel house style.
 
 (function (global) {
-const APP_VERSION = 'V1.23';
+const APP_VERSION = 'V1.24';
 const OUTLINE = '#2b1e15';
 
 const CAT_PROFILES = {

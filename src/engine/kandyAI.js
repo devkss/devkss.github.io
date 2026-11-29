@@ -165,6 +165,11 @@ class KandyActor {
       this._dirtyPose = true;
       return;
     }
+    if (this.state === 'kitchen_plot') {
+      this.setSpeech('Shhh! What are those cats plotting?! 👀');
+      this._dirtyPose = true;
+      return;
+    }
     if (this.state === 'drunk_wander') {
       this.setSpeech('Whoa... hic!! 🍺😵‍💫');
       this.sim.soundFx.playHiccup({ forced: true });
@@ -273,14 +278,76 @@ class KandyActor {
       return;
     }
 
-    // Interrupt coffee, washing up, PC work, TV watching, walking, petting, or settled visitor play immediately!
+    // Interrupt coffee, washing up, PC work, TV watching, walking, petting, kitchen plot watch, or settled visitor play immediately!
     const wasHosting = this.state === 'hosting_visitor' ? this.visitorMgr : null;
+    if (this.state === 'kitchen_plot') {
+      this.sim.abortCatKitchenPlotCleanly?.();
+    }
     this._cancelCurrentTask();
     if (wasHosting) {
       this.visitorMgr = wasHosting;
       wasHosting.onKandyTemporarilyInterrupted();
     }
     this._executeDoorService();
+  }
+
+  // =========================================================================
+  // CATS' KITCHEN CONSPIRACY: KANDY STANDS BY COFFEE TABLE WONDERING! (V1.24)
+  // =========================================================================
+  startKitchenPlotWatch(onAtTable = null) {
+    this._cancelCurrentTask();
+    this.state = 'kitchen_plot';
+    this.inSocialScript = true;
+    this.holding = '';
+    this.setStatus('Wondering what the cats are plotting in the kitchen! 👀');
+
+    const spot = ROOM.clampToWalkableFloor(868, 684);
+    const goToTable = () => {
+      this.state = 'kitchen_plot';
+      this.inSocialScript = true;
+      this.waypoints = ROOM.buildFloorPath(this.x, this.y, spot.x, spot.y);
+      this.moveSpeed = 148;
+      this.posture = 'walk';
+      this.mood = 'happy';
+      this.holding = '';
+      this.onArrive = () => {
+        if (this.state !== 'kitchen_plot') return;
+        this.facing = -1;
+        this.posture = 'stand';
+        this.mood = 'happy';
+        this.holding = '';
+        this.currentVel = 0;
+        this.setSpeech('Wait... what are those three plotting?! 👀🤔');
+        this.setStatus('By the coffee table wondering what the cats are plotting! 👀');
+        this._dirtyPose = true;
+        if (onAtTable) onAtTable();
+      };
+      this._dirtyPose = true;
+    };
+
+    if (this.state === 'upstairs' || this.state === 'stairs_up') {
+      this._startStairsDown(goToTable);
+    } else if (this.state === 'stairs_down') {
+      this.onArrive = goToTable;
+    } else {
+      goToTable();
+    }
+  }
+
+  endKitchenPlotWatch() {
+    if (this.state !== 'kitchen_plot') return;
+    this.waypoints = [];
+    this.onArrive = null;
+    this.currentVel = 0;
+    this.inSocialScript = false;
+    this.holding = '';
+    this.posture = 'stand';
+    this.mood = 'happy';
+    this.state = 'idle';
+    this.stateTimer = rand(1.1, 2.0);
+    this.setSpeech('');
+    this.setStatus('Chilling in the living room');
+    this._dirtyPose = true;
   }
 
   flushQueuedDoorRequest() {
@@ -1062,7 +1129,7 @@ class KandyActor {
       },
     });
 
-    // 4. Sit on the navy sofa watching TV!
+    // 4. Sit on the navy sofa watching TV! (Action Film, Breaking News, or Wildlife Documentary! V1.24)
     const wTv = wOf('kandy_tv', 15);
     if (wTv > 0) choices.push({
       w: wTv,
@@ -1077,8 +1144,13 @@ class KandyActor {
           this.mood = 'happy';
           this.stateTimer = sc ? sc.getActionDuration('kandy_tv', rand(5.5, 8.0)) : rand(5.5, 8.0);
           this._actionTick = 0;
-          this.sim.world.setTvOn(true, 'action');
-          this.setSpeech(Math.random() < 0.5 ? 'Action film time! 💥📺' : 'Telly time! 📺');
+          const roll = Math.random();
+          const ch = roll < 0.55 ? 'action' : (roll < 0.8 ? 'news' : 'documentary');
+          this.sim.world.setTvOn(true, ch);
+          const line = ch === 'news'
+            ? 'Catching the breaking news! 📰📺'
+            : (ch === 'documentary' ? 'Ooh wildlife documentary! 🦁📺' : (Math.random() < 0.5 ? 'Action film time! 💥📺' : 'Telly time! 📺'));
+          this.setSpeech(line);
           this.setStatus(sc ? sc.getActionStatus('kandy_tv', 'Watching TV & having a smoke') : 'Watching TV & having a smoke');
           this.sim.world.spawnParticles(this.x + 42, this.y - 118, 'smoke', 2);
           this._dirtyPose = true;
@@ -1270,7 +1342,7 @@ class KandyActor {
       const cb = this.onArrive;
       this.onArrive = null;
       if (cb) cb();
-      else if (this.state !== 'hosting_visitor') {
+      else if (this.state !== 'hosting_visitor' && this.state !== 'kitchen_plot') {
         this.state = 'idle';
         this.posture = 'stand';
         this.stateTimer = 0.6;
@@ -1300,7 +1372,7 @@ class KandyActor {
         const cb = this.onArrive;
         this.onArrive = null;
         if (cb) cb();
-        else if (this.state !== 'hosting_visitor' && this.state !== 'door_service') {
+        else if (this.state !== 'hosting_visitor' && this.state !== 'door_service' && this.state !== 'kitchen_plot') {
           this.state = 'idle';
           this.posture = 'stand';
           this.stateTimer = 0.6;
@@ -1373,7 +1445,7 @@ class KandyActor {
       }
     }
 
-    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door' || (this.state === 'hosting_visitor' && this.waypoints.length > 0) || (this.state === 'poop_cleanup' && this.waypoints.length > 0) || (this.state === 'spray_milo' && this.waypoints.length > 0))
+    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door' || (this.state === 'hosting_visitor' && this.waypoints.length > 0) || (this.state === 'poop_cleanup' && this.waypoints.length > 0) || (this.state === 'spray_milo' && this.waypoints.length > 0) || (this.state === 'kitchen_plot' && this.waypoints.length > 0))
       ? (this.moveSpeed > 155 ? 8.2 : 6.2)
       : (this.state === 'drunk_wander' ? 4.4 : (this.state === 'stairs_up' || this.state === 'stairs_down' ? 6.8 : 2.2));
     this.phase += dt * animSpeed;
@@ -1381,6 +1453,8 @@ class KandyActor {
     if (this.state === 'door_service') {
       this._updateDoorService(dt);
     } else if (this.state === 'hosting_visitor') {
+      if (this.waypoints.length > 0 || this.onArrive) this._stepWalkWaypoints(dt);
+    } else if (this.state === 'kitchen_plot') {
       if (this.waypoints.length > 0 || this.onArrive) this._stepWalkWaypoints(dt);
     } else if (this.state === 'poop_cleanup') {
       this._updatePoopCleanup(dt);

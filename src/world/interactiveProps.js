@@ -308,13 +308,13 @@ class RoomWorld {
     this.particlesLayer.className = 'layer-particles';
     this.stageEl.appendChild(this.particlesLayer);
 
-    // Interactive room toggles (TV cycles 4 live cartoon channels -> OFF; Lamp toggles glow!)
+    // Interactive room toggles (TV cycles 7 live cartoon channels -> OFF; Lamp cycles Off -> Low -> Medium -> High -> Off!)
     const tvEl = this.ambientLayer.querySelector('#tvOverlay');
     this.tvMountEl = this.ambientLayer.querySelector('#tvChannelMount');
     this._renderTvChannel(this.tvChannel);
     tvEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      const order = ['action', 'football', 'superheroes', 'cat_tv'];
+      const order = ['action', 'football', 'superheroes', 'cat_tv', 'music', 'news', 'documentary'];
       if (!this.tvOn) {
         this.setTvOn(true, 'action');
         this.spawnBurst(731, 296, 'ACTION FILM! 💥', '#ffd094');
@@ -323,7 +323,14 @@ class RoomWorld {
         if (idx >= 0 && idx < order.length - 1) {
           const next = order[idx + 1];
           this.setTvOn(true, next);
-          const labels = { football: 'FOOTBALL! ⚽', superheroes: 'MARVEL! 🦸', cat_tv: 'CAT TV! 🐦' };
+          const labels = {
+            football: 'FOOTBALL! ⚽',
+            superheroes: 'MARVEL! 🦸',
+            cat_tv: 'CAT TV! 🐦',
+            music: 'MUSIC TV! 🎵',
+            news: 'BREAKING NEWS! 📰',
+            documentary: 'WILDLIFE DOC! 🦁',
+          };
           this.spawnBurst(731, 296, labels[next] || 'CLICK!', '#a9e2ff');
         } else {
           this.setTvOn(false);
@@ -335,8 +342,16 @@ class RoomWorld {
     const lampEl = this.ambientLayer.querySelector('#lampOverlay');
     lampEl.addEventListener('click', (e) => {
       e.stopPropagation();
-      this.setLampOn(!this.lampOn);
-      this.spawnBurst(1110, 356, this.lampOn ? 'LAMP ON! 💡' : 'LAMP OFF', this.lampOn ? '#ffe97d' : '#d5dce8');
+      const nextLevel = ((this.lampLevel || 0) + 1) % 4;
+      this.setLampLevel(nextLevel);
+      const bursts = [
+        { txt: 'LAMP OFF', col: '#d5dce8' },
+        { txt: 'LAMP: LOW 💡', col: '#fff1b8' },
+        { txt: 'LAMP: MEDIUM 💡', col: '#ffe98a' },
+        { txt: 'LAMP: HIGH! 💡✨', col: '#ffdf5e' },
+      ];
+      const b = bursts[nextLevel];
+      this.spawnBurst(1110, 356, b.txt, b.col);
     });
 
     const bellHit = this.ambientLayer.querySelector('#frontDoorBellHit');
@@ -929,13 +944,21 @@ class RoomWorld {
     }
   }
 
-  setLampOn(on) {
-    this.lampOn = Boolean(on);
+  setLampLevel(level) {
+    const lv = Math.max(0, Math.min(3, Math.round(Number(level) || 0)));
+    this.lampLevel = lv;
+    this.lampOn = lv > 0;
     const lampEl = this.ambientLayer.querySelector('#lampOverlay');
     if (lampEl) {
-      lampEl.classList.toggle('lamp-off', !this.lampOn);
-      lampEl.classList.toggle('lamp-on', this.lampOn);
+      lampEl.dataset.lampLevel = String(lv);
+      lampEl.classList.toggle('lamp-off', lv === 0);
+      lampEl.classList.toggle('lamp-on', lv > 0);
     }
+  }
+
+  setLampOn(on) {
+    // High glow (3) matches the full ON setting; false turns OFF (0)!
+    this.setLampLevel(on ? 3 : 0);
   }
 
   _renderTvChannel(channel = 'action') {
@@ -1059,6 +1082,122 @@ class RoomWorld {
           <circle cx="74.5" cy="69.5" r="1.6" fill="#ff7597"/>
         </g>
       </svg>`;
+    } else if (channel === 'music') {
+      // Widescreen Music Channel (Plays for Gavin's entire visit! Neon stage, spinning disco ball, pulsing EQ bars & dancing notes! V1.24)
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 132 82" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="tvMusicBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#240b46"/>
+            <stop offset="52%" stop-color="#6b126b"/>
+            <stop offset="100%" stop-color="#17245e"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="132" height="82" fill="url(#tvMusicBg)"/>
+        <!-- Sweeping neon club spotlight beams -->
+        <polygon points="66,14 14,82 48,82" fill="#ff66d4" opacity="0.24"/>
+        <polygon points="66,14 84,82 118,82" fill="#46e8ff" opacity="0.24"/>
+        <!-- Mini silver disco ball hanging top-center -->
+        <line x1="66" y1="0" x2="66" y2="8" stroke="#cbd5e1" stroke-width="1.4"/>
+        <circle cx="66" cy="14" r="8" fill="#dce7f5" stroke="#181024" stroke-width="1.4"/>
+        <rect x="61" y="10" width="3.5" height="3.5" fill="#ff66c4"/><rect x="67" y="10" width="3.5" height="3.5" fill="#46e8ff"/>
+        <rect x="64" y="14.5" width="3.5" height="3.5" fill="#ffe156"/>
+        <!-- Vibrant pulsing multi-colour graphic Equalizer bars across the stage! -->
+        <g>
+          <rect class="tv-eq-1" x="8" y="42" width="10" height="36" rx="1.5" fill="#ff54b0"/>
+          <rect class="tv-eq-2" x="21" y="32" width="10" height="46" rx="1.5" fill="#ff9e3d"/>
+          <rect class="tv-eq-3" x="34" y="46" width="10" height="32" rx="1.5" fill="#ffe156"/>
+          <rect class="tv-eq-2" x="47" y="28" width="10" height="50" rx="1.5" fill="#54e884"/>
+          <rect class="tv-eq-1" x="60" y="38" width="10" height="40" rx="1.5" fill="#46e8ff"/>
+          <rect class="tv-eq-3" x="73" y="30" width="10" height="48" rx="1.5" fill="#6b8aff"/>
+          <rect class="tv-eq-2" x="86" y="44" width="10" height="34" rx="1.5" fill="#b46eff"/>
+          <rect class="tv-eq-1" x="99" y="34" width="10" height="44" rx="1.5" fill="#ff54b0"/>
+          <rect class="tv-eq-3" x="112" y="48" width="10" height="30" rx="1.5" fill="#ffe156"/>
+        </g>
+        <!-- Floating bright music notes + MUSIC TV badge -->
+        <text class="tv-music-note" x="22" y="27" font-size="14" font-weight="900" fill="#ffe156">♪</text>
+        <text class="tv-music-note" x="96" y="26" font-size="14" font-weight="900" fill="#5cf2ff">♫</text>
+        <rect x="4" y="4" width="36" height="10" rx="2.5" fill="#ff3b9a" stroke="#181024" stroke-width="1"/>
+        <text x="22" y="11" text-anchor="middle" font-size="6.0" font-weight="900" fill="#ffffff" font-family="Trebuchet MS, sans-serif">MUSIC TV</text>
+      </svg>`;
+    } else if (channel === 'news') {
+      // Widescreen Breaking News Channel — Studio desk, cartoon anchor, world globe backdrop & live ticker! (V1.24)
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 132 82" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="tvNewsBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#0d2554"/>
+            <stop offset="60%" stop-color="#19448c"/>
+            <stop offset="100%" stop-color="#0a1a3d"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="132" height="82" fill="url(#tvNewsBg)"/>
+        <!-- Studio world globe screen on right -->
+        <rect x="78" y="10" width="46" height="34" rx="3" fill="#0d356b" stroke="#6ec5ff" stroke-width="1.3"/>
+        <circle cx="101" cy="27" r="12" fill="#2d8ce0" stroke="#9be0ff" stroke-width="1"/>
+        <path d="M 94,23 Q 100,19 106,24 Q 104,31 96,30 Z M 103,28 Q 109,28 110,33 L 104,34 Z" fill="#68d67e"/>
+        <!-- Flashing red LIVE badge top-left -->
+        <rect class="tv-news-live" x="5" y="5" width="26" height="10" rx="2" fill="#e02424"/>
+        <circle class="tv-news-live" cx="10" cy="10" r="2.2" fill="#ffffff"/>
+        <text x="20" y="12" text-anchor="middle" font-size="6.0" font-weight="900" fill="#ffffff" font-family="Trebuchet MS, sans-serif">LIVE</text>
+        <!-- Cartoon News Anchor behind studio desk -->
+        <g class="tv-player-a">
+          <path d="M 28,60 L 34,37 L 58,37 L 64,60 Z" fill="#1e293b" stroke="#0f172a" stroke-width="1.4"/>
+          <polygon points="44,37 48,37 47,52 45,52" fill="#e02424"/>
+          <circle cx="46" cy="26" r="10" fill="#f3c5a2" stroke="#2b1e15" stroke-width="1.4"/>
+          <path d="M 36,24 C 37,15 55,15 56,24 C 52,20 40,20 36,24 Z" fill="#3a2920"/>
+          <circle cx="43" cy="26" r="1.4" fill="#1c1411"/><circle cx="49" cy="26" r="1.4" fill="#1c1411"/>
+          <path d="M 43,31 Q 46,33 49,31" fill="none" stroke="#2b1e15" stroke-width="1.3" stroke-linecap="round"/>
+        </g>
+        <!-- Glossy news studio anchor desk + papers -->
+        <polygon points="6,55 126,55 120,66 12,66" fill="#e6edf7" stroke="#182236" stroke-width="1.3"/>
+        <rect x="40" y="57" width="16" height="5" fill="#ffffff" stroke="#94a3b8" stroke-width="0.9"/>
+        <!-- Bold crimson BREAKING NEWS lower-third banner -->
+        <rect x="0" y="65" width="132" height="17" fill="#c91828"/>
+        <rect x="0" y="65" width="132" height="2.5" fill="#ffe156"/>
+        <text x="66" y="76.5" text-anchor="middle" font-size="7.4" font-weight="900" fill="#ffffff" font-family="Trebuchet MS, sans-serif">BREAKING NEWS · UK</text>
+      </svg>`;
+    } else if (channel === 'documentary') {
+      // Widescreen Wildlife Documentary Channel — Golden African savannah sunset, acacia tree, grazing giraffe & lion! (V1.24)
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 132 82" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="tvDocSky" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e0642b"/>
+            <stop offset="56%" stop-color="#f5a83b"/>
+            <stop offset="100%" stop-color="#ffe178"/>
+          </linearGradient>
+        </defs>
+        <rect x="0" y="0" width="132" height="58" fill="url(#tvDocSky)"/>
+        <!-- Giant glowing golden savannah sun -->
+        <circle class="tv-doc-sun" cx="66" cy="40" r="19" fill="#fff5b8" opacity="0.88"/>
+        <!-- Distant savannah hills & warm amber plains -->
+        <path d="M 0,56 Q 36,47 72,54 Q 104,60 132,51 L 132,82 L 0,82 Z" fill="#b86b24"/>
+        <rect x="0" y="58" width="132" height="24" fill="#8f4c19"/>
+        <!-- Iconic flat-top acacia tree silhouette on left -->
+        <g fill="#2b1910">
+          <path d="M 24,62 L 26,34 L 30,34 L 32,62 Z"/>
+          <path d="M 27,42 L 16,33 M 29,40 L 40,33" stroke="#2b1910" stroke-width="2.4" stroke-linecap="round"/>
+          <ellipse cx="28" cy="30" rx="22" ry="6.5"/>
+          <ellipse cx="18" cy="32" rx="11" ry="4.5"/>
+          <ellipse cx="38" cy="32" rx="11" ry="4.5"/>
+        </g>
+        <!-- Animated prowling lion & tall giraffe silhouettes across the golden plains! -->
+        <g class="tv-player-b" fill="#2b1910">
+          <!-- Tall giraffe on right -->
+          <rect x="96" y="47" width="12" height="7" rx="3"/>
+          <rect x="97" y="53" width="2.2" height="14"/><rect x="105" y="53" width="2.2" height="14"/>
+          <path d="M 98,48 L 93,26 L 97,26 L 101,48 Z"/>
+          <ellipse cx="93" cy="25" rx="4.2" ry="2.4"/>
+        </g>
+        <g class="tv-player-a" fill="#3a2012">
+          <!-- Majestic cartoon lion walking mid-plain -->
+          <ellipse cx="59" cy="63" rx="10" ry="5.5"/>
+          <circle cx="69" cy="59" r="5.5"/>
+          <rect x="52" y="66" width="2.6" height="8"/><rect x="63" y="66" width="2.6" height="8"/>
+          <path d="M 49,62 Q 44,58 45,65" fill="none" stroke="#3a2012" stroke-width="1.6"/>
+        </g>
+        <!-- Crisp NATURE DOC badge -->
+        <rect x="4" y="4" width="44" height="10" rx="2.5" fill="#2e7d32" stroke="#182b18" stroke-width="1"/>
+        <text x="26" y="11" text-anchor="middle" font-size="5.8" font-weight="900" fill="#fff8d6" font-family="Trebuchet MS, sans-serif">WILD DOC</text>
+      </svg>`;
     } else {
       // Widescreen Action Film (Kandy's default TV channel!) — night skyline, helicopter spotlight, huge explosion & chase car! (V1.23)
       svg = `<svg class="tv-channel-svg" viewBox="0 0 132 82" preserveAspectRatio="none">
@@ -1104,7 +1243,8 @@ class RoomWorld {
 
   setTvOn(on, channel = null) {
     this.tvOn = Boolean(on);
-    if (channel && ['action', 'football', 'superheroes', 'cat_tv'].includes(channel)) {
+    const valid = ['action', 'football', 'superheroes', 'cat_tv', 'music', 'news', 'documentary'];
+    if (channel && valid.includes(channel)) {
       if (this.tvChannel !== channel) {
         this.tvChannel = channel;
         this._renderTvChannel(channel);

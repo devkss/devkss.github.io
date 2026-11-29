@@ -419,6 +419,7 @@ class VisitorManager {
 
     this.sim.abortPoopCleanupCleanly?.({ keepPoop: true });
     this.sim.abortTeddyHumpCleanly?.();
+    this.sim.abortCatKitchenPlotCleanly?.();
     const targetId = specificVisitorId || this._pendingVisitorId;
     this._pendingDoorbellAfterRani = false;
     this._pendingVisitorId = null;
@@ -490,6 +491,9 @@ class VisitorManager {
       kandy.setSpeech('GAVIN!! GET IN HERE MATE!! 🍻');
       kandy.setStatus('Answering doorbell for Gavin!');
       kandy._dirtyPose = true;
+
+      // Play the Music Channel on TV for the entire duration of Gavin's visit! (V1.24)
+      this.sim.world.setTvOn(true, 'music');
 
       this.activeVisitor.holding = 'pint';
       this.activeVisitor.setSpeech('Alright mate!! Disco time?! 🕶️');
@@ -1011,6 +1015,7 @@ class VisitorManager {
 
     // BLAST THE DISCO LIGHTS & LOUD MUSIC IMMEDIATELY!!
     this.sim.world.setDiscoMode(true);
+    this.sim.world.setTvOn(true, 'music');
     this.sim.soundFx.playDiscoBar({ forced: true });
     this.sim.world.spawnParticles(842, 160, 'note', 6);
 
@@ -1162,6 +1167,7 @@ class VisitorManager {
     this._tick = 0;
 
     this.sim.world.setDiscoMode(true);
+    this.sim.world.setTvOn(true, 'music');
     this.sim.soundFx.playDiscoBar({ forced: true });
     this.sim.soundFx.playClinkCheers({ forced: true });
 
@@ -2803,6 +2809,9 @@ class VisitorManager {
     this._releaseGavinPartyPets();
     if (wasMax || this._miloFollowingMax) {
       this._releaseMiloFromMax();
+      this.sim.world.setTvOn(false);
+    }
+    if (wasGavin) {
       this.sim.world.setTvOn(false);
     }
     this.sim.world.setDiscoMode(false);

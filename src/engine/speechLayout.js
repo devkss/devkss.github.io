@@ -35,7 +35,7 @@ function classifySpeechTheme(actorId, text) {
   if (/hic|Crawling|😵/i.test(text)) return 'tipsy';
   if (/VR|FLYING|kitchen|quartz|taps|cupboards|penny|Marvel|Doomsday|Doom|🍿|🎬|PSST|spray|💦/i.test(text)) return 'sky';
   if (/LEGO|🌷|puzzle|🧩|bag|🛍️|CLEAN|bin|🗑️|CATNIP|🌿|purring|helicopter|purple/i.test(text)) return 'mint';
-  if (/marriage|girl|single|wife|auntie|💍|West Ham|Man Utd|Irons|GOAAAL|⚒|🎮|poop|💩|accident|teddy|🧸|Has she gone/i.test(text)) return 'gold';
+  if (/marriage|girl|single|wife|auntie|💍|West Ham|Man Utd|Irons|GOAAAL|⚒|🎮|poop|💩|accident|teddy|🧸|Has she gone|protect|🛡️|bodyguard|Phase 1|plotting/i.test(text)) return 'gold';
   if (actorId === 'hope' || actorId === 'maggie' || actorId === 'gavin' || actorId === 'lacy' || actorId === 'max') return 'sunny';
   return 'cream';
 }
