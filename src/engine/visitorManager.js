@@ -520,7 +520,7 @@ class VisitorManager {
       this._sukyStartleTimer = 0;
       this._sukyStartleCooldown = 1.2;
       this._sukyStartleCount = 0;
-      this.activeVisitor.setSpeech('Kandy!! Happy 60th year to me! 🪷');
+      this.activeVisitor.setSpeech("Kandy!! It's your younger more beautiful sister! 🪷");
       this.activeVisitor.setStatus('Arriving in her colourful pink sari!');
       this.activeVisitor.walkToFloor(1042, 656, 134, () => {
         if (this.phase !== 'entering') return;
@@ -1746,7 +1746,7 @@ class VisitorManager {
         kandy.facing = 1;
         kandy.posture = 'hug';
         kandy.mood = 'fond';
-        kandy.setSpeech('Happy 60th year, Suky!! ♥');
+        kandy.setSpeech('Single and Happy, Suky!! ♥');
         kandy.setStatus('Hugging sister Suky hello! ♥');
         kandy._dirtyPose = true;
 
@@ -2470,7 +2470,7 @@ class VisitorManager {
     hope.mood = 'excited';
     hope.holding = '';
     hope.cardStage = 'rip';
-    hope.setSpeech('Ooh shiny foil!! 🦋');
+    hope.setSpeech('Ooh numbered card!! 🦋');
     hope.setStatus('Opening trading cards with Kandy!');
     hope._dirtyPose = true;
 
@@ -3151,7 +3151,7 @@ class VisitorManager {
 
       if (this._beatIdx === 0 && elapsed >= 3.8) {
         this._beatIdx = 1;
-        if (hope) { hope.cardStage = 'reveal'; hope.setSpeech('OMG RAINBOW HOLO!! 🌈'); hope._dirtyPose = true; }
+        if (hope) { hope.cardStage = 'reveal'; hope.setSpeech('OMG CLAWED CARD!! 🌈'); hope._dirtyPose = true; }
         if (kandyHere) { kandy.cardStage = 'reveal'; kandy.setSpeech('ACE 10 PULL!! ✨'); kandy._dirtyPose = true; }
         this.sim.world.spawnParticles(815, 555, 'confetti', 12);
         this.sim.soundFx.playPortalOpen();
@@ -3246,7 +3246,7 @@ class VisitorManager {
       // 5-beat animated chat about Maggie's brand-new expensive kitchen!!
       if (this._beatIdx === 0 && elapsed >= 3.6) {
         this._beatIdx = 1;
-        if (maggie) maggie.setSpeech('Italian quartz worktops & gold taps!! 😍');
+        if (maggie) maggie.setSpeech('Italian quartz worktops & black taps!! 😍');
         if (kandyHere) kandy.setSpeech('Sounds dead posh, Maggie! 😂');
       } else if (this._beatIdx === 1 && elapsed >= 7.2) {
         this._beatIdx = 2;

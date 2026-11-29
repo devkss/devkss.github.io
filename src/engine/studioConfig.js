@@ -295,6 +295,8 @@ const DEFAULT_DIALOGUES = [
   { id: 'mx_bye', actor: 'max', category: 'Japanese Goodbye', context: 'Heading back to Japan', original: 'Mata ne! Come on Irons! 🇯🇵⚒️', reply: 'Kandy: "Sayonara Max! Glory Man Utd! 🔴"', sfx: 'jp_chime', pairKey: 'Sayonara Max! Glory Man Utd! 🔴', pairActor: 'kandy' },
 
   // --- SUKY ---
+  { id: 'sk_arrive', actor: 'suky', category: 'Arrival', context: 'Arriving at the front door', original: "Kandy!! It's your younger more beautiful sister! 🪷", reply: 'Kandy: "SUKY!! Come in sis!! 🪷"', sfx: 'doorbell' },
+  { id: 'sk_hug_kandy', actor: 'kandy', category: 'Suky Welcome', context: 'Replying to Suky during welcome hug', original: 'Single and Happy, Suky!! ♥', reply: 'Suky: "Still single, Kandy?! 😂🪷"', sfx: 'tidy_sparkle' },
   { id: 'sk_startle_milo', actor: 'suky', category: 'Pet Startle', context: 'Jumping startled when Milo comes close', original: 'EEK!! Milo!! Watch my sari!! 😱', reply: "Kandy: \"Relax sis, they're harmless! 😂\"", sfx: 'startle_jump' },
   { id: 'sk_clean', actor: 'suky', category: 'Cleaning & Tidying', context: 'Dusting & righting knocked props', original: 'Dusting & tidying this place! ✨', reply: 'Kandy: "You\'re a cleaning tornado, sis! 😂"', sfx: 'tidy_sparkle', pairKey: "You're a cleaning tornado, sis! 😂", pairActor: 'kandy' },
   { id: 'sk_wine_parents', actor: 'suky', category: 'Wine & Family', context: 'Missing late Mum & Dad over wine', original: 'Really miss Mum & Dad today... ♥', reply: 'Kandy: "Me too sis, every single day ♥"', sfx: 'clink_cheers', pairKey: 'Me too sis, every single day ♥', pairActor: 'kandy' },
@@ -316,12 +318,13 @@ const DEFAULT_DIALOGUES = [
   // --- MAGGIE ---
   { id: 'mg_milo', actor: 'maggie', category: 'Milo Reunion', context: 'Scooping sprinting Milo into her arm', original: 'Aww my baby boy Milo!! ♥', reply: 'Milo leaps straight into Maggie’s arm!', sfx: 'milo_happy' },
   { id: 'mg_tea', actor: 'maggie', category: 'Kitchen Tea', context: 'Boiling kettle while holding Milo', original: "Kettle's on for tea! ☕", reply: 'Kandy: "Fresh coffee! ☕"', sfx: 'coffee_brew', pairKey: 'Fresh coffee! ☕', pairActor: 'kandy' },
-  { id: 'mg_kitchen_1', actor: 'maggie', category: 'New Kitchen Chat', context: 'Feet up on coffee table bragging about new kitchen', original: 'Italian quartz worktops & gold taps!! 😍', reply: 'Kandy: "Sounds dead posh, Maggie! 😂"', sfx: 'coffee_brew', pairKey: 'Sounds dead posh, Maggie! 😂', pairActor: 'kandy' },
+  { id: 'mg_kitchen_1', actor: 'maggie', category: 'New Kitchen Chat', context: 'Feet up on coffee table bragging about new kitchen', original: 'Italian quartz worktops & black taps!! 😍', reply: 'Kandy: "Sounds dead posh, Maggie! 😂"', sfx: 'coffee_brew', pairKey: 'Sounds dead posh, Maggie! 😂', pairActor: 'kandy' },
   { id: 'mg_kitchen_2', actor: 'maggie', category: 'New Kitchen Chat', context: 'Soft-close cupboards & boiling tap', original: 'Soft-close cupboards & boiling tap!! ✨', reply: 'Kandy: "Cost a small fortune then! 😅"', sfx: 'portal_open', pairKey: 'Cost a small fortune then! 😅', pairActor: 'kandy' },
 
   // --- HOPE ---
   { id: 'hp_arrive', actor: 'hope', category: 'Arrival', context: 'Jumping up & down excited (calls him Kandy!)', original: 'YAY!! KANDY!! ✨', reply: 'Kandy: "HOPE IS HERE!! 🎉"', sfx: 'portal_open', pairKey: 'HOPE IS HERE!! 🎉', pairActor: 'kandy' },
-  { id: 'hp_cards', actor: 'hope', category: 'Trading Cards', context: 'Pulling a rainbow holographic card', original: 'OMG RAINBOW HOLO!! 🌈', reply: 'Kandy: "ACE 10 PULL!! ✨"', sfx: 'card_rip', pairKey: 'ACE 10 PULL!! ✨', pairActor: 'kandy' },
+  { id: 'hp_cards_1', actor: 'hope', category: 'Trading Cards', context: 'Spotting a numbered card in pack', original: 'Ooh numbered card!! 🦋', reply: 'Kandy: "Ripping Marvel packs!! ✨"', sfx: 'card_rip' },
+  { id: 'hp_cards', actor: 'hope', category: 'Trading Cards', context: 'Pulling a clawed card', original: 'OMG CLAWED CARD!! 🌈', reply: 'Kandy: "ACE 10 PULL!! ✨"', sfx: 'card_rip', pairKey: 'ACE 10 PULL!! ✨', pairActor: 'kandy' },
   { id: 'hp_vr', actor: 'hope', category: 'VR Co-Op', context: 'Flying & defeating VR boss together', original: 'WE BEAT THE BOSS!! 🏆', reply: 'Kandy: "HIGH SCORE!! 🎮✨"', sfx: 'vr_whoosh', pairKey: 'HIGH SCORE!! 🎮✨', pairActor: 'kandy' },
 ];
 
@@ -379,8 +382,8 @@ const DEFAULT_BUILTIN_ACTIONS = [
   { id: 'gavin_disco', actor: 'gavin', name: 'Kitchen Disco — Pints & Smokes!', weight: 10, duration: 16, posture: 'party_drink_smoke', mood: 'laugh', spotId: 'living_center', status: 'Kitchen Disco dancing & drinking! 🍻🪩', speech: 'TURN THE TUNES UP!! 🎶🕶️', sfx: 'disco_bar', builtin: true, visitorScene: true },
   { id: 'gavin_crawl', actor: 'gavin', name: 'Hilarious Drunk Crawl Home', weight: 10, duration: 6, posture: 'drunk_crawl', mood: 'drunk', spotId: 'front_door_service', status: 'Crawling home drunk (shades on!) 🕶️', speech: 'Crawling home... *hic* 🕶️', sfx: 'hiccup', builtin: true, visitorScene: true },
   { id: 'maggie_tea', actor: 'maggie', name: 'Kitchen Kettle Tea (Holding Milo)', weight: 10, duration: 6, posture: 'make_tea', mood: 'happy', spotId: 'kitchen_tea', status: 'Popping the kettle on (holding Milo!) ☕', speech: "Kettle's on for tea! ☕", sfx: 'coffee_brew', builtin: true, visitorScene: true },
-  { id: 'maggie_sofa', actor: 'maggie', name: 'Sofa Feet Up — New Kitchen Chat', weight: 10, duration: 18, posture: 'sofa_feet_up', mood: 'laugh', spotId: 'sofa_maggie', status: 'Gushing about her new expensive kitchen! ✨', speech: 'Italian quartz worktops & gold taps!! 😍', sfx: 'portal_open', builtin: true, visitorScene: true },
-  { id: 'hope_cards', actor: 'hope', name: 'Rip Marvel Trading Card Packs', weight: 10, duration: 15, posture: 'open_cards', mood: 'excited', spotId: 'trading_cards', status: 'Opening Marvel trading cards with Kandy! ✨', speech: 'OMG RAINBOW HOLO!! 🌈', sfx: 'card_rip', builtin: true, visitorScene: true },
+  { id: 'maggie_sofa', actor: 'maggie', name: 'Sofa Feet Up — New Kitchen Chat', weight: 10, duration: 18, posture: 'sofa_feet_up', mood: 'laugh', spotId: 'sofa_maggie', status: 'Gushing about her new expensive kitchen! ✨', speech: 'Italian quartz worktops & black taps!! 😍', sfx: 'portal_open', builtin: true, visitorScene: true },
+  { id: 'hope_cards', actor: 'hope', name: 'Rip Marvel Trading Card Packs', weight: 10, duration: 15, posture: 'open_cards', mood: 'excited', spotId: 'trading_cards', status: 'Opening Marvel trading cards with Kandy! ✨', speech: 'OMG CLAWED CARD!! 🌈', sfx: 'card_rip', builtin: true, visitorScene: true },
   { id: 'hope_vr', actor: 'hope', name: 'Glowing Cyan VR Co-Op Adventure', weight: 10, duration: 15, posture: 'vr_play', mood: 'excited', spotId: 'living_center', status: 'Playing VR headset co-op with Kandy! 🥽', speech: 'WE BEAT THE BOSS!! 🏆', sfx: 'vr_whoosh', builtin: true, visitorScene: true },
 ];
 

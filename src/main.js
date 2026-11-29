@@ -846,7 +846,7 @@ function init() {
       vm.phase = 'open_cards'; vm.phaseTimer = 15;
       vm.activeVisitor = new VisitorActor('hope', sim, 886, 696);
       vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'open_cards'; vm.activeVisitor.cardStage = 'reveal'; vm.activeVisitor.phase = 0.5;
-      vm.activeVisitor.setSpeech('OMG RAINBOW HOLO!! 🌈'); vm.activeVisitor.setStatus('Opening trading cards with Kandy!');
+      vm.activeVisitor.setSpeech('OMG CLAWED CARD!! 🌈'); vm.activeVisitor.setStatus('Opening trading cards with Kandy!');
       sim.kandy.x = 744; sim.kandy.y = 696; sim.kandy.scale = ROOM.depthScale(696);
       sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'open_cards'; sim.kandy.cardStage = 'reveal'; sim.kandy.phase = 0.5;
       sim.kandy.setSpeech('ACE 10 PULL!! ✨'); sim.kandy.setStatus('Opening trading cards with Hope!');
@@ -919,7 +919,7 @@ function init() {
       const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
       vm.activeVisitor = new VisitorActor('maggie', sim, sofaSp.x, sofaSp.y);
       vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_feet_up'; vm.activeVisitor.holdingMilo = true; vm.activeVisitor.holding = 'tea'; vm.activeVisitor.phase = 0.5;
-      vm.activeVisitor.setSpeech('Italian quartz worktops & gold taps!! 😍'); vm.activeVisitor.setStatus('Chatting about her new expensive kitchen! ☕');
+      vm.activeVisitor.setSpeech('Italian quartz worktops & black taps!! 😍'); vm.activeVisitor.setStatus('Chatting about her new expensive kitchen! ☕');
       sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
       sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'sit_armchair_coffee'; sim.kandy.phase = 0.6;
       sim.kandy.setSpeech('Sounds dead posh, Maggie! 😂'); sim.kandy.setStatus('Drinking coffee & listening to Maggie');
