@@ -100,22 +100,26 @@ class RoomWorld {
     this.ambientLayer = document.createElement('div');
     this.ambientLayer.className = 'layer-ambient';
     this.ambientLayer.innerHTML = `
+      <!-- Subtle Real-Time Day/Night Indoor Lighting & Window-Clipped Rain/Snow (V1.19, never alters master_background.png!) -->
+      <div class="indoor-lighting-overlay" id="indoorLightingOverlay" aria-hidden="true"></div>
+      <canvas class="window-weather-canvas" id="windowWeatherCanvas" width="1376" height="768" aria-hidden="true"></canvas>
+
       <!-- Glowing KITCHEN DISCO neon shimmer -->
       <div class="kitchen-disco-glow" id="kitchenDiscoGlow"></div>
 
       <!-- Live Interactive Digital Wall Clock & Date (mounted on kitchen wall to left of cooker hood! V1.18) -->
       <button type="button" class="kitchen-wall-clock" id="kitchenWallClock"
-              aria-label="Live kitchen digital clock and date — click to change house time"
-              title="Click to change house date &amp; time 🕒">
+              aria-label="Live kitchen digital clock, date and weather — click to change house time or weather"
+              title="Click to change house date, time &amp; UK weather 🕒🌦️">
         <div class="kwc-screen">
           <div class="kwc-top-row">
             <span class="kwc-status-dot" id="kwcStatusDot" aria-hidden="true"></span>
             <span class="kwc-time" id="kwcTime">12<span class="kwc-colon">:</span>00</span>
             <span class="kwc-mode-tag" id="kwcModeTag">LIVE</span>
           </div>
-          <div class="kwc-date" id="kwcDate">SUN 29 NOV</div>
+          <div class="kwc-date" id="kwcDate">SUN 29 NOV ☀️</div>
         </div>
-        <div class="kwc-tip" aria-hidden="true">🕒 Set Date &amp; Time</div>
+        <div class="kwc-tip" aria-hidden="true">🕒 Time &amp; Weather</div>
       </button>
 
       <!-- Spinning Disco Mirror Ball & Colored Party Lights Overlay (activated when Gavin visits!) -->
@@ -259,14 +263,18 @@ class RoomWorld {
     });
 
     const bellHit = this.ambientLayer.querySelector('#frontDoorBellHit');
+    bellHit?.addEventListener('pointerdown', (e) => e.stopPropagation());
     bellHit?.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (global.BiddyBoo.app?.sim?.visitorManager) {
+      if (global.BiddyBoo.app?.openGuestPicker) {
+        global.BiddyBoo.app.openGuestPicker(bellHit);
+      } else if (global.BiddyBoo.app?.sim?.visitorManager) {
         global.BiddyBoo.app.sim.visitorManager.triggerNextVisitNow();
       }
     });
 
-    // Live Kitchen Wall Digital Clock click -> opens House Date & Time Controller modal!
+    // Live Kitchen Wall Digital Clock click -> opens House Date, Time & Weather Controller modal!
+    this.windowWeatherCanvas = this.ambientLayer.querySelector('#windowWeatherCanvas');
     this.clockEl = this.ambientLayer.querySelector('#kitchenWallClock');
     this.clockTimeEl = this.ambientLayer.querySelector('#kwcTime');
     this.clockDateEl = this.ambientLayer.querySelector('#kwcDate');
@@ -288,12 +296,14 @@ class RoomWorld {
     const clock = global.BiddyBoo.houseClock;
     if (!clock || !this.clockEl || !this.clockTimeEl || !this.clockDateEl) return;
     const snap = clock.getSnapshot();
-    const key = `${snap.hh}:${snap.mm}:${snap.colonOn ? '1' : '0'}|${snap.wallDate}|${snap.simulated ? 'S' : 'L'}`;
+    const atm = global.BiddyBoo.atmosphere ? global.BiddyBoo.atmosphere.getState() : null;
+    const wIcon = atm ? atm.icon : '☀️';
+    const key = `${snap.hh}:${snap.mm}:${snap.colonOn ? '1' : '0'}|${snap.wallDate}|${snap.simulated ? 'S' : 'L'}|${wIcon}`;
     if (key === this._lastClockKey) return;
     this._lastClockKey = key;
 
     this.clockTimeEl.innerHTML = `${snap.hh}<span class="kwc-colon${snap.colonOn ? '' : ' is-dim'}">:</span>${snap.mm}`;
-    this.clockDateEl.textContent = snap.wallDate;
+    this.clockDateEl.textContent = `${snap.wallDate} ${wIcon}`;
     if (this.clockModeEl) this.clockModeEl.textContent = snap.simulated ? 'SIM' : 'LIVE';
     this.clockEl.classList.toggle('is-simulated', snap.simulated);
   }

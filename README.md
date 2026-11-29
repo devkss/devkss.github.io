@@ -1,4 +1,4 @@
-# www.biddyboo.co.uk 🐾 (`V1.18`)
+# www.biddyboo.co.uk 🐾 (`V1.19`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
@@ -8,6 +8,14 @@ Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage 
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
 - **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.19
+- **A.1 — Real-Time UK Day/Night Lighting & British Weather (`weatherSystem.js`)**:
+  - Syncs the outdoor sky, starry night crescent moon, golden sunset veil, and cosy indoor sideboard lamp & `KITCHEN DISCO` neon lighting directly to the live or simulated **Kitchen Wall Clock** (with realistic seasonal UK sunrise/sunset hours!).
+  - Adds animated 60fps cartoon **British Rain** (with puddle splash rings!) and **Winter Snow** falling both outdoors and visibly clipped through every kitchen & living-room window — selectable inside the Kitchen Wall Clock modal (`🌦️ Auto UK`, `☀️ Clear`, `🌧️ Rain`, `❄️ Snow`) or via `?weather=rain|snow|clear`.
+  - **Quirky Queen Rani Weather Turn-Back**: Whenever Kandy opens the Front or Back Door into rain or snow, Rani peeks out, shivers (`"Rain?! No chance, Kandy! 👑🌧️"` / `"Snow?! Freeze my tiara?! NO! ❄️👑"`), plays `playRainPatter()`, and dramatically struts straight back indoors while Kandy laughs!
+- **B.3 — "Invite a Guest" Quick-Picker Popover (`🔔 Guests`)**:
+  - Tap the new **`🔔 Guests`** button in the action bar (or click the **KANDY Front Door**) to pick **Max ⚒️**, **Suky 🪷**, **Lacy 🌷**, **Gavin 🕶️**, **Maggie 💐**, or **Hope 🦋** directly and ring the front doorbell immediately!
 
 ## What's New in V1.18
 - **Always-Visible Version Badge on the About Pill**: The top-right **About** pill now displays the live release badge (`ℹ️ About V1.18`) synced straight from `APP_VERSION` across desktop, portrait mobile, and landscape cinema mode so you can verify the live version at a glance without clicking!

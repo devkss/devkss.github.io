@@ -1087,16 +1087,37 @@ class PetActor {
         this.stateTimer = rand(10.0, 22.0); // Returns well within the 60s max cap!
         this.setStatus(this._outsideDoor === 'back' ? 'Exploring the back garden 👑' : 'Patrolling the front street 👑');
       }
-    } else if (this.subStep === 1 && this.stateTimer <= 0) {
-      // Rani returns outside the door and loudly meows for Kandy to open up!
-      this.subStep = 2;
-      this._returnDoor = Math.random() < 0.78 ? this._outsideDoor : (this._outsideDoor === 'back' ? 'front' : 'back');
-      this._actionTick = 0;
-      this.stateTimer = 18.0;
-      this.sim.world.setRaniWaitingOutside(this._returnDoor, true);
-      this.sim.soundFx.playMeow('rani');
-      this.setStatus(this._returnDoor === 'back' ? 'Meowing outside Back Door!' : 'Meowing outside Front Door!');
-      this.sim.requestDoorService(this._returnDoor, 'in');
+    } else if (this.subStep === 1) {
+      // If British rain or snow starts while Queen Rani is outside, she immediately cuts her trip short!
+      if (global.BiddyBoo.atmosphere?.isWetOrCold() && this.stateTimer > 0.85) {
+        this.stateTimer = 0.85;
+      }
+      if (this.stateTimer <= 0) {
+        // Rani returns outside the door and loudly meows for Kandy to open up!
+        this.subStep = 2;
+        this._returnDoor = Math.random() < 0.78 ? this._outsideDoor : (this._outsideDoor === 'back' ? 'front' : 'back');
+        this._actionTick = 0;
+        this.stateTimer = 18.0;
+        this.sim.world.setRaniWaitingOutside(this._returnDoor, true);
+        this.sim.soundFx.playMeow('rani');
+        const wet = global.BiddyBoo.atmosphere?.isWetOrCold();
+        this.setStatus(wet ? 'Meowing to escape the weather! 👑' : (this._returnDoor === 'back' ? 'Meowing outside Back Door!' : 'Meowing outside Front Door!'));
+        this.sim.requestDoorService(this._returnDoor, 'in');
+      }
+    } else if (this.subStep === 3) {
+      // Quirky Queen Rani Weather Turn-Back! Peeks outside, sees rain/snow, dramatically turns straight back inside!
+      if (this.stateTimer <= 0) {
+        this.inSocialScript = false;
+        const door = this._outsideDoor || 'front';
+        const insidePt = door === 'back' ? { x: 256, y: 656 } : { x: 960, y: 668 };
+        this.facing = door === 'back' ? 1 : -1;
+        this.mood = 'regal';
+        this.setSpeech('hmph! staying dry! 👑');
+        this.setStatus('Strutting back indoors out of the weather! 👑');
+        this.walkToFloor(insidePt.x, insidePt.y, 'walk', () => {
+          this.startSpotAction({ label: door === 'back' ? 'the warm Kitchen' : 'the cosy Living Room' }, 'groom');
+        });
+      }
     } else if (this.subStep === 2) {
       // Keep meowing impatiently outside until Kandy opens the door!
       this._actionTick += dt;
@@ -1301,7 +1322,40 @@ class CatHouseSimulation {
     const rani = this.cats.rani;
     if (!rani) return;
     if (dir === 'out') {
-      if (!rani.visible || rani.state === 'rani_outside_trip') return;
+      if (!rani.visible || rani.state === 'rani_outside_trip') return 'busy';
+
+      // QUIRKY QUEEN RANI BRITISH WEATHER TURN-BACK (V1.19)!
+      // If it's raining or snowing outside when Kandy opens the door, Rani peers out, freezes,
+      // and dramatically refuses to get her royal paws wet or cold!
+      const atm = global.BiddyBoo.atmosphere ? global.BiddyBoo.atmosphere.getState() : null;
+      if (atm && atm.isWetOrCold) {
+        const isSnow = atm.weather === 'snow';
+        rani.releaseSpot();
+        rani.waypoints = [];
+        rani.activeAction = null;
+        rani.inSocialScript = true;
+        rani.state = 'rani_outside_trip';
+        rani.subStep = 3;
+        rani._outsideDoor = door;
+        rani.facing = door === 'back' ? -1 : 1;
+        rani.posture = 'sit';
+        rani.mood = 'spook';
+        rani.speed = 0;
+        rani.stateTimer = 1.45;
+        rani.pulseSquash(0.14);
+        const rainLines = ['Rain?! No chance, Kandy! 👑🌧️', 'Wet paws?! ABSOLUTELY NOT! 🌧️', 'Ew! British drizzle! Close it! 👑'];
+        const snowLines = ['Snow?! Freeze my tiara?! NO! ❄️👑', 'Way too cold for a Queen! ❄️', 'Brrr!! Back to the sofa! ❄️👑'];
+        const pick = isSnow ? snowLines : rainLines;
+        rani.setSpeech(pick[Math.floor(Math.random() * pick.length)]);
+        rani.setStatus(isSnow ? 'Refused snowy weather! Turning back! ❄️' : 'Refused British rain! Turning back! 🌧️');
+        rani._dirtyPose = true;
+        if (this.soundFx.playRainPatter) this.soundFx.playRainPatter({ forced: true });
+        this.soundFx.playMeow('rani', { forced: true });
+        const burstX = door === 'back' ? rani.x - 36 : rani.x + 38;
+        this.world.spawnBurst(burstX, rani.y - 36, isSnow ? 'BRRR! ❄️' : 'NOPE! 🌧️', isSnow ? '#d8f3ff' : '#cfe9ff');
+        return 'weather_turnback';
+      }
+
       rani.releaseSpot();
       rani.waypoints = [];
       rani.inSocialScript = true;
@@ -1315,6 +1369,7 @@ class CatHouseSimulation {
       rani.setSpeech('finally! 👑');
       rani.setStatus(door === 'back' ? 'Strutting out to the garden!' : 'Strutting out the front door!');
       rani._dirtyPose = true;
+      return 'exiting';
     } else {
       // Letting Rani back INSIDE!
       this.world.setRaniWaitingOutside(door, false);

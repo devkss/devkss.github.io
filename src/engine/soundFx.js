@@ -1532,6 +1532,53 @@ class SoundFx {
       osc.stop(now + 0.78);
     });
   }
+
+  // Gentle British raindrop / snowy breeze burst when Kandy opens a door into wet/cold weather!
+  playRainPatter(opts = {}) {
+    if (!this._allowVoice('rain_patter', 0.5, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    // Soft filtered pink-ish rain swoosh
+    const dur = 0.55;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) data[i] = (Math.random() * 2 - 1) * 0.5;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(1850, now);
+    bp.Q.value = 0.8;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.09, now + 0.08);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    src.connect(bp).connect(g).connect(bus.input);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+
+    // Three delicate cartoon water-plip droplets
+    [0.06, 0.19, 0.34].forEach((off, idx) => {
+      const osc = ctx.createOscillator();
+      const dg = ctx.createGain();
+      osc.type = 'sine';
+      const base = 920 + idx * 210;
+      osc.frequency.setValueAtTime(base, now + off);
+      osc.frequency.exponentialRampToValueAtTime(base * 1.45, now + off + 0.045);
+      dg.gain.setValueAtTime(0.001, now + off);
+      dg.gain.linearRampToValueAtTime(0.045, now + off + 0.01);
+      dg.gain.exponentialRampToValueAtTime(0.0008, now + off + 0.06);
+      osc.connect(dg).connect(bus.input);
+      osc.start(now + off);
+      osc.stop(now + off + 0.07);
+    });
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

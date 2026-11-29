@@ -283,6 +283,7 @@ class VisitorManager {
     this._miloHeld = false;
     this._furnitureReserved = false;
     this._pendingDoorbellAfterRani = false;
+    this._pendingVisitorId = null;
     this._sukyStartleTimer = 0;
     this._sukyStartleCooldown = 0;
     this._sukyStartleCount = 0;
@@ -310,9 +311,11 @@ class VisitorManager {
   }
 
   triggerPendingDoorbell() {
+    const chosenId = this._pendingVisitorId;
     this._pendingDoorbellAfterRani = false;
+    this._pendingVisitorId = null;
     if (this.phase === 'idle') {
-      this._startDoorbellRing(true);
+      this._startDoorbellRing(true, chosenId);
     }
   }
 
@@ -345,8 +348,48 @@ class VisitorManager {
       return true;
     }
     this.nextVisitCooldown = 0;
-    this._startDoorbellRing(true);
+    this._startDoorbellRing(true, null);
     return true;
+  }
+
+  // Invite a SPECIFIC guest immediately from the "Invite a Guest" Quick-Picker Popover (B.3 / V1.19)!
+  inviteVisitorNow(visitorId, { swapIfBusy = true } = {}) {
+    if (!visitorId || !CAT_PROFILES[visitorId] || !this.roster.includes(visitorId)) {
+      return { status: 'invalid' };
+    }
+    const kandy = this.sim.kandy;
+    if (!kandy) return { status: 'no_host' };
+
+    // If this exact guest is already ringing or visiting inside, celebrate them!
+    if (this.phase !== 'idle' && this.activeId === visitorId) {
+      if (this.activeVisitor) this.activeVisitor.handleClick();
+      return { status: 'already_visiting', id: visitorId };
+    }
+
+    // If another guest is currently visiting, cleanly finish their visit so there are zero ghost pets or stuck states!
+    if (this.phase !== 'idle') {
+      if (!swapIfBusy) return { status: 'busy', activeId: this.activeId };
+      this._finishVisit();
+      // Reset Kandy's drunk wander cleanly if we swapped out of Gavin so Kandy can greet the new guest!
+      if (kandy.state === 'drunk_wander') {
+        kandy.drunkTimer = 0;
+        kandy.state = 'idle';
+        kandy.posture = 'stand';
+        kandy.mood = 'happy';
+        kandy.setSpeech('');
+      }
+    }
+
+    if (this._isDoorBusyWithRani()) {
+      this._pendingDoorbellAfterRani = true;
+      this._pendingVisitorId = visitorId;
+      kandy.setSpeech('Opening for Rani first! 👑');
+      return { status: 'queued_after_rani', id: visitorId };
+    }
+
+    this.nextVisitCooldown = 0;
+    this._startDoorbellRing(true, visitorId);
+    return { status: 'invited', id: visitorId };
   }
 
   _isDoorBusyWithRani() {
@@ -354,22 +397,36 @@ class VisitorManager {
     const rani = this.sim.cats.rani;
     if (!kandy) return true;
     if (kandy.state === 'door_service' || kandy.doorRequest || kandy.queuedDoorRequest) return true;
-    if (rani && rani.activeAction === 'door_meow') return true;
+    if (rani && rani.state === 'action' && rani.activeAction === 'door_meow') return true;
     if (rani && rani.state === 'rani_outside_trip' && rani.subStep === 2) return true;
     return false;
   }
 
-  _startDoorbellRing(userForced = false) {
+  _startDoorbellRing(userForced = false, specificVisitorId = null) {
     const kandy = this.sim.kandy;
     if (!kandy || this._isDoorBusyWithRani()) {
-      if (userForced) this._pendingDoorbellAfterRani = true;
+      if (userForced) {
+        this._pendingDoorbellAfterRani = true;
+        if (specificVisitorId) this._pendingVisitorId = specificVisitorId;
+      }
       this.nextVisitCooldown = 3.0;
       return;
     }
 
+    const targetId = specificVisitorId || this._pendingVisitorId;
     this._pendingDoorbellAfterRani = false;
-    const vid = this.roster[this.rosterIdx % this.roster.length];
-    this.rosterIdx++;
+    this._pendingVisitorId = null;
+
+    let vid = null;
+    if (targetId && CAT_PROFILES[targetId] && this.roster.includes(targetId)) {
+      vid = targetId;
+      const foundIdx = this.roster.indexOf(vid);
+      if (foundIdx >= 0) this.rosterIdx = (foundIdx + 1) % this.roster.length;
+    } else {
+      vid = this.roster[this.rosterIdx % this.roster.length];
+      this.rosterIdx++;
+    }
+
     this.activeId = vid;
     this.phase = 'ringing';
     this.phaseTimer = 9.5;

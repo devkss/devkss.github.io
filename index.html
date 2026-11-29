@@ -15,6 +15,44 @@
   <link rel="stylesheet" href="./styles/main.css" />
 </head>
 <body>
+  <!-- Real-Time UK Day/Night Sky Veil, Starry Night Moon & British Weather Canvas (V1.19) -->
+  <div class="outdoor-sky-veil" id="outdoorSkyVeil" aria-hidden="true"></div>
+  <svg class="outdoor-night-sky" id="outdoorNightSky" viewBox="0 0 1920 1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <!-- Cartoon glowing crescent moon peeking cleanly in the night sky -->
+    <g transform="translate(268, 84)">
+      <circle cx="0" cy="0" r="58" fill="#fff3b0" opacity="0.22"/>
+      <path d="M 8,-28 A 28,28 0 1,0 26,18 A 22,22 0 1,1 8,-28 Z" fill="#fff4b8" stroke="#2b1e15" stroke-width="2.5" stroke-linejoin="round"/>
+    </g>
+    <!-- Twinkling cartoon night stars across the upper British sky -->
+    <g fill="#fff8d6">
+      <circle cx="96" cy="52" r="3.0" class="night-star s1"/><circle cx="174" cy="128" r="2.4" class="night-star s2"/>
+      <circle cx="428" cy="48" r="3.2" class="night-star s3"/><circle cx="536" cy="94" r="2.4" class="night-star s1"/>
+      <circle cx="672" cy="42" r="2.8" class="night-star s2"/><circle cx="826" cy="68" r="3.2" class="night-star s3"/>
+      <circle cx="964" cy="36" r="2.6" class="night-star s1"/><circle cx="1112" cy="58" r="3.0" class="night-star s2"/>
+      <circle cx="1280" cy="44" r="2.6" class="night-star s3"/><circle cx="1442" cy="76" r="3.0" class="night-star s1"/>
+      <circle cx="1596" cy="48" r="3.4" class="night-star s2"/><circle cx="1734" cy="92" r="2.6" class="night-star s3"/>
+      <circle cx="1842" cy="54" r="3.0" class="night-star s1"/>
+      <path d="M 1648,142 L 1651,130 L 1654,142 L 1666,145 L 1654,148 L 1651,160 L 1648,148 L 1636,145 Z" class="night-star s2"/>
+      <path d="M 382,118 L 385,108 L 388,118 L 398,121 L 388,124 L 385,134 L 382,124 L 372,121 Z" class="night-star s3"/>
+    </g>
+    <!-- Glowing warm night streetlamp cone & cosy lit neighbour townhouse windows + glowing summer house! -->
+    <g opacity="0.88">
+      <!-- Streetlamp warm pool on right street -->
+      <ellipse cx="1660" cy="204" rx="22" ry="12" fill="#ffe999" opacity="0.9"/>
+      <polygon points="1648,208 1672,208 1765,780 1560,780" fill="#ffe89e" opacity="0.16"/>
+      <!-- Warm lit windows on neighbour townhouse across street -->
+      <rect x="1648" y="424" width="38" height="48" rx="2" fill="#ffd978" opacity="0.72"/>
+      <rect x="1788" y="424" width="38" height="48" rx="2" fill="#ffd978" opacity="0.58"/>
+      <rect x="1718" y="538" width="40" height="50" rx="2" fill="#ffd56b" opacity="0.78"/>
+      <!-- Warm glowing summer house interior & festoon fairy lights in back garden -->
+      <rect x="113" y="451" width="104" height="88" rx="3" fill="#ffad42" opacity="0.34"/>
+      <circle cx="304" cy="472" r="10" fill="#fff1a6" opacity="0.55"/>
+      <circle cx="324" cy="472" r="10" fill="#fff1a6" opacity="0.55"/>
+      <circle cx="348" cy="480" r="11" fill="#fff1a6" opacity="0.55"/>
+    </g>
+  </svg>
+  <canvas class="outdoor-weather-canvas" id="outdoorWeatherCanvas" aria-hidden="true"></canvas>
+
   <div class="app-shell">
     <header class="top-bar">
       <div class="brand-pill">
@@ -27,7 +65,7 @@
           🔍 Fit All
         </button>
         <button type="button" class="btn btn-about" id="btnAbout" aria-haspopup="dialog" aria-controls="aboutModal" title="About BiddyBoo Software">
-          ℹ️ <span class="btn-label">About</span> <span class="about-ver-chip" id="aboutBtnVersion">V1.18</span>
+          ℹ️ <span class="btn-label">About</span> <span class="about-ver-chip" id="aboutBtnVersion">V1.19</span>
         </button>
       </div>
     </header>
@@ -56,6 +94,9 @@
         <button type="button" class="btn btn-fullscreen" id="btnFullscreen" aria-pressed="false" title="Hide or restore browser URL bar (Fullscreen)">
           ⛶ <span class="btn-label">Full</span>
         </button>
+        <button type="button" class="btn btn-guests" id="btnGuests" aria-haspopup="dialog" aria-controls="guestPickerPopover" aria-expanded="false" title="Invite a specific guest over right now! 🔔">
+          🔔 <span class="btn-label">Guests</span>
+        </button>
         <button type="button" class="btn" id="btnYarn">🧶 <span class="btn-label">Yarn</span></button>
         <button type="button" class="btn" id="btnTreat">🐟 <span class="btn-label">Treat</span></button>
         <button type="button" class="btn" id="btnTidy" disabled>
@@ -64,6 +105,47 @@
         <button type="button" class="btn" id="btnSound" aria-pressed="false">🔇 <span class="btn-label">Sound</span></button>
       </div>
     </footer>
+  </div>
+
+  <!-- Invite a Guest Quick-Picker Popover (B.3 / V1.19) -->
+  <div class="guest-picker-popover" id="guestPickerPopover" role="dialog" aria-label="Invite a guest over" hidden>
+    <div class="guest-picker-head">
+      <span>🔔 Invite a Guest Over</span>
+      <button type="button" class="guest-picker-close" id="btnGuestPickerClose" aria-label="Close guest picker">&times;</button>
+    </div>
+    <div class="guest-picker-grid" id="guestPickerGrid">
+      <button type="button" class="guest-pick-btn" data-guest="max">
+        <span class="gp-ico">⚒️</span>
+        <span class="gp-copy"><strong>Max</strong><small>Godson · West Ham, Japan &amp; Marvel</small></span>
+        <span class="gp-live-tag" hidden>Here!</span>
+      </button>
+      <button type="button" class="guest-pick-btn" data-guest="suky">
+        <span class="gp-ico">🪷</span>
+        <span class="gp-copy"><strong>Suky</strong><small>Sister (60!) · Pink Sari, Tidying &amp; Wine</small></span>
+        <span class="gp-live-tag" hidden>Here!</span>
+      </button>
+      <button type="button" class="guest-pick-btn" data-guest="lacy">
+        <span class="gp-ico">🌷</span>
+        <span class="gp-copy"><strong>Lacy</strong><small>Neighbour · LEGO Flower &amp; Jigsaw</small></span>
+        <span class="gp-live-tag" hidden>Here!</span>
+      </button>
+      <button type="button" class="guest-pick-btn" data-guest="gavin">
+        <span class="gp-ico">🕶️</span>
+        <span class="gp-copy"><strong>Gavin</strong><small>Best Mate · Kitchen Disco &amp; Pints</small></span>
+        <span class="gp-live-tag" hidden>Here!</span>
+      </button>
+      <button type="button" class="guest-pick-btn" data-guest="maggie">
+        <span class="gp-ico">💐</span>
+        <span class="gp-copy"><strong>Maggie</strong><small>Milo's Mum · Tea &amp; New Kitchen</small></span>
+        <span class="gp-live-tag" hidden>Here!</span>
+      </button>
+      <button type="button" class="guest-pick-btn" data-guest="hope">
+        <span class="gp-ico">🦋</span>
+        <span class="gp-copy"><strong>Hope</strong><small>Goddaughter · Trading Cards &amp; VR</small></span>
+        <span class="gp-live-tag" hidden>Here!</span>
+      </button>
+    </div>
+    <p class="guest-picker-hint">Tap anyone to ring the front doorbell right away!</p>
   </div>
 
   <!-- Temporary Floating Visitor HUD Pill (only visible while a guest is ringing or inside!) -->
@@ -87,23 +169,24 @@
           draggable="false"
         />
       </div>
-      <div class="about-version" id="aboutVersion">V1.18</div>
+      <div class="about-version" id="aboutVersion">V1.19</div>
       <p class="about-cast">Kandy 👓 · Rani 👑 · Raja 👼 · Billie 👼 · Milo 🎀</p>
       <p class="about-guests">Special Visitors: Hope 🦋 · Maggie 💐 · Gavin 🕶️ · Lacy 🌷 · Suky 🪷 · Max ⚒️</p>
     </div>
   </div>
 
-  <!-- Interactive Kitchen Wall Digital Clock & Time Control Modal (V1.18) -->
+  <!-- Interactive Kitchen Wall Digital Clock, Date & UK Weather Control Modal (V1.19) -->
   <div class="about-modal-backdrop" id="clockModal" role="dialog" aria-modal="true" aria-labelledby="clockModalTitle" hidden>
     <div class="about-modal-card clock-modal-card">
       <button type="button" class="about-close-btn" id="btnClockClose" aria-label="Close House Clock controls">&times;</button>
-      <p class="about-kicker">Kitchen Wall Clock</p>
-      <h2 class="about-title" id="clockModalTitle">House Date &amp; Time</h2>
+      <p class="about-kicker">Kitchen Wall Clock &amp; UK Weather</p>
+      <h2 class="about-title" id="clockModalTitle">House Time &amp; Weather</h2>
 
       <div class="clock-preview-box" id="clockPreviewBox">
         <div class="clock-mode-pill" id="clockModeBadge">🟢 LIVE TIME</div>
         <div class="clock-preview-time" id="clockPreviewTime">12:00:00</div>
         <div class="clock-preview-date" id="clockPreviewDate">Sunday, 29 Nov 2026</div>
+        <div class="clock-atm-summary" id="clockAtmSummary">☀️ Daytime · Clear Sky</div>
       </div>
 
       <div class="clock-inputs-grid">
@@ -120,16 +203,23 @@
       <div class="clock-presets" id="clockPresets" aria-label="Quick time presets">
         <button type="button" class="clock-preset-btn" data-preset="morning">🌅 08:00</button>
         <button type="button" class="clock-preset-btn" data-preset="afternoon">☀️ 14:30</button>
-        <button type="button" class="clock-preset-btn" data-preset="evening">🌆 19:30</button>
-        <button type="button" class="clock-preset-btn" data-preset="night">🌙 23:00</button>
+        <button type="button" class="clock-preset-btn" data-preset="sunset">🌆 17:15</button>
+        <button type="button" class="clock-preset-btn" data-preset="night">🌙 22:30</button>
         <button type="button" class="clock-preset-btn" data-preset="xmas">🎄 Xmas</button>
+      </div>
+
+      <div class="clock-weather-row" id="clockWeatherBtns" aria-label="British weather selector">
+        <button type="button" class="clock-weather-btn active" data-weather="auto">🌦️ Auto UK</button>
+        <button type="button" class="clock-weather-btn" data-weather="clear">☀️ Clear</button>
+        <button type="button" class="clock-weather-btn" data-weather="rain">🌧️ Rain</button>
+        <button type="button" class="clock-weather-btn" data-weather="snow">❄️ Snow</button>
       </div>
 
       <div class="clock-actions">
         <button type="button" class="btn clock-btn-apply" id="btnClockApply">🕒 Set Date &amp; Time</button>
         <button type="button" class="btn clock-btn-live" id="btnClockRevert">🔄 Revert to Live</button>
       </div>
-      <p class="clock-footnote">Mimic any date or time for upcoming time-based house events — revert to Live anytime!</p>
+      <p class="clock-footnote">Sky &amp; indoor lighting sync to the clock — try Rain or Snow to watch Queen Rani turn right back at the door! 👑</p>
     </div>
   </div>
 
@@ -147,6 +237,7 @@
   <script src="./src/world/roomMap.js"></script>
   <script src="./src/engine/soundFx.js"></script>
   <script src="./src/engine/houseClock.js"></script>
+  <script src="./src/engine/weatherSystem.js"></script>
   <script src="./src/world/interactiveProps.js"></script>
   <script src="./src/engine/speechLayout.js"></script>
   <script src="./src/engine/kandyAI.js"></script>

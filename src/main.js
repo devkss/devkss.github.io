@@ -3,12 +3,13 @@
 // iPhone/Android Portrait Pan & Fit modes), 60 FPS animation loop, About popup, and touch/mouse controls.
 
 (function (global) {
-const { APP_VERSION, ROOM, RoomWorld, CatHouseSimulation, soundFx, houseClock, CAT_ORDER, CAST_ORDER, CAT_PROFILES } = global.BiddyBoo;
+const { APP_VERSION, ROOM, RoomWorld, CatHouseSimulation, soundFx, houseClock, atmosphere, CAT_ORDER, CAST_ORDER, CAT_PROFILES } = global.BiddyBoo;
 
 function init() {
   const viewportEl = document.getElementById('stageViewport');
   const sizerEl = document.getElementById('stageSizer');
   const stageEl = document.getElementById('houseStage');
+  const outdoorWeatherCanvas = document.getElementById('outdoorWeatherCanvas');
   const hudCatsEl = document.getElementById('hudCats');
   const mobileDeckEl = document.getElementById('mobileCatDeck');
   const hintTextEl = document.getElementById('hintText');
@@ -24,11 +25,17 @@ function init() {
   const clockModeBadge = document.getElementById('clockModeBadge');
   const clockPreviewTime = document.getElementById('clockPreviewTime');
   const clockPreviewDate = document.getElementById('clockPreviewDate');
+  const clockAtmSummary = document.getElementById('clockAtmSummary');
   const clockDateInput = document.getElementById('clockDateInput');
   const clockTimeInput = document.getElementById('clockTimeInput');
   const clockPresetsEl = document.getElementById('clockPresets');
+  const clockWeatherBtnsEl = document.getElementById('clockWeatherBtns');
   const btnClockApply = document.getElementById('btnClockApply');
   const btnClockRevert = document.getElementById('btnClockRevert');
+  const btnGuests = document.getElementById('btnGuests');
+  const guestPickerPopover = document.getElementById('guestPickerPopover');
+  const btnGuestPickerClose = document.getElementById('btnGuestPickerClose');
+  const guestPickerGrid = document.getElementById('guestPickerGrid');
   const btnYarn = document.getElementById('btnYarn');
   const btnTreat = document.getElementById('btnTreat');
   const btnTidy = document.getElementById('btnTidy');
@@ -75,12 +82,22 @@ function init() {
       clockModeBadge.classList.toggle('is-simulated', snap.simulated);
     }
     if (clockPreviewBox) clockPreviewBox.classList.toggle('is-simulated', snap.simulated);
-    if (btnClockRevert) btnClockRevert.disabled = !snap.simulated;
+    if (btnClockRevert) btnClockRevert.disabled = !snap.simulated && (!atmosphere || atmosphere.getWeatherMode() === 'auto');
+    if (atmosphere) {
+      const atmState = atmosphere.getState();
+      if (clockAtmSummary) clockAtmSummary.textContent = atmState.summary;
+      if (clockWeatherBtnsEl) {
+        clockWeatherBtnsEl.querySelectorAll('[data-weather]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.weather === atmState.weatherMode);
+        });
+      }
+    }
   }
 
   function openClockModal() {
     if (!clockModal || !houseClock) return;
     if (aboutModal && !aboutModal.hidden) aboutModal.hidden = true;
+    closeGuestPicker();
     const snap = houseClock.getSnapshot();
     if (clockDateInput) clockDateInput.value = snap.inputDate;
     if (clockTimeInput) clockTimeInput.value = snap.inputTime;
@@ -98,7 +115,61 @@ function init() {
     clockModalTimer = null;
   }
 
-  btnAbout?.addEventListener('click', openAboutModal);
+  // ==================== INVITE A GUEST QUICK-PICKER POPOVER (B.3 / V1.19) ====================
+  function syncGuestPickerBadges() {
+    if (!guestPickerGrid) return;
+    const vm = global.BiddyBoo.app?.sim?.visitorManager;
+    const activeId = vm && vm.phase !== 'idle' ? vm.activeId : null;
+    guestPickerGrid.querySelectorAll('.guest-pick-btn').forEach((btn) => {
+      const isHere = btn.dataset.guest === activeId;
+      btn.classList.toggle('is-visiting', isHere);
+      const tag = btn.querySelector('.gp-live-tag');
+      if (tag) tag.hidden = !isHere;
+    });
+  }
+
+  function openGuestPicker() {
+    if (!guestPickerPopover) return;
+    if (aboutModal && !aboutModal.hidden) aboutModal.hidden = true;
+    if (clockModal && !clockModal.hidden) closeClockModal();
+    syncGuestPickerBadges();
+    guestPickerPopover.hidden = false;
+    btnGuests?.setAttribute('aria-expanded', 'true');
+    btnGuests?.classList.add('active');
+  }
+
+  function closeGuestPicker() {
+    if (!guestPickerPopover) return;
+    guestPickerPopover.hidden = true;
+    btnGuests?.setAttribute('aria-expanded', 'false');
+    btnGuests?.classList.remove('active');
+  }
+
+  btnGuests?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (guestPickerPopover && !guestPickerPopover.hidden) closeGuestPicker();
+    else openGuestPicker();
+  });
+  btnGuestPickerClose?.addEventListener('click', closeGuestPicker);
+  guestPickerGrid?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-guest]');
+    if (!btn) return;
+    const vid = btn.dataset.guest;
+    const vm = global.BiddyBoo.app?.sim?.visitorManager;
+    if (vm && vm.inviteVisitorNow) {
+      vm.inviteVisitorNow(vid, { swapIfBusy: true });
+    }
+    closeGuestPicker();
+  });
+  document.addEventListener('click', (e) => {
+    if (guestPickerPopover && !guestPickerPopover.hidden) {
+      if (!guestPickerPopover.contains(e.target) && e.target !== btnGuests && !btnGuests?.contains(e.target)) {
+        closeGuestPicker();
+      }
+    }
+  });
+
+  btnAbout?.addEventListener('click', () => { closeGuestPicker(); openAboutModal(); });
   btnAboutClose?.addEventListener('click', closeAboutModal);
   aboutModal?.addEventListener('click', (e) => {
     if (e.target === aboutModal) closeAboutModal();
@@ -118,14 +189,29 @@ function init() {
     const preset = btn.dataset.preset;
     if (preset === 'morning') { clockDateInput.value = curDate; clockTimeInput.value = '08:00'; }
     else if (preset === 'afternoon') { clockDateInput.value = curDate; clockTimeInput.value = '14:30'; }
-    else if (preset === 'evening') { clockDateInput.value = curDate; clockTimeInput.value = '19:30'; }
-    else if (preset === 'night') { clockDateInput.value = curDate; clockTimeInput.value = '23:00'; }
-    else if (preset === 'xmas') { clockDateInput.value = `${year}-12-25`; clockTimeInput.value = '10:30'; }
+    else if (preset === 'sunset') { clockDateInput.value = curDate; clockTimeInput.value = '17:15'; }
+    else if (preset === 'night') { clockDateInput.value = curDate; clockTimeInput.value = '22:30'; }
+    else if (preset === 'xmas') { clockDateInput.value = `${year}-12-25`; clockTimeInput.value = '14:30'; }
+  });
+
+  clockWeatherBtnsEl?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-weather]');
+    if (!btn || !atmosphere) return;
+    const wMode = btn.dataset.weather;
+    atmosphere.setWeatherMode(wMode);
+    global.BiddyBoo.app?.world?.syncWallClock();
+    syncClockModalPreview();
+    if (wMode === 'rain' || wMode === 'snow') {
+      soundFx.playRainPatter?.({ forced: true });
+    } else {
+      soundFx.playTidySparkle?.({ forced: true });
+    }
   });
 
   btnClockApply?.addEventListener('click', () => {
     if (!houseClock || !clockDateInput?.value || !clockTimeInput?.value) return;
     if (houseClock.setFromInputs(clockDateInput.value, clockTimeInput.value)) {
+      atmosphere?.syncFromClock(true);
       global.BiddyBoo.app?.world?.syncWallClock();
       syncClockModalPreview();
       soundFx.playPortalOpen?.({ forced: true });
@@ -137,6 +223,7 @@ function init() {
   btnClockRevert?.addEventListener('click', () => {
     if (!houseClock) return;
     houseClock.resetToLive();
+    atmosphere?.setWeatherMode('auto');
     global.BiddyBoo.app?.world?.syncWallClock();
     const snap = houseClock.getSnapshot();
     if (clockDateInput) clockDateInput.value = snap.inputDate;
@@ -149,7 +236,8 @@ function init() {
 
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
-      if (clockModal && !clockModal.hidden) closeClockModal();
+      if (guestPickerPopover && !guestPickerPopover.hidden) closeGuestPicker();
+      else if (clockModal && !clockModal.hidden) closeClockModal();
       else if (aboutModal && !aboutModal.hidden) closeAboutModal();
     }
   });
@@ -584,7 +672,20 @@ function init() {
     }
   });
 
-  global.BiddyBoo.app = { world, sim, houseClock, panToStageX, openAboutModal, closeAboutModal, openClockModal, closeClockModal };
+  // Attach UK Day/Night & British Weather renderer to outdoor + house window canvases!
+  if (atmosphere) {
+    atmosphere.attachDOM({
+      outdoorCanvas: outdoorWeatherCanvas,
+      windowCanvas: world.windowWeatherCanvas,
+    });
+    atmosphere.onChange(() => world.syncWallClock());
+  }
+
+  global.BiddyBoo.app = {
+    world, sim, houseClock, atmosphere,
+    panToStageX, openAboutModal, closeAboutModal, openClockModal, closeClockModal,
+    openGuestPicker, closeGuestPicker,
+  };
 
   // Optional screenshot / showcase demo modes for quick inspection!
   const demoMode = urlParams.get('demo');
@@ -1145,6 +1246,65 @@ function init() {
     }
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'night_rain') {
+    // Showcase Starry UK Night + British Rain + Quirky Queen Rani turning back at the open Kitchen Back Door!
+    sim._introDoorTimer = 0;
+    document.body.classList.add('atm-instant');
+    houseClock?.setCustomDateTime('2026-11-29T22:30');
+    atmosphere?.setWeatherMode('rain');
+    world.syncWallClock();
+    world.setDoorOpen('back', true);
+    sim.kandy.x = 192; sim.kandy.y = 656; sim.kandy.scale = ROOM.depthScale(656);
+    sim.kandy.facing = -1; sim.kandy.posture = 'open_door'; sim.kandy.mood = 'laugh';
+    sim.kandy.state = 'action'; sim.kandy.stateTimer = 15;
+    sim.kandy.setSpeech('Haha classic Rani! Too wet! 😂🌧️');
+    sim.kandy.setStatus('Laughing as Rani refuses the rain!');
+    sim.cats.rani.x = 114; sim.cats.rani.y = 656; sim.cats.rani.scale = ROOM.depthScale(656);
+    sim.cats.rani.facing = -1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'spook';
+    sim.cats.rani.state = 'action'; sim.cats.rani.stateTimer = 15;
+    sim.cats.rani.setSpeech('Rain?! No chance, Kandy! 👑🌧️');
+    sim.cats.rani.setStatus('Refused British rain! Turning back! 🌧️');
+    world.spawnBurst(78, 622, 'NOPE! 🌧️', '#cfe9ff');
+    atmosphere?.renderWeather(0.05);
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'snow_rani') {
+    // Showcase Festive Snowy Winter Afternoon + Queen Rani refusing snowy Front Door!
+    sim._introDoorTimer = 0;
+    document.body.classList.add('atm-instant');
+    houseClock?.setCustomDateTime('2026-12-25T14:30');
+    atmosphere?.setWeatherMode('snow');
+    world.syncWallClock();
+    world.setDoorOpen('front', true);
+    sim.kandy.x = 1044; sim.kandy.y = 612; sim.kandy.scale = ROOM.depthScale(612);
+    sim.kandy.facing = 1; sim.kandy.posture = 'open_door'; sim.kandy.mood = 'laugh';
+    sim.kandy.state = 'action'; sim.kandy.stateTimer = 15;
+    sim.kandy.setSpeech('Too snowy for Her Majesty! 😂❄️');
+    sim.kandy.setStatus('Laughing as Rani refuses the snow!');
+    sim.cats.rani.x = 1106; sim.cats.rani.y = 602; sim.cats.rani.scale = ROOM.depthScale(602);
+    sim.cats.rani.facing = 1; sim.cats.rani.posture = 'sit'; sim.cats.rani.mood = 'spook';
+    sim.cats.rani.state = 'action'; sim.cats.rani.stateTimer = 15;
+    sim.cats.rani.setSpeech('Snow?! Freeze my tiara?! NO! ❄️👑');
+    sim.cats.rani.setStatus('Refused snowy weather! Turning back! ❄️');
+    world.spawnBurst(1148, 566, 'BRRR! ❄️', '#d8f3ff');
+    atmosphere?.renderWeather(0.05);
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'sunset_clear') {
+    // Showcase Golden UK Sunset lighting across garden, street & cosy living room!
+    sim._introDoorTimer = 0;
+    document.body.classList.add('atm-instant');
+    houseClock?.setCustomDateTime('2026-07-18T20:45');
+    atmosphere?.setWeatherMode('clear');
+    world.syncWallClock();
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+  } else if (demoMode === 'guests_popover') {
+    // Showcase the B.3 Invite a Guest Quick-Picker Popover open cleanly!
+    sim._introDoorTimer = 0;
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
+    openGuestPicker();
   }
 
   // Silky 60 FPS loop
@@ -1152,6 +1312,7 @@ function init() {
   function tick(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTime) / 1000));
     lastTime = now;
+    atmosphere?.update(dt);
     world.update(dt);
     sim.update(dt);
     requestAnimationFrame(tick);

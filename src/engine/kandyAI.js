@@ -420,9 +420,18 @@ class KandyActor {
       this.sim.soundFx.playDoorOpen({ forced: true });
 
       if (dir === 'out') {
-        this.setSpeech('After you, my favourite! 👑');
-        this.setStatus(`Opening ${doorLabel} for Rani!`);
-        this.sim.onKandyOpenedDoorForRani(door, 'out');
+        const res = this.sim.onKandyOpenedDoorForRani(door, 'out');
+        if (res === 'weather_turnback') {
+          const isSnow = global.BiddyBoo.atmosphere?.getState().weather === 'snow';
+          this.doorRequest.weatherTurnback = true;
+          this.mood = 'laugh';
+          this.doorServiceTimer = 1.85;
+          this.setSpeech(isSnow ? 'Too snowy for Her Majesty! 😂❄️' : 'Haha classic Rani! Too wet! 😂🌧️');
+          this.setStatus(isSnow ? 'Laughing as Rani refuses the snow!' : 'Laughing as Rani refuses the rain!');
+        } else {
+          this.setSpeech('After you, my favourite! 👑');
+          this.setStatus(`Opening ${doorLabel} for Rani!`);
+        }
       } else {
         this.setSpeech('Welcome back, my favourite ♥');
         this.setStatus(`Letting Rani back in!`);
@@ -450,7 +459,9 @@ class KandyActor {
       this.doorServiceTimer = 1.3;
       this.posture = 'stand';
       this.mood = 'fond';
-      this.setSpeech(req?.dir === 'out' ? "Don't go far, Rani!" : "Rani's my favourite ♥");
+      this.setSpeech(req?.weatherTurnback
+        ? 'Staying warm indoors, princess! ♥'
+        : (req?.dir === 'out' ? "Don't go far, Rani!" : "Rani's my favourite ♥"));
       this.setStatus('Closed the door for Rani');
       this._dirtyPose = true;
     } else if (this.doorServiceStage === 'closing' && this.doorServiceTimer <= 0) {
