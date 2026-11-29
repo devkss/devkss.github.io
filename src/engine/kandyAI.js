@@ -563,7 +563,7 @@ class KandyActor {
   // =========================================================================
   // MILO POOP CLEANUP: FOLLOW MILO -> BAG IN GREEN POO BAG -> DROP IN KITCHEN BIN! (V1.20)
   // =========================================================================
-  startPoopCleanup(poopX, poopY, onBagged = null, onDone = null, miloX = null) {
+  startPoopCleanup(poopX, poopY, onBagged = null, onDone = null, miloX = null, directToPoop = false) {
     const downstairsReady = this.visible
       && this.state !== 'upstairs'
       && this.state !== 'stairs_up'
@@ -572,12 +572,13 @@ class KandyActor {
       && this.state !== 'hosting_visitor'
       && this.state !== 'drunk_wander';
 
+    const skipReact = Boolean(directToPoop) || !downstairsReady;
     this.poopCleanupTask = {
-      stage: downstairsReady ? 'react_yelp' : 'to_poop',
+      stage: skipReact ? 'to_poop' : 'react_yelp',
       poopX,
       poopY,
       miloX,
-      timer: downstairsReady ? 1.15 : 0,
+      timer: skipReact ? 0 : 1.15,
       dropped: false,
       onBagged,
       onDone,
@@ -946,9 +947,25 @@ class KandyActor {
   // =========================================================================
   // KANDY'S AUTONOMOUS DAILY ACTIVITIES & LOVING PET INTERACTIONS
   // =========================================================================
+  // Click-to-clean or automatic follow-up helper if Milo's steaming poop is still waiting on the floor! (V1.23)
+  cleanUpActivePoopNow() {
+    const p = this.sim.world.activePoop;
+    if (!p || this.poopCleanupTask) return false;
+    if (this.state === 'door_service' || this.state === 'hosting_visitor' || this.state === 'drunk_wander') return false;
+    this.startPoopCleanup(p.x, p.y, null, null, null, true);
+    return true;
+  }
+
   pickNextBehavior() {
     if (this.doorRequest) {
       this._executeDoorService();
+      return;
+    }
+
+    // Poop stays on the floor until Kandy bags it into a green poo bag & drops it in the kitchen pedal bin! (V1.23)
+    if (this.sim.world.hasActivePoop?.() && !this.poopCleanupTask) {
+      const p = this.sim.world.activePoop;
+      this.startPoopCleanup(p.x, p.y, null, null, null, true);
       return;
     }
 

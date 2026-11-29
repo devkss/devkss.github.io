@@ -287,31 +287,42 @@ function renderGavinSVG(pose = {}) {
       ${renderGavinArm(92, torsoY + 14, 86 + s * 10, torsoY + 46, 90 + s * 22, torsoY + 72, false)}
     `;
     speechY = headY - 56;
-  } else if (posture === 'party_drink_smoke') {
-    // Dancing to the disco beat with a frothy pint glass in one hand & a smoking cigarette in the other!!
-    const beat = Math.sin(phase * 4.4);
-    const bounce = Math.abs(beat) * 11;
-    const sway = beat * 8;
-    const torsoY = 108 - bounce;
-    const headY = 74 - bounce;
-    const cigHx = 66 + beat * 8;
-    const cigHy = torsoY + 28 - Math.max(0, -beat) * 18;
-    const smokeOff = (phase * 16) % 26;
+  } else if (posture === 'party_drink_smoke' || posture === 'party_watch_drink') {
+    // V1.23: Gavin LOVES the music but CAN'T dance!
+    // Stands chilled & planted (shades on!), gentle head-nod & subtle toe-tap while watching Kandy & the cats dance,
+    // casually sipping his frothy pint & puffing his cigarette with rising smoke wisps!
+    const nod = Math.sin(phase * 3.1) * 3.2;
+    const pintLift = Math.sin(phase * 1.6) * 6.5;
+    const puff = Math.max(0, Math.sin(phase * 1.5 - 0.8));
+    const toeTap = Math.max(0, Math.sin(phase * 3.8)) * 5.5;
+    const torsoY = 109 + breath * 0.4;
+    const headY = 75 + breath * 0.4;
+    const cigHx = 74 + puff * 18;
+    const cigHy = torsoY + 26 - puff * 26;
+    const smokeOff = (phase * 15) % 26;
 
     bodySvg = `
-      <ellipse cx="110" cy="297" rx="${(40 - bounce * 0.4).toFixed(1)}" ry="7.5" fill="${OUTLINE}" opacity="0.22"/>
-      ${renderGavinArm(124 + sway * 0.4, torsoY + 14, 156, torsoY + 14 - Math.max(0, beat) * 14, 174, torsoY - 10 - Math.max(0, beat) * 20, true, 'pint', beat * 12)}
-      <ellipse cx="${(110 + sway * 0.3).toFixed(1)}" cy="${(198 - bounce * 0.4).toFixed(1)}" rx="23" ry="12" fill="${GAVIN_PALETTE.jeans}" stroke="${OUTLINE}" stroke-width="2.4"/>
-      ${renderGavinLeg(118 + sway * 0.3, 198 - bounce * 0.4, 132, 246, 134, 294 - Math.max(0, beat) * 8, true)}
-      ${renderGavinLeg(100 + sway * 0.3, 198 - bounce * 0.4, 88, 246, 86, 294 - Math.max(0, -beat) * 8, false)}
-      ${renderGavinShirtTorso(110 + sway * 0.5, torsoY, sway * 0.9)}
-      ${renderGavinHead({ cx: 112 + sway * 0.7, cy: headY, tilt: sway * 1.2, mood: 'laugh' })}
-      ${renderGavinArm(92 + sway * 0.4, torsoY + 14, 70, torsoY + 38, cigHx, cigHy, false, 'cigarette')}
-      <!-- Curling cartoon smoke wisps rising from cigarette -->
-      <g fill="none" stroke="#dde3eb" stroke-width="2.4" stroke-linecap="round" opacity="0.78">
+      <ellipse cx="110" cy="297" rx="39" ry="7.5" fill="${OUTLINE}" opacity="0.22"/>
+      <!-- Far arm calmly holding frothy pint glass (gentle celebratory sip/toast while watching!) -->
+      ${renderGavinArm(124, torsoY + 14, 154, torsoY + 24 - pintLift * 0.4, 170, torsoY + 4 - pintLift, true, 'pint', -4 + pintLift * 0.8)}
+      <ellipse cx="110" cy="199" rx="23" ry="12" fill="${GAVIN_PALETTE.jeans}" stroke="${OUTLINE}" stroke-width="2.4"/>
+      <!-- Grounded, planted non-dancer legs (zero jumping — just a relaxed subtle foot-tap to the music!) -->
+      ${renderGavinLeg(118, 199, 124, 247, 128, 294, true, -toeTap)}
+      ${renderGavinLeg(100, 199, 95, 247, 90, 294, false, 0)}
+      <!-- Cool relaxed lean-back striped shirt torso -->
+      ${renderGavinShirtTorso(108, torsoY, -5.0)}
+      <!-- Amused nodding head with dark shades STILL ON watching Kandy & cats boogie! -->
+      ${renderGavinHead({ cx: 109, cy: headY, tilt: -3.5 + nod, mood: 'laugh' })}
+      <!-- Near arm casually puffing cigarette -->
+      ${renderGavinArm(90, torsoY + 14, 72, torsoY + 42 - puff * 8, cigHx, cigHy, false, 'cigarette')}
+      <!-- Curling cartoon smoke wisps rising cleanly from cigarette -->
+      <g fill="none" stroke="#dde3eb" stroke-width="2.4" stroke-linecap="round" opacity="0.82">
         <path d="M ${(cigHx + 22).toFixed(1)},${(cigHy - 10 - smokeOff * 0.65).toFixed(1)}
-                 Q ${(cigHx + 28).toFixed(1)},${(cigHy - 20 - smokeOff * 0.65).toFixed(1)}
-                   ${(cigHx + 21).toFixed(1)},${(cigHy - 30 - smokeOff * 0.65).toFixed(1)}"/>
+                 Q ${(cigHx + 29).toFixed(1)},${(cigHy - 20 - smokeOff * 0.65).toFixed(1)}
+                   ${(cigHx + 21).toFixed(1)},${(cigHy - 31 - smokeOff * 0.65).toFixed(1)}"/>
+        <path d="M ${(cigHx + 26).toFixed(1)},${(cigHy - 18 - ((smokeOff + 13) % 26) * 0.55).toFixed(1)}
+                 Q ${(cigHx + 32).toFixed(1)},${(cigHy - 26 - ((smokeOff + 13) % 26) * 0.55).toFixed(1)}
+                   ${(cigHx + 25).toFixed(1)},${(cigHy - 35 - ((smokeOff + 13) % 26) * 0.55).toFixed(1)}" opacity="0.58"/>
       </g>
     `;
     speechY = headY - 56;

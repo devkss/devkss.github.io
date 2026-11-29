@@ -630,50 +630,134 @@ body[data-time-phase="night"] .kitchen-disco-glow {
   50% { opacity: 0.92; transform: scale(1.06); }
 }
 
+/* Seamless V1.23 Living-Room Wall Remodel Patches (never alters master_background.png!) */
+.wall-remodel-patch {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.wall-patch-old-tv-cards {
+  left: 650px;
+  top: 282px;
+  width: 205px;
+  height: 140px;
+}
+
+.wall-patch-photos {
+  left: 1009px;
+  top: 251px;
+  width: 114px;
+  height: 115px;
+  background: linear-gradient(90deg, #ece8d5 0%, #f1e9ce 55%, #f4eacc 100%);
+  border-radius: 3px;
+}
+
+.trading-card-wall-frame {
+  position: absolute;
+  left: 1018px;
+  top: 253px;
+  width: 96px;
+  height: 112px;
+  pointer-events: none;
+  z-index: 4;
+  filter: drop-shadow(0 3px 3px rgba(43, 30, 21, 0.28));
+}
+
+/* Large Front-Facing Flat-Screen Wall TV in Old Trading Card Space (V1.23) */
 .tv-screen-overlay {
   position: absolute;
-  left: 760px;
-  top: 343px;
-  width: 62px;
-  height: 59px;
-  transform: skewY(9deg);
-  border-radius: 3px;
+  left: 655px;
+  top: 306px;
+  width: 152px;
+  height: 98px;
+  padding: 5px;
+  border-radius: 7px;
+  background: linear-gradient(180deg, #323746 0%, #1d202b 100%);
+  border: 2.5px solid var(--ink);
+  box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 22px rgba(120, 200, 255, 0.34);
   overflow: hidden;
   pointer-events: auto;
   cursor: pointer;
   touch-action: manipulation;
-  background: #141c2c;
-  box-shadow: 0 0 18px rgba(120, 200, 255, 0.36);
-  transition: opacity 0.25s ease, box-shadow 0.25s ease;
+  z-index: 6;
+  transition: box-shadow 0.25s ease, transform 0.16s ease;
+}
+
+.tv-screen-overlay:hover {
+  transform: scale(1.018);
+}
+
+.tv-bezel-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  overflow: hidden;
+  background: linear-gradient(155deg, #1b2230 0%, #0f141e 100%);
+  border: 1.5px solid #12151e;
+}
+
+.tv-bezel-inner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0) 36%);
+}
+
+.tv-power-led {
+  position: absolute;
+  right: 7px;
+  bottom: 2px;
+  width: 5px;
+  height: 3px;
+  border-radius: 99px;
+  background: #4fe078;
+  box-shadow: 0 0 5px #4fe078;
+  pointer-events: none;
 }
 
 .tv-screen-overlay.tv-off {
-  opacity: 0.14;
-  box-shadow: none;
+  box-shadow: 0 4px 0 rgba(43, 30, 21, 0.20);
+}
+
+.tv-screen-overlay.tv-off .tv-power-led {
+  background: #e04848;
+  box-shadow: 0 0 4px rgba(224, 72, 72, 0.7);
 }
 
 .tv-screen-overlay.tv-off .tv-channel-svg {
   opacity: 0;
 }
 
+.tv-screen-overlay.tv-off .tv-bars {
+  opacity: 0.2;
+}
+
 .tv-screen-overlay[data-channel="football"] {
-  box-shadow: 0 0 20px rgba(82, 232, 118, 0.42);
+  box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 24px rgba(82, 232, 118, 0.44);
 }
 .tv-screen-overlay[data-channel="superheroes"] {
-  box-shadow: 0 0 22px rgba(185, 115, 255, 0.48);
+  box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 26px rgba(185, 115, 255, 0.48);
 }
 .tv-screen-overlay[data-channel="action"] {
-  box-shadow: 0 0 22px rgba(255, 152, 62, 0.46);
+  box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 26px rgba(255, 152, 62, 0.48);
 }
 .tv-screen-overlay[data-channel="cat_tv"] {
-  box-shadow: 0 0 20px rgba(112, 214, 255, 0.46);
+  box-shadow: 0 5px 0 rgba(43, 30, 21, 0.22), 0 0 24px rgba(112, 214, 255, 0.46);
+}
+
+.tv-channel-mount {
+  position: absolute;
+  inset: 0;
 }
 
 .tv-channel-svg {
   width: 100%;
   height: 100%;
   display: block;
-  transition: opacity 0.2s ease;
+  transition: opacity 0.22s ease;
 }
 
 /* Crisp TV channel cartoon micro-animations! */

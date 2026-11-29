@@ -1,6 +1,17 @@
-# www.biddyboo.co.uk 🐾 (`V1.22`)
+# www.biddyboo.co.uk 🐾 (`V1.23`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
+
+## What's New in V1.23
+- **Gavin Loves Music, Can't Dance (`party_watch_drink`)**:
+  - Updated **Gavin's** Kitchen Disco animation and dialogue! While **Kandy**, **Rani**, and **Billie** boogie up a storm, Gavin stands chilled with his shades on, doing a relaxed head-nod & subtle toe-tap while drinking his frothy pint and puffing his cigarette — proclaiming `"Love this tune — I'm no dancer tho! 🍻🕶️"` and `"Two left feet mate — I'll drink & watch! 🍺🚬"` before getting tipsy and crawling home!
+- **Milo Open-Floor Poop Spots + Persistent Cleanup**:
+  - Relocated all of Milo's house poop spots strictly onto wide-open sunlit living-room floorboards (completely away from the kitchen cat bowls!).
+  - Milo's steaming poop now **remains on the floor until Kandy actually scoops it into a green poo bag and drops it in the kitchen pedal bin** — even if interrupted mid-way by a visitor or Rani's door service (plus you can click a lingering poop to call Kandy straight over!).
+- **Relocated Trading Card Display & New Larger Widescreen Flat-Screen Wall TV**:
+  - Seamlessly removed the small photos next to the action-figure shelf (never touching `assets/master_background.png`!) and mounted the glowing **Marvel Trading Card Display** (plus double-click **Marvel Card Vault** portal and Kandy's card-admiring spot!) cleanly in that space.
+  - Erased the old tiny angled TV under the stairs and mounted a **3.9× larger front-facing widescreen flat-screen TV** (`152×98px`) in the old trading card space — complete with upgraded widescreen animated scenes for **Football**, **Superheroes vs Doctor Doom**, **Action Film**, and **Cat TV**!
+  - Added a **TV Keep-Clear Obstacle Guard** to `speechLayout.js` so Kandy & Max's gaming/movie speech bubbles frame the sides cleanly and NEVER hide the TV picture!
 
 ## What's New in V1.22
 - **Milo's Own Turquoise Food Bowl (50/50 Hungry Choice)**:

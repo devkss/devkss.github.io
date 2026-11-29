@@ -156,11 +156,11 @@ const CHARACTER_STUDIO_META = {
   gavin: {
     group: 'Special Visitor',
     ageRole: "Kandy's 59yo Best Friend",
-    postures: ['stand', 'walk', 'party_drink_smoke', 'drunk_sway', 'drunk_crawl'],
+    postures: ['stand', 'walk', 'party_watch_drink', 'party_drink_smoke', 'drunk_sway', 'drunk_crawl'],
     moods: ['laugh', 'happy', 'drunk'],
     props: ['', 'pint'],
     editablePalette: [],
-    relationships: ['👓 Best mate to Kandy (Kitchen Disco & pints!)', '👑👼 Rani & Billie dance on hind legs with him', '🎀👼 Milo & Raja hide from loud disco music', '🕶️ Dark sunglasses NEVER come off!'],
+    relationships: ['👓 Best mate to Kandy — loves music, proclaims he can’t dance & watches drinking/smoking!', '👑👼 Watches Rani & Billie boogie on their hind legs', '🎀👼 Milo & Raja hide from loud disco music', '🕶️ Dark sunglasses NEVER come off!'],
   },
   maggie: {
     group: 'Special Visitor',
@@ -323,7 +323,8 @@ const DEFAULT_DIALOGUES = [
 
   // --- GAVIN ---
   { id: 'gv_arrive', actor: 'gavin', category: 'Kitchen Disco', context: 'Starting loud disco music & lights', original: 'TURN THE TUNES UP!! 🎶🕶️', reply: 'Kandy: "KITCHEN DISCO TIME!! 🍻🕺"', sfx: 'disco_bar', pairKey: 'KITCHEN DISCO TIME!! 🍻🕺', pairActor: 'kandy' },
-  { id: 'gv_cheers', actor: 'gavin', category: 'Kitchen Disco', context: 'Drinking pints & dancing with cats', original: 'LOOK AT BILLIE & RANI GO!! 😂🎶', reply: 'Kandy: "BEST DISCO EVER!! 🕺🍻"', sfx: 'clink_cheers', pairKey: 'BEST DISCO EVER!! 🕺🍻', pairActor: 'kandy' },
+  { id: 'gv_no_dancer', actor: 'gavin', category: 'Kitchen Disco', context: 'Proclaiming he is no dancer while watching Kandy & cats boogie', original: "Love this tune — I'm no dancer tho! 🍻🕶️", reply: 'Kandy: "Leave the dancing to me & the cats, Gav!! 🕺🍻"', sfx: 'clink_cheers', pairKey: 'Leave the dancing to me & the cats, Gav!! 🕺🍻', pairActor: 'kandy' },
+  { id: 'gv_cheers', actor: 'gavin', category: 'Kitchen Disco', context: 'Drinking & smoking while watching Rani & Billie dance', original: "LOOK AT BILLIE & RANI GO!! Wish I could dance! 😂🎶", reply: 'Kandy: "Show Gav how it\'s done, cats!! 🕺✨"', sfx: 'clink_cheers', pairKey: "Show Gav how it's done, cats!! 🕺✨", pairActor: 'kandy' },
   { id: 'gv_drunk', actor: 'gavin', category: 'Drunk Finale', context: 'Getting hammered with spinning stars', original: "Whoa... I'm hammered! *hic* 🕶️", reply: 'Kandy: "One pint too many... *hic* 😵‍💫"', sfx: 'hiccup', pairKey: 'One pint too many... *hic* 😵‍💫', pairActor: 'kandy' },
   { id: 'gv_crawl', actor: 'gavin', category: 'Drunk Finale', context: 'Crawling on hands & knees out door', original: 'Crawling home... *hic* 🕶️', reply: 'Kandy: "Mind the step, Gav! *hic* 🍺"', sfx: 'hiccup', pairKey: 'Mind the step, Gav! *hic* 🍺', pairActor: 'kandy' },
 
@@ -393,7 +394,7 @@ const DEFAULT_BUILTIN_ACTIONS = [
   { id: 'lacy_hi5', actor: 'lacy', name: 'Front-Door High Five', weight: 10, duration: 3.2, posture: 'high_five', mood: 'happy', spotId: 'front_door_service', status: 'High-fiving Kandy at the door! 🙌', speech: 'High five, Kandy!! 🙌', sfx: 'high_five', builtin: true, visitorScene: true },
   { id: 'lacy_lego', actor: 'lacy', name: 'Sofa LEGO Botanical Flower Build', weight: 10, duration: 15, posture: 'sofa_lego', mood: 'happy', spotId: 'sofa_maggie', status: 'Building a LEGO flower to take home! 🌷', speech: "Hope's such a wonderful kid! ♥", sfx: 'lego_click', builtin: true, visitorScene: true },
   { id: 'lacy_puzzle', actor: 'lacy', name: 'Sunny Floor Jigsaw Puzzle', weight: 10, duration: 15, posture: 'floor_puzzle', mood: 'laugh', spotId: 'living_center', status: 'Doing a jigsaw puzzle on the floor! 🧩', speech: 'Last piece... PUZZLE DONE!! 🎉', sfx: 'portal_open', builtin: true, visitorScene: true },
-  { id: 'gavin_disco', actor: 'gavin', name: 'Kitchen Disco — Pints & Smokes!', weight: 10, duration: 16, posture: 'party_drink_smoke', mood: 'laugh', spotId: 'living_center', status: 'Kitchen Disco dancing & drinking! 🍻🪩', speech: 'TURN THE TUNES UP!! 🎶🕶️', sfx: 'disco_bar', builtin: true, visitorScene: true },
+  { id: 'gavin_disco', actor: 'gavin', name: 'Kitchen Disco — Watches (No Dancer!)', weight: 10, duration: 16, posture: 'party_watch_drink', mood: 'laugh', spotId: 'living_center', status: 'Watching Kandy & cats dance (drinking & smoking!)', speech: "Love this tune — I'm no dancer tho! 🍻🕶️", sfx: 'disco_bar', builtin: true, visitorScene: true },
   { id: 'gavin_crawl', actor: 'gavin', name: 'Hilarious Drunk Crawl Home', weight: 10, duration: 6, posture: 'drunk_crawl', mood: 'drunk', spotId: 'front_door_service', status: 'Crawling home drunk (shades on!) 🕶️', speech: 'Crawling home... *hic* 🕶️', sfx: 'hiccup', builtin: true, visitorScene: true },
   { id: 'maggie_tea', actor: 'maggie', name: 'Kitchen Kettle Tea (Holding Milo)', weight: 10, duration: 6, posture: 'make_tea', mood: 'happy', spotId: 'kitchen_tea', status: 'Popping the kettle on (holding Milo!) ☕', speech: "Kettle's on for tea! ☕", sfx: 'coffee_brew', builtin: true, visitorScene: true },
   { id: 'maggie_sofa', actor: 'maggie', name: 'Sofa Feet Up — New Kitchen Chat', weight: 10, duration: 18, posture: 'sofa_feet_up', mood: 'laugh', spotId: 'sofa_maggie', status: 'Gushing about her new expensive kitchen! ✨', speech: 'Italian quartz worktops & black taps!! 😍', sfx: 'portal_open', builtin: true, visitorScene: true },

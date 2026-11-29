@@ -150,10 +150,66 @@ class RoomWorld {
         <div class="disco-spots"></div>
       </div>
 
-      <!-- Animated 4-Channel Cartoon TV Screen under the stairs (Action, Football, Superheroes, Cat TV!) -->
+      <!-- Seamless V1.23 Wall Remodel: Erase old trading cards & old small angled TV (keeping stair beam crisp!) -->
+      <div class="wall-remodel-patch wall-patch-old-tv-cards" id="oldTvCardsWallPatch" aria-hidden="true">
+        <svg viewBox="650 282 205 140" width="205" height="140" style="display:block;overflow:visible;">
+          <defs>
+            <linearGradient id="livingWallCream" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#ebe7d4"/>
+              <stop offset="55%" stop-color="#eee8d2"/>
+              <stop offset="100%" stop-color="#f1e9ce"/>
+            </linearGradient>
+          </defs>
+          <!-- Clean cream wall over old trading card frame (655..761, 286..416) -->
+          <rect x="653" y="286" width="110" height="131" rx="2" fill="url(#livingWallCream)"/>
+          <!-- Clean cream wall over old tiny angled TV strictly below the white diagonal stair beam -->
+          <polygon points="755,288 852,416 852,421 755,421" fill="url(#livingWallCream)"/>
+          <!-- Subtle warm underside shadow directly beneath the diagonal white stair beam -->
+          <polygon points="759,283 854,408 848,415 755,292" fill="#d8cfb8" opacity="0.52"/>
+          <!-- Crisp redrawn white diagonal stair beam underside edge where old TV bezel overlapped -->
+          <polygon points="761,282 775,282 855,387 855,408" fill="#f7f5ee"/>
+          <line x1="761" y1="282" x2="855" y2="407" stroke="${OUTLINE}" stroke-width="2.4" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <!-- Seamless V1.23 Wall Remodel: Remove old photos next to figure shelf & mount Relocated Marvel Trading Card Display! -->
+      <div class="wall-remodel-patch wall-patch-photos" id="photosWallPatch" aria-hidden="true"></div>
+      <div class="trading-card-wall-frame" id="tradingCardWallFrame" aria-hidden="true">
+        <svg viewBox="0 0 96 112" width="96" height="112" style="display:block;">
+          <!-- Dark charcoal bevelled cel-shaded display cabinet -->
+          <rect x="2" y="2" width="92" height="108" rx="4" fill="#322d34" stroke="${OUTLINE}" stroke-width="2.6"/>
+          <rect x="7" y="7" width="82" height="98" rx="2" fill="#1e1c24" stroke="${OUTLINE}" stroke-width="1.6"/>
+          <!-- 4x3 Grid of 12 vivid glowing Marvel Holo Trading Cards! -->
+          <!-- Row 1 -->
+          <g stroke="${OUTLINE}" stroke-width="1.2">
+            <rect x="11" y="11" width="16" height="27" rx="1.5" fill="#4aa8f0"/><rect x="13" y="14" width="12" height="14" fill="#d7f3ff" stroke="none"/><rect x="15" y="16" width="8" height="10" rx="1" fill="#e03a4b" stroke="none"/>
+            <rect x="31" y="11" width="16" height="27" rx="1.5" fill="#a263eb"/><rect x="33" y="14" width="12" height="14" fill="#efe0ff" stroke="none"/><circle cx="39" cy="21" r="4.2" fill="#68e37b" stroke="none"/>
+            <rect x="51" y="11" width="16" height="27" rx="1.5" fill="#f5b83d"/><rect x="53" y="14" width="12" height="14" fill="#fff4c4" stroke="none"/><polygon points="59,15 63,24 55,24" fill="#d93232" stroke="none"/>
+            <rect x="71" y="11" width="16" height="27" rx="1.5" fill="#e04868"/><rect x="73" y="14" width="12" height="14" fill="#ffd9e2" stroke="none"/><circle cx="79" cy="21" r="4" fill="#3a86e8" stroke="none"/>
+            <!-- Row 2 -->
+            <rect x="11" y="42" width="16" height="27" rx="1.5" fill="#46c978"/><rect x="13" y="45" width="12" height="14" fill="#d7ffe6" stroke="none"/><rect x="15" y="47" width="8" height="9" rx="1" fill="#218c4a" stroke="none"/>
+            <rect x="31" y="42" width="16" height="27" rx="1.5" fill="#3bc4e8"/><rect x="33" y="45" width="12" height="14" fill="#d4f7ff" stroke="none"/><circle cx="39" cy="52" r="4.2" fill="#ff9f38" stroke="none"/>
+            <rect x="51" y="42" width="16" height="27" rx="1.5" fill="#e05646"/><rect x="53" y="45" width="12" height="14" fill="#ffe1d4" stroke="none"/><circle cx="59" cy="52" r="4.2" fill="#ffe156" stroke="none"/>
+            <rect x="71" y="42" width="16" height="27" rx="1.5" fill="#8f66f0"/><rect x="73" y="45" width="12" height="14" fill="#e6dcff" stroke="none"/><polygon points="79,46 83,56 75,56" fill="#46e8ff" stroke="none"/>
+            <!-- Row 3 -->
+            <rect x="11" y="73" width="16" height="27" rx="1.5" fill="#f08c42"/><rect x="13" y="76" width="12" height="14" fill="#ffebd4" stroke="none"/><circle cx="19" cy="83" r="4" fill="#a263eb" stroke="none"/>
+            <rect x="31" y="73" width="16" height="27" rx="1.5" fill="#52d68a"/><rect x="33" y="76" width="12" height="14" fill="#dcffeb" stroke="none"/><rect x="35" y="78" width="8" height="9" rx="1" fill="#e03a5a" stroke="none"/>
+            <rect x="51" y="73" width="16" height="27" rx="1.5" fill="#5698f0"/><rect x="53" y="76" width="12" height="14" fill="#dcecff" stroke="none"/><circle cx="59" cy="83" r="4" fill="#ffe156" stroke="none"/>
+            <rect x="71" y="73" width="16" height="27" rx="1.5" fill="#f05a98"/><rect x="73" y="76" width="12" height="14" fill="#ffdeec" stroke="none"/><polygon points="79,77 83,87 75,87" fill="#36c2e8" stroke="none"/>
+          </g>
+          <!-- Subtle diagonal glass reflection sheen across card cabinet -->
+          <polygon points="8,8 48,8 8,66" fill="#ffffff" opacity="0.10"/>
+          <polygon points="62,8 88,8 28,104 8,104" fill="#ffffff" opacity="0.06"/>
+        </svg>
+      </div>
+
+      <!-- Large Front-Facing Flat-Screen 4-Channel Cartoon Wall TV (Action, Football, Superheroes, Cat TV! V1.23) -->
       <div class="tv-screen-overlay" id="tvOverlay" data-channel="action" title="Click to change TV channel or switch off! 📺">
-        <div class="tv-channel-mount" id="tvChannelMount"></div>
-        <div class="tv-bars"></div>
+        <div class="tv-bezel-inner">
+          <div class="tv-channel-mount" id="tvChannelMount"></div>
+          <div class="tv-bars"></div>
+        </div>
+        <span class="tv-power-led" aria-hidden="true"></span>
       </div>
 
       <!-- PC Monitor overlay (shows funny cat-typed gibberish when a cat sits on the desk!) -->
@@ -261,17 +317,17 @@ class RoomWorld {
       const order = ['action', 'football', 'superheroes', 'cat_tv'];
       if (!this.tvOn) {
         this.setTvOn(true, 'action');
-        this.spawnBurst(792, 378, 'ACTION FILM! 💥', '#ffd094');
+        this.spawnBurst(731, 296, 'ACTION FILM! 💥', '#ffd094');
       } else {
         const idx = order.indexOf(this.tvChannel);
         if (idx >= 0 && idx < order.length - 1) {
           const next = order[idx + 1];
           this.setTvOn(true, next);
           const labels = { football: 'FOOTBALL! ⚽', superheroes: 'MARVEL! 🦸', cat_tv: 'CAT TV! 🐦' };
-          this.spawnBurst(792, 378, labels[next] || 'CLICK!', '#a9e2ff');
+          this.spawnBurst(731, 296, labels[next] || 'CLICK!', '#a9e2ff');
         } else {
           this.setTvOn(false);
-          this.spawnBurst(792, 378, 'TV OFF', '#dce6f2');
+          this.spawnBurst(731, 296, 'TV OFF', '#dce6f2');
         }
       }
     });
@@ -721,6 +777,14 @@ class RoomWorld {
     el.style.left = `${(x - 23).toFixed(1)}px`;
     el.style.top = `${(y - 52).toFixed(1)}px`;
     el.style.zIndex = String(Math.round(y - 2));
+    el.style.pointerEvents = 'auto';
+    el.style.cursor = 'pointer';
+    el.title = "Milo's steaming poop — click to call Kandy with a green poo bag! 💩🛍️";
+    el.addEventListener('pointerdown', (e) => e.stopPropagation());
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      global.BiddyBoo.app?.sim?.kandy?.cleanUpActivePoopNow?.();
+    });
     this.propsLayer.appendChild(el);
 
     this.activePoop = { x, y, el };
@@ -878,132 +942,160 @@ class RoomWorld {
     if (!this.tvMountEl) return;
     let svg = '';
     if (channel === 'football') {
-      // Computer Football Game (West Ham claret/sky vs Man Utd red!) when gaming with Max!
-      svg = `<svg class="tv-channel-svg" viewBox="0 0 64 60" preserveAspectRatio="none">
-        <!-- Stadium crowd strip & scoreboard -->
-        <rect x="0" y="0" width="64" height="11" fill="#1b263b"/>
-        <rect x="4" y="2" width="56" height="7" rx="1.5" fill="#0d1422" stroke="#4fe078" stroke-width="0.7"/>
-        <text x="32" y="7.5" text-anchor="middle" font-size="5.3" font-weight="900" fill="#ffe156" font-family="Trebuchet MS, sans-serif">WHU 2-2 MUN</text>
-        <!-- Vivid striped football pitch -->
-        <rect x="0" y="11" width="64" height="49" fill="#2ea84b"/>
-        <rect x="0" y="11" width="16" height="49" fill="#37bd57" opacity="0.55"/>
-        <rect x="32" y="11" width="16" height="49" fill="#37bd57" opacity="0.55"/>
-        <!-- White touchlines, halfway line, center circle & goal boxes -->
-        <rect x="3" y="14" width="58" height="43" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.9"/>
-        <line x1="32" y1="14" x2="32" y2="57" stroke="#ffffff" stroke-width="1.1"/>
-        <circle cx="32" cy="35" r="7.5" fill="none" stroke="#ffffff" stroke-width="1.1"/>
-        <rect x="3" y="25" width="8" height="20" fill="none" stroke="#ffffff" stroke-width="1.1"/>
-        <rect x="53" y="25" width="8" height="20" fill="none" stroke="#ffffff" stroke-width="1.1"/>
-        <!-- West Ham claret/blue players vs Man Utd red players darting across pitch! -->
+      // Widescreen Computer Football Game (West Ham claret/sky vs Man Utd red!) when gaming with Max! (V1.23)
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 132 82" preserveAspectRatio="none">
+        <!-- Stadium crowd & vivid TV broadcast scoreboard -->
+        <rect x="0" y="0" width="132" height="15" fill="#172236"/>
+        <rect x="16" y="2.5" width="100" height="10" rx="2.5" fill="#0b1220" stroke="#4fe078" stroke-width="1"/>
+        <rect x="20" y="4.5" width="6" height="6" rx="1" fill="#7a2039" stroke="#7ec8f2" stroke-width="0.8"/>
+        <rect x="106" y="4.5" width="6" height="6" rx="1" fill="#e02424" stroke="#ffffff" stroke-width="0.8"/>
+        <text x="66" y="10" text-anchor="middle" font-size="7.4" font-weight="900" fill="#ffe156" font-family="Trebuchet MS, sans-serif">WHU  2 - 2  MUN</text>
+        <!-- Crisp widescreen mowed-stripe emerald football pitch -->
+        <rect x="0" y="15" width="132" height="67" fill="#2ea84b"/>
+        <rect x="0" y="15" width="22" height="67" fill="#37bd57" opacity="0.55"/>
+        <rect x="44" y="15" width="22" height="67" fill="#37bd57" opacity="0.55"/>
+        <rect x="88" y="15" width="22" height="67" fill="#37bd57" opacity="0.55"/>
+        <!-- White touchlines, center circle, penalty boxes & goal nets -->
+        <rect x="6" y="19" width="120" height="58" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="0.92"/>
+        <line x1="66" y1="19" x2="66" y2="77" stroke="#ffffff" stroke-width="1.3"/>
+        <circle cx="66" cy="48" r="11" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <circle cx="66" cy="48" r="1.4" fill="#ffffff"/>
+        <rect x="6" y="32" width="16" height="32" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <rect x="110" y="32" width="16" height="32" fill="none" stroke="#ffffff" stroke-width="1.3"/>
+        <rect x="2" y="40" width="4" height="16" fill="#e6f2ff" opacity="0.5" stroke="#ffffff" stroke-width="1"/>
+        <rect x="126" y="40" width="4" height="16" fill="#e6f2ff" opacity="0.5" stroke="#ffffff" stroke-width="1"/>
+        <!-- West Ham claret/sky players vs Man Utd red players darting across pitch! -->
         <g class="tv-player-a">
-          <circle cx="20" cy="28" r="3.4" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.2"/>
-          <circle cx="15" cy="43" r="3.4" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.2"/>
-          <circle cx="29" cy="46" r="3.4" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.2"/>
+          <circle cx="34" cy="36" r="4.6" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.5"/>
+          <circle cx="24" cy="59" r="4.6" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.5"/>
+          <circle cx="54" cy="61" r="4.6" fill="#7a2039" stroke="#7ec8f2" stroke-width="1.5"/>
+          <circle cx="14" cy="48" r="4.0" fill="#ffe156" stroke="#181818" stroke-width="1.2"/>
         </g>
         <g class="tv-player-b">
-          <circle cx="44" cy="27" r="3.4" fill="#e02424" stroke="#ffffff" stroke-width="1.2"/>
-          <circle cx="49" cy="42" r="3.4" fill="#e02424" stroke="#ffffff" stroke-width="1.2"/>
-          <circle cx="37" cy="22" r="3.4" fill="#e02424" stroke="#ffffff" stroke-width="1.2"/>
+          <circle cx="96" cy="35" r="4.6" fill="#e02424" stroke="#ffffff" stroke-width="1.5"/>
+          <circle cx="104" cy="58" r="4.6" fill="#e02424" stroke="#ffffff" stroke-width="1.5"/>
+          <circle cx="77" cy="31" r="4.6" fill="#e02424" stroke="#ffffff" stroke-width="1.5"/>
+          <circle cx="118" cy="48" r="4.0" fill="#46e8ff" stroke="#181818" stroke-width="1.2"/>
         </g>
         <!-- Animated bouncing black-and-white football -->
         <g class="tv-ball">
-          <circle cx="23" cy="36" r="2.9" fill="#ffffff" stroke="#181818" stroke-width="1.1"/>
-          <circle cx="23" cy="36" r="1.1" fill="#181818"/>
+          <circle cx="52" cy="48" r="3.9" fill="#ffffff" stroke="#181818" stroke-width="1.3"/>
+          <circle cx="52" cy="48" r="1.5" fill="#181818"/>
         </g>
       </svg>`;
     } else if (channel === 'superheroes') {
-      // Marvel Superheroes Fighting Doctor Doom when watching movies with Max!
-      svg = `<svg class="tv-channel-svg" viewBox="0 0 64 60" preserveAspectRatio="none">
+      // Widescreen Marvel Superheroes Fighting Doctor Doom when watching movies with Max! (V1.23)
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 132 82" preserveAspectRatio="none">
         <defs>
           <linearGradient id="tvHeroBg" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#190e3b"/>
-            <stop offset="55%" stop-color="#45196e"/>
-            <stop offset="100%" stop-color="#1c2a5e"/>
+            <stop offset="0%" stop-color="#170c38"/>
+            <stop offset="50%" stop-color="#481873"/>
+            <stop offset="100%" stop-color="#152659"/>
           </linearGradient>
         </defs>
-        <rect x="0" y="0" width="64" height="60" fill="url(#tvHeroBg)"/>
-        <!-- Cosmic speed lines & stars -->
-        <circle cx="12" cy="10" r="1.1" fill="#fff7b8"/><circle cx="34" cy="8" r="1.3" fill="#7ef2ff"/>
-        <circle cx="54" cy="13" r="1.2" fill="#fff7b8"/><circle cx="26" cy="50" r="1.1" fill="#ff94c8"/>
-        <!-- Crimson & Gold Superhero (Left) blasting energy beam -->
+        <rect x="0" y="0" width="132" height="82" fill="url(#tvHeroBg)"/>
+        <!-- Cosmic stars & battle horizon -->
+        <circle cx="18" cy="12" r="1.5" fill="#fff7b8"/><circle cx="52" cy="9" r="1.7" fill="#7ef2ff"/>
+        <circle cx="88" cy="14" r="1.4" fill="#fff7b8"/><circle cx="116" cy="10" r="1.6" fill="#ff94c8"/>
+        <circle cx="42" cy="70" r="1.3" fill="#fff7b8"/><circle cx="96" cy="72" r="1.4" fill="#7ef2ff"/>
+        <!-- Crimson & Gold Armoured Hero (Left) firing energy blast! -->
         <g class="tv-player-a">
-          <path d="M 5,45 L 11,26 L 21,28 L 16,49 Z" fill="#e02a2a" stroke="#181024" stroke-width="1.1"/>
-          <circle cx="15" cy="21" r="5" fill="#e02a2a" stroke="#181024" stroke-width="1.1"/>
-          <rect x="13" y="19" width="5" height="3" rx="1" fill="#ffe156"/>
-          <path d="M 10,27 L 2,38 L 9,40 Z" fill="#ffb82e"/>
+          <path d="M 12,62 L 22,34 L 38,37 L 31,68 Z" fill="#e02a2a" stroke="#181024" stroke-width="1.4"/>
+          <path d="M 19,37 L 4,54 L 18,56 Z" fill="#ffb82e" stroke="#181024" stroke-width="1.2"/>
+          <circle cx="30" cy="27" r="7.5" fill="#e02a2a" stroke="#181024" stroke-width="1.4"/>
+          <rect x="27" y="23.5" width="8.5" height="5.5" rx="1.5" fill="#ffe156"/>
+          <circle cx="33" cy="26" r="1.3" fill="#46e8ff"/>
+          <circle cx="31" cy="44" r="3.4" fill="#7ef2ff" stroke="#ffffff" stroke-width="1"/>
         </g>
-        <!-- Crackling cyan/gold clash energy beams! -->
-        <path class="tv-laser" d="M 21,30 L 31,26 L 35,33 L 45,28" fill="none" stroke="#5cf2ff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path class="tv-laser" d="M 22,33 L 33,36 L 44,31" fill="none" stroke="#ffe156" stroke-width="2.1" stroke-linecap="round"/>
-        <!-- Starburst impact POW! in center -->
-        <polygon class="tv-boom" points="33,19 36,26 42,24 37,31 42,37 35,35 33,42 30,35 24,37 28,31 24,25 30,27" fill="#ffe156" stroke="#ff5e2b" stroke-width="1.2"/>
-        <!-- Green-cloaked Doctor Doom Villain (Right)! -->
+        <!-- Crackling dual-beam repulsor vs Doctor Doom clash! -->
+        <path class="tv-laser" d="M 40,42 L 56,36 L 64,46 L 78,38 L 92,42" fill="none" stroke="#5cf2ff" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="tv-laser" d="M 42,46 L 60,50 L 74,40 L 90,45" fill="none" stroke="#ffe156" stroke-width="2.4" stroke-linecap="round"/>
+        <!-- Giant Comic Starburst Impact in center -->
+        <polygon class="tv-boom" points="66,22 71,34 83,30 75,42 84,52 71,49 66,61 61,49 48,52 57,42 49,30 61,34"
+                 fill="#ffe156" stroke="#ff5e2b" stroke-width="1.6"/>
+        <polygon points="66,30 69,38 76,36 71,42 75,48 68,46 66,53 63,46 57,48 61,42 56,36 63,38" fill="#ffffff"/>
+        <!-- Green-Cloaked Doctor Doom Villain (Right) blasting emerald lightning! -->
         <g class="tv-player-b">
-          <path d="M 43,49 L 47,25 L 59,25 L 61,51 Z" fill="#218c4a" stroke="#101c16" stroke-width="1.2"/>
-          <circle cx="52" cy="21" r="5.2" fill="#218c4a" stroke="#101c16" stroke-width="1.2"/>
-          <ellipse cx="51" cy="22" rx="3.4" ry="3.8" fill="#c7d1dc"/>
-          <circle cx="49.5" cy="21.5" r="0.9" fill="#5cff80"/><circle cx="52.5" cy="21.5" r="0.9" fill="#5cff80"/>
+          <path d="M 92,69 L 97,32 L 119,32 L 123,71 Z" fill="#218c4a" stroke="#101c16" stroke-width="1.5"/>
+          <circle cx="106" cy="26" r="8" fill="#218c4a" stroke="#101c16" stroke-width="1.5"/>
+          <ellipse cx="104" cy="27.5" rx="5.2" ry="5.6" fill="#cfd8e3" stroke="#182028" stroke-width="1"/>
+          <circle cx="101.5" cy="26.5" r="1.3" fill="#5cff80"/><circle cx="106.5" cy="26.5" r="1.3" fill="#5cff80"/>
+          <circle cx="93" cy="43" r="4" fill="#5cff80" opacity="0.85"/>
         </g>
       </svg>`;
     } else if (channel === 'cat_tv') {
-      // Cat TV Channel — Bright sunny blue sky, fluttering birds & scurrying cartoon mouse!
-      svg = `<svg class="tv-channel-svg" viewBox="0 0 64 60" preserveAspectRatio="none">
-        <rect x="0" y="0" width="64" height="42" fill="#7fd8ff"/>
-        <circle cx="11" cy="11" r="5.5" fill="#fff078"/>
-        <rect x="0" y="40" width="64" height="20" fill="#68c94e"/>
-        <path d="M 0,40 Q 16,35 32,40 Q 48,44 64,39 L 64,44 L 0,44 Z" fill="#82de64"/>
-        <!-- Bright canary yellow fluttering bird -->
+      // Widescreen Cat TV Channel — Bright sunny sky, fluffy clouds, fluttering cartoon birds & darting mouse! (V1.23)
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 132 82" preserveAspectRatio="none">
+        <rect x="0" y="0" width="132" height="56" fill="#7ad6ff"/>
+        <circle cx="18" cy="15" r="8.5" fill="#fff078" stroke="#f5b83d" stroke-width="1.2"/>
+        <!-- Fluffy white clouds -->
+        <g fill="#ffffff" opacity="0.9">
+          <ellipse cx="58" cy="14" rx="13" ry="5.5"/><ellipse cx="67" cy="15" rx="9" ry="4.5"/>
+          <ellipse cx="108" cy="19" rx="11" ry="4.5"/>
+        </g>
+        <!-- Bright rolling meadow grass -->
+        <rect x="0" y="54" width="132" height="28" fill="#62c449"/>
+        <path d="M 0,55 Q 34,47 68,54 Q 100,60 132,52 L 132,60 L 0,60 Z" fill="#80de62"/>
+        <!-- Bright canary-yellow fluttering bird -->
         <g class="tv-bird-1">
-          <ellipse cx="22" cy="20" rx="5.5" ry="3.8" fill="#ffe142" stroke="#2b1e15" stroke-width="1.2"/>
-          <polygon points="27,19 31,20.5 27,22" fill="#ff7b24"/>
-          <path d="M 18,17 Q 21,11 25,17" fill="#fff294" stroke="#2b1e15" stroke-width="1.1"/>
-          <circle cx="24.5" cy="19.2" r="0.9" fill="#2b1e15"/>
+          <ellipse cx="40" cy="28" rx="8.5" ry="5.5" fill="#ffe142" stroke="#2b1e15" stroke-width="1.5"/>
+          <polygon points="48,26.5 55,28.5 48,30.5" fill="#ff7b24" stroke="#2b1e15" stroke-width="1"/>
+          <path d="M 33,24 Q 39,13 46,24" fill="#fff294" stroke="#2b1e15" stroke-width="1.4"/>
+          <circle cx="44" cy="26.5" r="1.4" fill="#2b1e15"/>
         </g>
-        <!-- Bright sky-blue fluttering bird -->
+        <!-- Bright berry-pink fluttering bird -->
         <g class="tv-bird-2">
-          <ellipse cx="46" cy="29" rx="5" ry="3.5" fill="#ff6b9c" stroke="#2b1e15" stroke-width="1.2"/>
-          <polygon points="41,28 37,29.5 41,31" fill="#ffcf48"/>
-          <path d="M 44,26 Q 47,20 50,26" fill="#ffa8c8" stroke="#2b1e15" stroke-width="1.1"/>
-          <circle cx="43.5" cy="28.2" r="0.9" fill="#2b1e15"/>
+          <ellipse cx="96" cy="36" rx="8" ry="5.2" fill="#ff6b9c" stroke="#2b1e15" stroke-width="1.5"/>
+          <polygon points="88,34.5 81,36.5 88,38.5" fill="#ffcf48" stroke="#2b1e15" stroke-width="1"/>
+          <path d="M 92,32 Q 97,22 103,32" fill="#ffa8c8" stroke="#2b1e15" stroke-width="1.4"/>
+          <circle cx="92" cy="34.5" r="1.4" fill="#2b1e15"/>
         </g>
-        <!-- Cute darting grey mouse along the bottom grass! -->
+        <!-- Cute darting grey cartoon mouse scurrying along the green meadow! -->
         <g class="tv-mouse">
-          <path d="M 22,50 Q 16,46 15,51" fill="none" stroke="#f092a8" stroke-width="1.5" stroke-linecap="round"/>
-          <ellipse cx="30" cy="51" rx="7" ry="4.2" fill="#9da6b5" stroke="#2b1e15" stroke-width="1.2"/>
-          <circle cx="34" cy="47.5" r="2.6" fill="#f092a8" stroke="#2b1e15" stroke-width="1"/>
-          <circle cx="36.5" cy="50.5" r="1.2" fill="#ff7597"/>
+          <path d="M 48,68 Q 37,62 35,69" fill="none" stroke="#f092a8" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="62" cy="69" rx="11.5" ry="6.2" fill="#9da6b5" stroke="#2b1e15" stroke-width="1.5"/>
+          <circle cx="69" cy="63.5" r="4" fill="#f092a8" stroke="#2b1e15" stroke-width="1.2"/>
+          <circle cx="72" cy="68" r="1.5" fill="#2b1e15"/>
+          <circle cx="74.5" cy="69.5" r="1.6" fill="#ff7597"/>
         </g>
       </svg>`;
     } else {
-      // Action Film (Kandy's default TV channel!) — fiery cartoon explosion, speeding chase car & leaping hero!
-      svg = `<svg class="tv-channel-svg" viewBox="0 0 64 60" preserveAspectRatio="none">
+      // Widescreen Action Film (Kandy's default TV channel!) — night skyline, helicopter spotlight, huge explosion & chase car! (V1.23)
+      svg = `<svg class="tv-channel-svg" viewBox="0 0 132 82" preserveAspectRatio="none">
         <defs>
           <linearGradient id="tvActBg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#221738"/>
-            <stop offset="65%" stop-color="#752b34"/>
-            <stop offset="100%" stop-color="#2e2629"/>
+            <stop offset="0%" stop-color="#1b1433"/>
+            <stop offset="62%" stop-color="#7a2c36"/>
+            <stop offset="100%" stop-color="#2c2429"/>
           </linearGradient>
         </defs>
-        <rect x="0" y="0" width="64" height="60" fill="url(#tvActBg)"/>
+        <rect x="0" y="0" width="132" height="82" fill="url(#tvActBg)"/>
+        <!-- Distant dramatic city skyline silhouettes -->
+        <g fill="#191628" opacity="0.82">
+          <rect x="4" y="34" width="16" height="28"/><rect x="24" y="24" width="18" height="38"/>
+          <rect x="46" y="38" width="14" height="24"/><rect x="98" y="26" width="18" height="36"/>
+          <rect x="118" y="35" width="14" height="27"/>
+        </g>
         <!-- Sweeping helicopter spotlight -->
-        <polygon points="10,7 22,7 42,52 16,52" fill="#fff7b8" opacity="0.22"/>
-        <rect x="6" y="5" width="12" height="4" rx="2" fill="#181a24"/>
-        <line x1="2" y1="4" x2="22" y2="4" stroke="#cbd5e1" stroke-width="1.3"/>
-        <!-- Giant fiery orange-gold cartoon action explosion! -->
+        <polygon points="22,12 38,12 72,66 30,66" fill="#fff7b8" opacity="0.22"/>
+        <rect x="16" y="8" width="20" height="6" rx="3" fill="#141824" stroke="#7ec8f2" stroke-width="0.9"/>
+        <line x1="8" y1="6" x2="42" y2="6" stroke="#e2e8f0" stroke-width="1.6"/>
+        <!-- Giant fiery orange-gold cartoon action movie explosion! -->
         <g class="tv-boom">
-          <polygon points="40,11 45,21 56,16 50,27 60,34 48,37 51,47 40,41 31,47 33,36 22,32 32,25 29,15 38,21"
-                   fill="#ff6a1a" stroke="#2b140c" stroke-width="1.1"/>
-          <polygon points="40,18 44,25 51,23 46,30 52,35 44,36 40,41 36,35 29,34 35,28 34,22 39,25"
+          <polygon points="84,14 91,28 107,21 98,36 114,46 96,50 100,64 84,55 70,64 73,49 56,43 72,34 67,19 80,28"
+                   fill="#ff6a1a" stroke="#2b140c" stroke-width="1.5"/>
+          <polygon points="84,24 89,34 99,31 92,40 101,47 90,49 84,56 78,48 68,46 77,38 75,29 82,34"
                    fill="#ffe44d"/>
         </g>
-        <!-- Speeding dark action chase car + leaping hero silhouette -->
-        <rect x="0" y="45" width="64" height="15" fill="#242730"/>
-        <line x1="4" y1="53" x2="60" y2="53" stroke="#ffe156" stroke-width="1.3" stroke-dasharray="6 5"/>
+        <!-- Highway + speeding dark sports chase car with glowing headlights -->
+        <rect x="0" y="61" width="132" height="21" fill="#222530"/>
+        <line x1="6" y1="72" x2="126" y2="72" stroke="#ffe156" stroke-width="1.8" stroke-dasharray="10 8"/>
         <g class="tv-player-a">
-          <path d="M 8,49 L 11,42 L 24,42 L 28,49 Z" fill="#181c26" stroke="#7ec8f2" stroke-width="1"/>
-          <circle cx="13" cy="50" r="2.7" fill="#111" stroke="#fff" stroke-width="0.9"/>
-          <circle cx="24" cy="50" r="2.7" fill="#111" stroke="#fff" stroke-width="0.9"/>
-          <circle cx="28" cy="46" r="1.6" fill="#fff6a8"/>
+          <path d="M 16,66 L 22,56 L 44,56 L 52,66 Z" fill="#181e2c" stroke="#7ec8f2" stroke-width="1.3"/>
+          <rect x="24" y="58" width="16" height="4.5" rx="1" fill="#60b6e8"/>
+          <circle cx="24" cy="68" r="4" fill="#111" stroke="#ffffff" stroke-width="1.2"/>
+          <circle cx="44" cy="68" r="4" fill="#111" stroke="#ffffff" stroke-width="1.2"/>
+          <polygon points="52,61 72,58 72,66 52,65" fill="#fff7b8" opacity="0.48"/>
         </g>
       </svg>`;
     }

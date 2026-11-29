@@ -2220,12 +2220,18 @@ class CatHouseSimulation {
     }
 
     const spots = [
-      { x: 605, y: 696, facing: 1 },
-      { x: 765, y: 716, facing: -1 },
-      { x: 925, y: 694, facing: -1 },
-      { x: 375, y: 668, facing: 1 },
+      { x: 562, y: 706, facing: 1 },   // Wide-open living-room floorboards left of sofa (never near cat bowls!)
+      { x: 664, y: 716, facing: 1 },   // Wide-open living-room foreground left-center
+      { x: 868, y: 716, facing: -1 },  // Wide-open living-room foreground right-center
+      { x: 1094, y: 688, facing: -1 }, // Wide-open living-room floor near right hallway
     ];
-    const spot = forcedSpot || spots[Math.floor(Math.random() * spots.length)];
+    const teddy = this.world.miloTeddy;
+    const clearSpots = spots.filter((s) => {
+      if (teddy && teddy.state === 'floor' && Math.hypot(s.x - teddy.x, s.y - teddy.y) < 80) return false;
+      return true;
+    });
+    const pool = clearSpots.length > 0 ? clearSpots : spots;
+    const spot = forcedSpot || pool[Math.floor(Math.random() * pool.length)];
 
     milo.releaseSpot();
     milo.waypoints = [];
@@ -2241,7 +2247,7 @@ class CatHouseSimulation {
     };
     this.activeSocialScript = sc;
 
-    milo.setStatus('Looking for a sneaky poop spot... 💩');
+    milo.setStatus('Looking for an open floor spot... 💩');
     milo.walkToFloor(spot.x, spot.y, 'walk', () => {
       if (this.activeSocialScript !== sc) return;
       sc.stage = 'squatting';
@@ -2260,8 +2266,9 @@ class CatHouseSimulation {
     return true;
   }
 
-  // Safely aborts an in-progress poop accident (e.g. when a guest rings the doorbell!)
-  abortPoopCleanupCleanly() {
+  // Safely pauses/aborts an in-progress poop script (e.g. when a guest rings the doorbell!)
+  // V1.23: keepPoop=true preserves any already-dropped steaming poop on the floor until Kandy actually bags & bins it!
+  abortPoopCleanupCleanly({ keepPoop = false } = {}) {
     const milo = this.cats.milo;
     if (this.activeSocialScript?.name === 'milo_poop_cleanup') {
       this.activeSocialScript = null;
@@ -2278,7 +2285,9 @@ class CatHouseSimulation {
         }
       }
     }
-    this.world.clearMiloPoop?.();
+    if (!keepPoop) {
+      this.world.clearMiloPoop?.();
+    }
     this.world.setBinOpen?.(false);
     this.kandy?.cancelPoopCleanup?.();
   }
@@ -2730,9 +2739,9 @@ class CatHouseSimulation {
       if (sc.stage === 'squatting') {
         sc.timer -= dt;
         if (sc.timer <= 0) {
-          // Plop! Spawn steaming poop right behind Milo, then sprint to Kandy yelping!
-          const poopX = Math.max(300, Math.min(1080, milo.x - milo.facing * 26));
-          const poopY = Math.max(658, Math.min(730, milo.y + 4));
+          // Plop! Spawn steaming poop strictly on open living-room floorboards (never near cat bowls!), then sprint to Kandy yelping!
+          const poopX = Math.max(525, Math.min(1125, milo.x - milo.facing * 26));
+          const poopY = Math.max(678, Math.min(726, milo.y + 4));
           sc.poopX = poopX;
           sc.poopY = poopY;
           this.world.spawnMiloPoop(poopX, poopY);
@@ -2814,7 +2823,8 @@ class CatHouseSimulation {
       } else if (sc.stage === 'run_to_kandy') {
         sc.timer -= dt;
         if (sc.timer <= 0) {
-          this.abortPoopCleanupCleanly();
+          // Release Milo if blocked, while keeping steaming poop on the floor so Kandy still bags & bins it! (V1.23)
+          this.abortPoopCleanupCleanly({ keepPoop: true });
         }
       }
     } else if (sc.name === 'milo_hump_teddy') {

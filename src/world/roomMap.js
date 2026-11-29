@@ -452,9 +452,9 @@ const KANDY_SPOTS = {
   trading_cards: {
     id: 'trading_cards',
     room: 'living',
-    x: 658,
-    y: 682,
-    facing: -1,
+    x: 1054,
+    y: 636,
+    facing: 1,
     label: 'Trading Cards',
   },
 };
@@ -477,7 +477,7 @@ const PORTALS = [
     label: "Kandy & Hope's Marvel Card Vault",
     shortHint: 'Marvel Card Vault · Double-click to open! ✨',
     touchHint: 'Marvel Card Vault · Tap again to open! ✨',
-    x: 660, y: 291, w: 94, h: 118,
+    x: 1018, y: 253, w: 96, h: 112,
     href: '/kandy-and-hope-marvel-vault/',
     fallbackHref: 'https://www.biddyboo.co.uk/kandy-and-hope-marvel-vault/',
     accent: 'holo',

@@ -970,12 +970,12 @@ function init() {
     if (demoMode === 'gavin_party') {
       vm.activeId = 'gavin'; vm.phase = 'gavin_disco_party'; vm.phaseTimer = 16;
       world.setDiscoMode(true);
-      vm.activeVisitor = new VisitorActor('gavin', sim, 918, 694);
-      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'party_drink_smoke'; vm.activeVisitor.phase = 0.55;
-      vm.activeVisitor.setSpeech('CHEERS MATE!! 🍻🕶️'); vm.activeVisitor.setStatus('Drinking, smoking & dancing with Kandy!');
+      vm.activeVisitor = new VisitorActor('gavin', sim, 924, 694);
+      vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'party_watch_drink'; vm.activeVisitor.phase = 0.55;
+      vm.activeVisitor.setSpeech("Love this tune — I'm no dancer tho! 🍻🕶️"); vm.activeVisitor.setStatus('Watching Kandy & cats dance (drinking & smoking!)');
       sim.kandy.x = 770; sim.kandy.y = 694; sim.kandy.scale = ROOM.depthScale(694);
       sim.kandy.state = 'hosting_visitor'; sim.kandy.facing = 1; sim.kandy.posture = 'party_drink_smoke'; sim.kandy.phase = 0.55;
-      sim.kandy.setSpeech('KITCHEN DISCO!! 🍻🕺'); sim.kandy.setStatus('Drinking, smoking & dancing with Gavin!');
+      sim.kandy.setSpeech('Leave the dancing to me & the cats, Gav!! 🕺🍻'); sim.kandy.setStatus('Dancing with Rani & Billie while Gavin watches!');
 
       // Rani & Billie dancing on their hind legs flanking Kandy & Gavin!
       sim.cats.rani.x = 610; sim.cats.rani.y = 718; sim.cats.rani.scale = ROOM.depthScale(718);
@@ -1365,13 +1365,13 @@ function init() {
       sim.kandy.setStatus('Praising Milo for using his pee mat!');
       sim.cats.raja.x = 870; sim.cats.raja.y = 708; sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit';
     } else if (demoMode === 'milo_squat') {
-      sim.cats.milo.x = 765; sim.cats.milo.y = 710; sim.cats.milo.scale = ROOM.depthScale(710) * sim.cats.milo.profile.scale;
+      sim.cats.milo.x = 640; sim.cats.milo.y = 712; sim.cats.milo.scale = ROOM.depthScale(712) * sim.cats.milo.profile.scale;
       sim.cats.milo.facing = 1; sim.cats.milo.posture = 'poop_squat'; sim.cats.milo.mood = 'strain';
       sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'poop_squat'; sim.cats.milo.stateTimer = 20;
       sim.cats.milo.setSpeech('uhhh... hnnngh!! 💩');
-      sim.cats.milo.setStatus('Doing a sneaky poop on the floor!! 💩');
-      world.spawnMiloPoop(735, 714);
-      world.spawnParticles(735, 676, 'stink', 2);
+      sim.cats.milo.setStatus('Doing a sneaky poop in open space!! 💩');
+      world.spawnMiloPoop(610, 716);
+      world.spawnParticles(610, 678, 'stink', 2);
       sim.kandy.x = 1005; sim.kandy.y = 674; sim.kandy.scale = ROOM.depthScale(674);
       sim.kandy.facing = -1; sim.kandy.posture = 'stand'; sim.kandy.mood = 'happy';
       sim.kandy.state = 'action'; sim.kandy.stateTimer = 20;
@@ -1512,16 +1512,18 @@ function init() {
       world.syncWallClock();
       world.setLampOn(true);
       world.setTvOn(true, 'football');
+      const sofaSp = ROOM.KANDY_SPOTS.sofa_maggie;
+      const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
       const vm = sim.visitorManager;
       if (vm) {
         vm.activeId = 'max'; vm.phase = 'max_gaming'; vm.phaseTimer = 25;
-        vm.activeVisitor = new global.BiddyBoo.VisitorActor('max', sim, 868, 666);
-        vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'sofa_game'; vm.activeVisitor.mood = 'excited';
-        vm.activeVisitor.setSpeech('GOAL!! West Ham win!! ⚒️⚽');
+        vm.activeVisitor = new global.BiddyBoo.VisitorActor('max', sim, sofaSp.x, sofaSp.y);
+        vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_game'; vm.activeVisitor.mood = 'excited';
+        vm.activeVisitor.setSpeech('GOAAAL!! West Ham win!! ⚒️🎉');
         vm.activeVisitor.setStatus('Playing football video game with Kandy! 🎮⚽');
       }
-      sim.kandy.x = 678; sim.kandy.y = 668; sim.kandy.scale = ROOM.depthScale(668);
-      sim.kandy.facing = 1; sim.kandy.posture = 'armchair_game'; sim.kandy.mood = 'laugh';
+      sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
+      sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'armchair_game'; sim.kandy.mood = 'laugh';
       sim.kandy.state = 'hosting_visitor';
       sim.kandy.setSpeech('20 league titles mate!! Man Utd!! 🔴🎮');
       sim.kandy.setStatus('Gaming on Football TV at night! ⚽');
@@ -1533,16 +1535,18 @@ function init() {
       world.syncWallClock();
       world.setLampOn(false);
       world.setTvOn(true, 'superheroes');
+      const sofaSp = ROOM.KANDY_SPOTS.sofa_maggie;
+      const chairSp = ROOM.KANDY_SPOTS.armchair_coffee;
       const vm = sim.visitorManager;
       if (vm) {
         vm.activeId = 'max'; vm.phase = 'max_marvel_movie'; vm.phaseTimer = 25;
-        vm.activeVisitor = new global.BiddyBoo.VisitorActor('max', sim, 868, 666);
-        vm.activeVisitor.facing = -1; vm.activeVisitor.posture = 'sofa_movie'; vm.activeVisitor.mood = 'laugh';
+        vm.activeVisitor = new global.BiddyBoo.VisitorActor('max', sim, sofaSp.x, sofaSp.y);
+        vm.activeVisitor.facing = sofaSp.facing; vm.activeVisitor.posture = 'sofa_movie'; vm.activeVisitor.mood = 'laugh';
         vm.activeVisitor.setSpeech("Can't wait for Avengers: Doomsday!! 🔥🍿");
         vm.activeVisitor.setStatus('Watching Superheroes movie with Kandy! 🦸');
       }
-      sim.kandy.x = 678; sim.kandy.y = 668; sim.kandy.scale = ROOM.depthScale(668);
-      sim.kandy.facing = 1; sim.kandy.posture = 'armchair_movie'; sim.kandy.mood = 'laugh';
+      sim.kandy.x = chairSp.x; sim.kandy.y = chairSp.y; sim.kandy.scale = ROOM.depthScale(chairSp.y);
+      sim.kandy.facing = chairSp.facing; sim.kandy.posture = 'armchair_movie'; sim.kandy.mood = 'laugh';
       sim.kandy.state = 'hosting_visitor';
       sim.kandy.setSpeech('Doctor Doom is gonna be EPIC!! 🦸✨');
       sim.kandy.setStatus('Watching Marvel superheroes on TV! 🦸');

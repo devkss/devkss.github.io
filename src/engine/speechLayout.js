@@ -248,6 +248,46 @@ class SpeechOverlayManager {
       }
     }
 
+    // 1B. TV Keep-Clear Obstacle Guard (V1.23): whenever the large flat-screen wall TV is ON,
+    // keep speech bubbles cleanly OUTSIDE the TV screen so Kandy & Max's football game,
+    // Marvel superheroes, Action film, and Cat TV are NEVER hidden behind dialogue!
+    const tvRect = sim.world?.tvOn ? { left: 646, top: 298, right: 816, bottom: 412 } : null;
+    const clearTvForItem = (it) => {
+      if (!tvRect) return false;
+      const iLeft = it.cx - it.w * 0.5;
+      const iRight = it.cx + it.w * 0.5;
+      const iTop = it.bottom - it.h;
+      const iBottom = it.bottom;
+      if (iRight <= tvRect.left || iLeft >= tvRect.right || iBottom <= tvRect.top || iTop >= tvRect.bottom) {
+        return false;
+      }
+      const candidates = [];
+      const cxLeft = tvRect.left - it.w * 0.5 - 4;
+      if (cxLeft - it.w * 0.5 >= MARGIN_X) {
+        candidates.push({ cx: cxLeft, bottom: it.bottom, cost: Math.abs(cxLeft - it.anchorX) + (it.anchorX > 760 ? 85 : 0) });
+      }
+      const cxRight = tvRect.right + it.w * 0.5 + 4;
+      if (cxRight + it.w * 0.5 <= STAGE_W - MARGIN_X) {
+        candidates.push({ cx: cxRight, bottom: it.bottom, cost: Math.abs(cxRight - it.anchorX) + (it.anchorX < 700 ? 85 : 0) });
+      }
+      const bottomAbove = tvRect.top - 6;
+      if (bottomAbove - it.h >= MARGIN_TOP) {
+        candidates.push({ cx: it.cx, bottom: bottomAbove, cost: Math.abs(bottomAbove - (it.anchorY - 12)) + 36 });
+      }
+      if (candidates.length > 0) {
+        candidates.sort((c1, c2) => c1.cost - c2.cost);
+        it.cx = candidates[0].cx;
+        it.bottom = candidates[0].bottom;
+        clampItem(it);
+        return true;
+      }
+      return false;
+    };
+
+    if (tvRect) {
+      for (const it of items) clearTvForItem(it);
+    }
+
     // 2. General multi-pass 2D anti-overlap solver across ALL visible bubbles (Humans + Pets!)
     for (let iter = 0; iter < 8; iter++) {
       let moved = false;
@@ -305,6 +345,11 @@ class SpeechOverlayManager {
           }
           clampItem(a);
           clampItem(b);
+        }
+      }
+      if (tvRect) {
+        for (const it of items) {
+          if (clearTvForItem(it)) moved = true;
         }
       }
       if (!moved) break;

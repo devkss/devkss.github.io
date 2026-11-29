@@ -130,7 +130,7 @@ class VisitorActor {
       if (this.holdingMilo) this.sim.soundFx.playHappyBark({ forced: true });
     } else if (this.id === 'gavin') {
       this.sim.world.spawnParticles(this.x, this.y - 165, 'note', 4);
-      const cheers = ['Cheers mate!! 🍻', 'Shades stay ON! 🕶️', 'Turn the tunes up!! 🎶', 'Top night, Kandy! 🕺'];
+      const cheers = ['Cheers mate!! 🍻', 'Shades stay ON! 🕶️', "Love this tune — I'm no dancer tho! 🍺", 'Turn the tunes up!! 🎶'];
       this.setSpeech(cheers[Math.floor(Math.random() * cheers.length)]);
       if (this.sim.soundFx.playClinkCheers) this.sim.soundFx.playClinkCheers({ forced: true });
     } else if (this.id === 'lacy') {
@@ -183,7 +183,7 @@ class VisitorActor {
 
     const animSpd = this.waypoints.length > 0
       ? (this.posture === 'drunk_crawl' ? 4.8 : (this.id === 'hope' ? 7.6 : 6.0))
-      : (this.posture === 'jump_excited' || this.posture === 'vr_play' || this.posture === 'party_drink_smoke' ? 2.6 : 2.1);
+      : (this.posture === 'jump_excited' || this.posture === 'vr_play' || this.posture === 'party_drink_smoke' || this.posture === 'party_watch_drink' ? 2.6 : 2.1);
     this.phase += dt * animSpd;
 
     if (this.waypoints.length > 0) {
@@ -417,7 +417,7 @@ class VisitorManager {
       return;
     }
 
-    this.sim.abortPoopCleanupCleanly?.();
+    this.sim.abortPoopCleanupCleanly?.({ keepPoop: true });
     this.sim.abortTeddyHumpCleanly?.();
     const targetId = specificVisitorId || this._pendingVisitorId;
     this._pendingDoorbellAfterRani = false;
@@ -1024,7 +1024,7 @@ class VisitorManager {
       if (this.phase !== 'gavin_move_party') return;
       this._hopeReady = true;
       gavin.facing = -1;
-      gavin.posture = 'party_drink_smoke';
+      gavin.posture = 'party_watch_drink';
       gavin._dirtyPose = true;
       if (this._kandyReady) this._beginGavinDiscoParty();
     });
@@ -1131,8 +1131,8 @@ class VisitorManager {
       });
     };
 
-    summonDancer(this.sim.cats.rani, 610, 718, 1, 'DISCO QUEEN!! 👑🎵', 'Dancing with Kandy & Gavin! 🕺');
-    summonDancer(this.sim.cats.billie, 1020, 704, -1, 'GROOVY!! 🕺🎶', 'Dancing with Kandy & Gavin! 🕺');
+    summonDancer(this.sim.cats.rani, 610, 718, 1, 'DISCO QUEEN!! 👑🎵', 'Dancing for Kandy & Gavin! 🕺');
+    summonDancer(this.sim.cats.billie, 1020, 704, -1, 'GROOVY!! 🕺🎶', 'Dancing for Kandy & Gavin! 🕺');
   }
 
   _releaseGavinPartyPets() {
@@ -1168,10 +1168,10 @@ class VisitorManager {
     gavin.waypoints = [];
     gavin.onArrive = null;
     gavin.facing = -1;
-    gavin.posture = 'party_drink_smoke';
+    gavin.posture = 'party_watch_drink';
     gavin.mood = 'laugh';
-    gavin.setSpeech('CHEERS MATE!! 🍻🕶️');
-    gavin.setStatus('Drinking, smoking & dancing with Kandy!');
+    gavin.setSpeech("Love this tune — I'm no dancer tho! 🍻🕶️");
+    gavin.setStatus('Watching Kandy & cats dance (drinking & smoking!)');
     gavin._dirtyPose = true;
 
     if (kandy && kandy.state !== 'door_service') {
@@ -1181,8 +1181,8 @@ class VisitorManager {
       kandy.facing = 1;
       kandy.posture = 'party_drink_smoke';
       kandy.mood = 'laugh';
-      kandy.setSpeech('KITCHEN DISCO!! 🍻🕺');
-      kandy.setStatus('Drinking, smoking & dancing with Gavin!');
+      kandy.setSpeech('Leave the dancing to me & the cats, Gav!! 🕺🍻');
+      kandy.setStatus('Dancing with Rani & Billie while Gavin watches!');
       kandy._dirtyPose = true;
     }
 
@@ -3015,7 +3015,7 @@ class VisitorManager {
       kandy.walkToFloor(770, 694, 150, () => {
         if (this.phase !== 'gavin_disco_party') return;
         kandy.facing = 1;
-        kandy.posture = this._beatIdx >= 2 ? 'drunk_wander' : 'party_drink_smoke';
+        kandy.posture = this._beatIdx >= 3 ? 'drunk_wander' : 'party_drink_smoke';
         kandy.setSpeech('Back to the party!! 🍻');
         kandy._dirtyPose = true;
       });
@@ -3355,17 +3355,22 @@ class VisitorManager {
         }
       }
 
-      // 3-beat escalation: Drinks & Smokes -> Wild Disco Dancing with Rani & Billie -> Hilariously Drunk!!
-      if (this._beatIdx === 0 && elapsed >= 5.2) {
+      // 3-beat escalation: Gavin proclaims he's no dancer & watches -> Cheers Rani & Billie's moves -> Hilariously Drunk!!
+      if (this._beatIdx === 0 && elapsed >= 3.8) {
         this._beatIdx = 1;
-        if (gavin) gavin.setSpeech('LOOK AT BILLIE & RANI GO!! 😂🎶');
-        if (kandyHere) kandy.setSpeech('BEST DISCO EVER!! 🕺🍻');
+        if (gavin) gavin.setSpeech("Two left feet mate — I'll drink & watch! 🍺🚬");
+        if (kandyHere) kandy.setSpeech('BEST KITCHEN DISCO EVER!! 🕺🍻');
         if (this.sim.cats.rani?.posture === 'dance') this.sim.cats.rani.setSpeech('BOOGIE!! 👑🎵');
         if (this.sim.cats.billie?.posture === 'dance') this.sim.cats.billie.setSpeech('yeah baby. 🕺');
         this.sim.soundFx.playClinkCheers();
-      } else if (this._beatIdx === 1 && elapsed >= 11.0) {
-        // Now both Kandy & Gavin become hilariously drunk!!
+      } else if (this._beatIdx === 1 && elapsed >= 7.8) {
         this._beatIdx = 2;
+        if (gavin) gavin.setSpeech("LOOK AT BILLIE & RANI GO!! Wish I could dance! 😂🎶");
+        if (kandyHere) kandy.setSpeech("Show Gav how it's done, cats!! 🕺✨");
+        this.sim.soundFx.playClinkCheers();
+      } else if (this._beatIdx === 2 && elapsed >= 11.6) {
+        // Now both Kandy & Gavin become hilariously drunk!!
+        this._beatIdx = 3;
         if (gavin) {
           gavin.posture = 'drunk_sway';
           gavin.setSpeech("Whoa... I'm hammered! *hic* 🕶️");
