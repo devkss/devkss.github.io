@@ -1,13 +1,23 @@
-# www.biddyboo.co.uk 🐾 (`V1.19`)
+# www.biddyboo.co.uk 🐾 (`V1.20`)
 
 Created by **BiddyBoo Software** — a living Saturday-morning cartoon homepage built around a cutaway illustration of home (framed by a cartoon back garden on the left and front street view on the right), starring **Kandy** 👓, **Rani** 👑, **Raja** 👼, **Billie** 👼, and **Milo** 🎀.
 
 ## Cast & Personalities
-- **Kandy** *(Friendly Pet Dad & Butler to Rani — Glasses, Beard & Beige Hoodie)*: Loves all the pets, remarks that **Rani is his favourite**, immediately stops whatever he is doing to open the **KANDY Front Door** or **Kitchen Back Door** whenever Rani meows to go out or come back in, walks up and down the stairs, makes coffee in the kitchen, washes up at the sink, works sitting at the PC, sits watching TV, plays ball with Milo & Raja, pets Billie, and shows off a shiny holo trading card!
+- **Kandy** *(Friendly Pet Dad & Butler to Rani — Glasses, Beard & Beige Hoodie)*: Loves all the pets, remarks that **Rani is his favourite**, immediately stops whatever he is doing to open the **KANDY Front Door** or **Kitchen Back Door** whenever Rani meows to go out or come back in, walks up and down the stairs, makes coffee in the kitchen, washes up at the sink, works sitting at the PC, sits watching TV, plays ball with Milo & Raja, pets Billie, cleans up Milo's sneaky house poops in a green poo bag into the kitchen pedal bin, and shows off a shiny holo trading card!
 - **Rani** *(Queen of the House — Golden Tiara)*: Fluffy tortoiseshell with her signature creamy-blonde front paw. Refuses to use the cat flap (loudly meows at the **KANDY** front door and kitchen back door for royal service!), naps on the PC desk keyboard, ignores Raja's play attempts before swatting him away, accepts quiet hellos from Billie, and scares Milo under the sofa with a single loud `MEOW!!!`.
 - **Raja** *(The Playful Joker — Golden Halo & Small Angel Wings)*: Sleek spotted tabby who zooms between rooms, knocks mugs/remotes/trophies onto the floor, pops out through the cat flap, does cartoon vertical spook-jumps if startled, plays and chases happily with Milo, and sleeps on the sofa back with a tiny pink blep.
 - **Billie** *(Strong Silent Guardian — Notched Ear, Golden Halo & Small Angel Wings)*: Chunky, wise old black tomcat who keeps mostly to himself, strolls over to give Rani a quiet affectionate hello before heading off to chill, calmly wards Milo away whenever Milo sneaks food from the cat bowl, and sneaks out the cat flap on calm patrols.
-- **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+- **Milo** *(Energetic Chihuahua — Turquoise Bow Tie & Bell)*: Blue-merle & tan Chihuahua who is always yapping, gets along and plays with Raja, is wary of Billie (especially around the cat bowls!), runs and hides under the navy sofa if Rani meows loudly at him, sleeps snuggled underneath his own sky-blue plaid blanket, guards his own lime-yellow tennis ball from the cats, uses his kitchen **pee mat** (cocking his hind leg!), occasionally has a **steaming house poop** before sprinting to Kandy yelping to lead him back for poo-bag & bin cleanup, and shows off his signature **party trick** — standing up on his two back legs with front paws waving and tongue out!
+
+## What's New in V1.20
+- **Kitchen Pedal Bin & Milo's Quilted Pee Mat (next to Kitchen Back Door on the left)**:
+  - Mounted a brushed stainless-steel **Kitchen Pedal Bin** (with animated flip-top domed lid & clickable `CLUNK!` pedal) and **Milo's Sky-Blue Quilted Pee Mat** (with printed paw emblem & fading wee puddle, clickable to invite Milo over!) neatly beside the Kitchen Back Door on the left without touching `master_background.png`.
+- **Milo Action #1 — Pee Mat Leg-Cock (`pee_mat` + `playPeeTrickle`)**:
+  - Milo occasionally trots over to his kitchen pee mat, cocks his hind leg high, wees with an animated golden stream & splash onto the pad (`"Ahhh... much better! 💦"`), leaving a wet puddle that dries cleanly over time!
+- **Milo Action #2 — Steaming House Poop, Yelp-to-Kandy, Lead Back & Poo Bag Cleanup (`poop_squat`, `bag_poop`, `drop_in_bin` + `playPoopPlop`, `playBagRustle`, `playBinClunk`)**:
+  - Randomly in the house, Milo squats (`"uhhh... hnnngh!! 💩"`) and drops a **steaming cartoon poop swirl** with continuously rising steam wisps (`PLOP! 💩`).
+  - Milo immediately sprints to **Kandy**, hops on his hind legs yelping (`"YIP YIP!! ACCIDENT!! 💩"`), and leads Kandy straight back to the steaming poop!
+  - **Kandy** crouches down with a bright **green poo bag** (`"Got the poo bag... 🤢🛍️"`), scoops up the steaming poop (`BAGGED! 🛍️`), carries the knotted bag into the kitchen, steps on the **Kitchen Pedal Bin** so the flip-top lid pops open, drops it inside (`CLEAN! ✨`), and closes the lid!
 
 ## What's New in V1.19
 - **A.1 — Real-Time UK Day/Night Lighting & British Weather (`weatherSystem.js`)**:

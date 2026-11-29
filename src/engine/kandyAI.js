@@ -73,6 +73,9 @@ class KandyActor {
     this.queuedDoorRequest = null;
     this.doorServiceStage = null;
     this.doorServiceTimer = 0;
+
+    // Milo steaming poop cleanup task ({ stage, poopX, poopY, timer, onBagged, onDone, dropped })
+    this.poopCleanupTask = null;
     this.petTarget = null;
     this.visitorMgr = null;
     this.inSocialScript = false;
@@ -117,6 +120,11 @@ class KandyActor {
   // User clicked Kandy (or his top pill!)
   handleClick() {
     if (this.state === 'door_service' || this.state === 'hosting_visitor') return;
+    if (this.state === 'poop_cleanup') {
+      this.setSpeech('Hands full with a poo bag! 🛍️');
+      this._dirtyPose = true;
+      return;
+    }
     if (this.state === 'drunk_wander') {
       this.setSpeech('Whoa... hic!! 🍺😵‍💫');
       this.sim.soundFx.playHiccup({ forced: true });
@@ -496,8 +504,201 @@ class KandyActor {
         this.visitorMgr.triggerPendingDoorbell();
         return;
       }
+      // 5. If Kandy was mid-cleanup of Milo's poop when Rani called, resume right away!
+      if (this.poopCleanupTask) {
+        this.state = 'idle';
+        this._resumePoopCleanup();
+        return;
+      }
       this.state = 'idle';
       this.stateTimer = rand(0.9, 1.8);
+    }
+  }
+
+  // =========================================================================
+  // MILO POOP CLEANUP: FOLLOW MILO -> BAG IN GREEN POO BAG -> DROP IN KITCHEN BIN! (V1.20)
+  // =========================================================================
+  startPoopCleanup(poopX, poopY, onBagged = null, onDone = null, miloX = null) {
+    const downstairsReady = this.visible
+      && this.state !== 'upstairs'
+      && this.state !== 'stairs_up'
+      && this.state !== 'stairs_down'
+      && this.state !== 'door_service'
+      && this.state !== 'hosting_visitor'
+      && this.state !== 'drunk_wander';
+
+    this.poopCleanupTask = {
+      stage: downstairsReady ? 'react_yelp' : 'to_poop',
+      poopX,
+      poopY,
+      miloX,
+      timer: downstairsReady ? 1.15 : 0,
+      dropped: false,
+      onBagged,
+      onDone,
+    };
+
+    // If Rani currently owns the door, wait cleanly until door_service finishes — then auto-resume!
+    if (this.state === 'door_service' || this.state === 'hosting_visitor' || this.state === 'drunk_wander') {
+      return;
+    }
+
+    if (this.state === 'upstairs' || this.state === 'stairs_up') {
+      this.setSpeech('Coming down, Milo! 😅');
+      this.setStatus('Hurrying downstairs for Milo!');
+      this._startStairsDown(() => this._resumePoopCleanup());
+      return;
+    }
+    if (this.state === 'stairs_down') {
+      this.onArrive = () => this._resumePoopCleanup();
+      return;
+    }
+
+    this._resumePoopCleanup();
+  }
+
+  cancelPoopCleanup() {
+    this.poopCleanupTask = null;
+    if (this.state === 'poop_cleanup') {
+      this.waypoints = [];
+      this.onArrive = null;
+      this.holding = '';
+      this.setSpeech('');
+      this.state = 'idle';
+      this.posture = 'stand';
+      this.stateTimer = 0.8;
+      this.sim.world.setBinOpen(false);
+      this._dirtyPose = true;
+    }
+  }
+
+  _resumePoopCleanup() {
+    const task = this.poopCleanupTask;
+    if (!task) return;
+    if (this.state === 'door_service' || this.state === 'hosting_visitor') return;
+
+    this._cancelCurrentTask();
+    this.state = 'poop_cleanup';
+    this.inSocialScript = true;
+
+    if (task.stage === 'react_yelp') {
+      if (task.miloX !== null && task.miloX !== undefined) {
+        this.facing = task.miloX >= this.x ? 1 : -1;
+      }
+      this.posture = 'stand';
+      this.mood = 'laugh';
+      this.holding = '';
+      this.setSpeech('Oh no Milo!! Lead the way! 😅💩');
+      this.setStatus('Listening to Milo yelp about his poop! 💩');
+      this._dirtyPose = true;
+    } else if (task.stage === 'to_poop' || task.stage === 'bagging') {
+      task.stage = 'to_poop';
+      this.setSpeech('Show me where, Milo! 😅💩');
+      this.setStatus("Following Milo to his accident! 💩");
+      const approachX = task.poopX + (task.poopX > 820 ? -46 : 46);
+      const clamped = ROOM.clampToWalkableFloor(approachX, task.poopY + 2);
+      this.waypoints = ROOM.buildFloorPath(this.x, this.y, clamped.x, clamped.y);
+      this.moveSpeed = 140;
+      this.posture = 'walk';
+      this.mood = 'laugh';
+      this.holding = '';
+      this.onArrive = () => {
+        if (!this.poopCleanupTask || this.state !== 'poop_cleanup') return;
+        task.stage = 'bagging';
+        task.timer = 2.05;
+        this.facing = task.poopX >= this.x ? 1 : -1;
+        this.posture = 'bag_poop';
+        this.mood = 'laugh';
+        this.holding = 'poo_bag';
+        this.setSpeech('Got the poo bag... 🤢🛍️');
+        this.setStatus("Scooping Milo's poop into a bag! 🛍️");
+        if (this.sim.soundFx.playBagRustle) this.sim.soundFx.playBagRustle({ forced: true });
+        this._dirtyPose = true;
+      };
+      this._dirtyPose = true;
+    } else if (task.stage === 'to_bin' || task.stage === 'binning') {
+      task.stage = 'to_bin';
+      const binSp = ROOM.KANDY_SPOTS.kitchen_bin;
+      this.setSpeech('Off to the kitchen bin! 🗑️');
+      this.setStatus('Carrying poo bag to kitchen bin! 🗑️');
+      this.waypoints = ROOM.buildFloorPath(this.x, this.y, binSp.x, binSp.y);
+      this.moveSpeed = 148;
+      this.posture = 'walk';
+      this.mood = 'happy';
+      this.holding = 'poo_bag';
+      this.onArrive = () => {
+        if (!this.poopCleanupTask || this.state !== 'poop_cleanup') return;
+        task.stage = 'binning';
+        task.timer = 1.6;
+        task.dropped = false;
+        this.facing = binSp.facing;
+        this.posture = 'drop_in_bin';
+        this.mood = 'happy';
+        this.holding = 'poo_bag';
+        this.setSpeech('Into the bin! 🗑️');
+        this.setStatus('Putting poo bag in kitchen bin! 🗑️');
+        this.sim.world.setBinOpen(true);
+        if (this.sim.soundFx.playBinClunk) this.sim.soundFx.playBinClunk({ forced: true });
+        this._dirtyPose = true;
+      };
+      this._dirtyPose = true;
+    }
+  }
+
+  _updatePoopCleanup(dt) {
+    const task = this.poopCleanupTask;
+    if (!task) {
+      this.state = 'idle';
+      this.stateTimer = 0.6;
+      return;
+    }
+
+    if (task.stage === 'to_poop' || task.stage === 'to_bin') {
+      this._stepWalkWaypoints(dt);
+      return;
+    }
+
+    task.timer -= dt;
+    if (task.stage === 'react_yelp' && task.timer <= 0) {
+      task.stage = 'to_poop';
+      this._resumePoopCleanup();
+    } else if (task.stage === 'bagging' && task.timer <= 0) {
+      // Scooped cleanly into green poo bag — remove poop from floor & head to kitchen pedal bin!
+      this.sim.world.clearMiloPoop();
+      this.sim.world.spawnBurst(task.poopX, task.poopY - 28, 'BAGGED! 🛍️', '#c4f5c7');
+      if (this.sim.soundFx.playBagRustle) this.sim.soundFx.playBagRustle({ forced: true });
+      if (task.onBagged) {
+        const cb = task.onBagged;
+        task.onBagged = null;
+        cb();
+      }
+      task.stage = 'to_bin';
+      this._resumePoopCleanup();
+    } else if (task.stage === 'binning') {
+      if (!task.dropped && task.timer <= 0.85) {
+        task.dropped = true;
+        this.holding = '';
+        this.sim.world.spawnBurst(48, 558, 'CLEAN! ✨', '#c4f5c7');
+        this.sim.world.spawnParticles(44, 600, 'confetti', 6);
+        this.setSpeech('All sorted! Good boy, Milo! 😂✨');
+        this._dirtyPose = true;
+      }
+      if (task.timer <= 0) {
+        this.sim.world.setBinOpen(false);
+        if (this.sim.soundFx.playBinClunk) this.sim.soundFx.playBinClunk();
+        const doneCb = task.onDone;
+        this.poopCleanupTask = null;
+        this.inSocialScript = false;
+        this.holding = '';
+        this.posture = 'stand';
+        this.mood = 'happy';
+        this.state = 'action';
+        this.activeAction = 'stand';
+        this.stateTimer = 1.6;
+        this.setStatus('Binned the poo bag cleanly! ✨');
+        this._dirtyPose = true;
+        if (doneCb) doneCb();
+      }
     }
   }
 
@@ -963,7 +1164,7 @@ class KandyActor {
       }
     }
 
-    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door' || (this.state === 'hosting_visitor' && this.waypoints.length > 0))
+    const animSpeed = (this.state === 'walking' || this.doorServiceStage === 'walking_to_door' || (this.state === 'hosting_visitor' && this.waypoints.length > 0) || (this.state === 'poop_cleanup' && this.waypoints.length > 0))
       ? (this.moveSpeed > 155 ? 8.2 : 6.2)
       : (this.state === 'drunk_wander' ? 4.4 : (this.state === 'stairs_up' || this.state === 'stairs_down' ? 6.8 : 2.2));
     this.phase += dt * animSpeed;
@@ -972,6 +1173,8 @@ class KandyActor {
       this._updateDoorService(dt);
     } else if (this.state === 'hosting_visitor') {
       if (this.waypoints.length > 0 || this.onArrive) this._stepWalkWaypoints(dt);
+    } else if (this.state === 'poop_cleanup') {
+      this._updatePoopCleanup(dt);
     } else if (this.state === 'drunk_wander') {
       this._updateDrunkWander(dt);
     } else if (this.state === 'stairs_up' || this.state === 'stairs_down') {

@@ -34,8 +34,8 @@ function classifySpeechTheme(actorId, text) {
   if (/DISCO|TUNES|🎵|🎶/i.test(text)) return 'disco';
   if (/hic|Crawling|😵/i.test(text)) return 'tipsy';
   if (/VR|FLYING|kitchen|quartz|taps|cupboards|penny|Marvel|Doomsday|Doom|🍿|🎬/i.test(text)) return 'sky';
-  if (/LEGO|🌷|puzzle|🧩/i.test(text)) return 'mint';
-  if (/marriage|girl|single|wife|auntie|💍|West Ham|Man Utd|Irons|GOAAAL|⚒|🎮/i.test(text)) return 'gold';
+  if (/LEGO|🌷|puzzle|🧩|bag|🛍️|CLEAN|bin|🗑️/i.test(text)) return 'mint';
+  if (/marriage|girl|single|wife|auntie|💍|West Ham|Man Utd|Irons|GOAAAL|⚒|🎮|poop|💩|accident/i.test(text)) return 'gold';
   if (actorId === 'hope' || actorId === 'maggie' || actorId === 'gavin' || actorId === 'lacy' || actorId === 'max') return 'sunny';
   return 'cream';
 }
@@ -63,8 +63,8 @@ function getActorHeadAnchor(actor) {
       xOffset = (actor.facing || 1) * 14 * actor.scale;
     } else if (p === 'sit_pc' || p === 'sit_tv' || p === 'sit_armchair_coffee' || p === 'armchair_lego' || p === 'armchair_wine' || p === 'armchair_game' || p === 'armchair_movie' || p === 'sofa_feet_up' || p === 'sofa_lego' || p === 'sofa_wine' || p === 'sofa_game' || p === 'sofa_movie') {
       headTopRatio = 66 / vbH;
-    } else if (p === 'pet_pet' || p === 'pet_love') {
-      headTopRatio = 88 / vbH;
+    } else if (p === 'pet_pet' || p === 'pet_love' || p === 'bag_poop') {
+      headTopRatio = 86 / vbH;
     } else if (p === 'floor_puzzle') {
       headTopRatio = 98 / vbH;
     } else if (p === 'drunk_crawl') {

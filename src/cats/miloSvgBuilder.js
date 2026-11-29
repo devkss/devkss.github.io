@@ -98,11 +98,27 @@ function renderMiloHead(x, y, opts) {
   `;
 
   // Expressive soulful dark Chihuahua eyes!
+  const isStrain = mood === 'strain';
+  const isRelief = mood === 'relief';
   let eyesSvg = '';
   if (isSleeping) {
     eyesSvg = `
       <path d="M -13,-2 Q -8,3 -3,-2" fill="none" stroke="${OUTLINE}" stroke-width="2.4" stroke-linecap="round"/>
       <path d="M 6,-2 Q 11,3 16,-2" fill="none" stroke="${OUTLINE}" stroke-width="2.4" stroke-linecap="round"/>
+    `;
+  } else if (isStrain) {
+    // Classic hilarious cartoon "> <" concentrating eyes + rosy straining cheeks!
+    eyesSvg = `
+      <path d="M -13,-6 L -5,-2 L -13,2" fill="none" stroke="${OUTLINE}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 16,-6 L 8,-2 L 16,2" fill="none" stroke="${OUTLINE}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+      <ellipse cx="-14" cy="5.5" rx="4.2" ry="2.4" fill="#ef7e8e" opacity="0.52"/>
+      <ellipse cx="17" cy="5.5" rx="4.2" ry="2.4" fill="#ef7e8e" opacity="0.52"/>
+    `;
+  } else if (isRelief) {
+    // Blissful relaxed "^ ^" happy relief squint eyes while cocking his leg on the pee mat!
+    eyesSvg = `
+      <path d="M -13,0 Q -8,-6 -3,0" fill="none" stroke="${OUTLINE}" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 6,0 Q 11,-6 16,0" fill="none" stroke="${OUTLINE}" stroke-width="2.5" stroke-linecap="round"/>
     `;
   } else if (blink > 0.55) {
     eyesSvg = `
@@ -156,6 +172,9 @@ function renderMiloHead(x, y, opts) {
     `;
   } else if (isScared) {
     mouthSvg = `<ellipse cx="3.5" cy="13.5" rx="3.2" ry="3.4" fill="#822234" stroke="${OUTLINE}" stroke-width="1.8"/>`;
+  } else if (isStrain) {
+    // Cute tiny wavy concentrating grimace mouth
+    mouthSvg = `<path d="M -2.5,12.5 Q 0.5,10.5 3.5,12.5 Q 6.5,14.5 9.5,12.5" fill="none" stroke="${OUTLINE}" stroke-width="2.1" stroke-linecap="round"/>`;
   } else if (mood === 'eat') {
     const chew = Math.abs(Math.sin(phase * 6)) * 3.2;
     mouthSvg = `<ellipse cx="3.5" cy="13" rx="3.4" ry="${(1.4 + chew).toFixed(1)}" fill="#822234" stroke="${OUTLINE}" stroke-width="1.8"/>`;
@@ -424,6 +443,73 @@ function renderMiloSVG(opts = {}) {
       ${renderMiloHead(122, 77 + breath, { tilt: headTilt, mood, posture: 'sit', blink, phase, uid })}
     `;
     speechAnchor = { x: 168, y: 36 };
+  } else if (posture === 'pee_mat') {
+    // ACTION #1 (V1.20): Milo cocking his near hind leg high up & weeing onto his kitchen pee mat!
+    const legLift = -76 + Math.sin(phase * 5.2) * 5;
+    const streamDash = (phase * 42) % 14;
+    const bodyPath = `M 76,118 C 78,103 102,101 128,103 C 142,105 147,114 143,126 C 139,136 122,138 102,137 C 84,136 74,129 76,118 Z`;
+
+    bodySvg = `
+      <ellipse cx="110" cy="167" rx="44" ry="7.5" fill="#2b1e15" opacity="0.22"/>
+      <!-- Animated glistening golden cartoon pee arc onto the mat beneath him! -->
+      <path d="M 90,136 Q 82,150 76,166" fill="none" stroke="#e8c83c" stroke-width="4.2" stroke-linecap="round" opacity="0.72"/>
+      <path d="M 90,136 Q 82,150 76,166" fill="none" stroke="#fff49a" stroke-width="2.2" stroke-linecap="round"
+            stroke-dasharray="5 5" stroke-dashoffset="${(-streamDash).toFixed(1)}"/>
+      <ellipse cx="76" cy="167" rx="${(6 + Math.abs(Math.sin(phase * 7)) * 3.5).toFixed(1)}" ry="2.6" fill="#f5dc4e" opacity="0.78"/>
+      <!-- Far hind leg planted steadily + both front legs planted -->
+      ${renderDogLeg(94, 129, 4, false, false)}
+      ${renderDogLeg(129, 129, -3, true, false)}
+      ${renderMiloTail(78, 114, phase * 1.4, 'playful', 'quadruped')}
+      <g>
+        <defs><clipPath id="${bodyClip}"><path d="${bodyPath}"/></clipPath></defs>
+        <path d="${bodyPath}" fill="${p.merleBase}"/>
+        <g clip-path="url(#${bodyClip})">
+          <ellipse cx="92" cy="112" rx="14" ry="10" fill="${p.merleDark}" opacity="0.80"/>
+          <ellipse cx="115" cy="115" rx="13" ry="10" fill="${p.merleDark}" opacity="0.72"/>
+          <circle cx="104" cy="107" r="6" fill="${p.merleLight}" opacity="0.65"/>
+          <path d="M 80,127 Q 112,138 140,126 L 142,140 L 80,140 Z" fill="${p.tan}"/>
+          <ellipse cx="137" cy="119" rx="11" ry="13" fill="${p.whiteChest}"/>
+        </g>
+        <path d="${bodyPath}" fill="none" stroke="${OUTLINE}" stroke-width="2.7" stroke-linejoin="round"/>
+        <!-- COCKED NEAR HIND LEG lifted high sideways! -->
+        ${renderDogLeg(88, 128, legLift, false, true)}
+        ${renderDogLeg(133, 129, 4, true, true)}
+        ${renderBowTie(139, 117, 14, phase)}
+      </g>
+      ${renderMiloHead(146, 92, { tilt: -6, mood: 'relief', posture: 'pee_mat', blink: 0, phase, uid })}
+    `;
+    speechAnchor = { x: 170, y: 38 };
+  } else if (posture === 'poop_squat') {
+    // ACTION #2 (V1.20): Classic hilarious arched-back Chihuahua poop squat!
+    const wiggle = Math.sin(phase * 14) * 1.6;
+    const squatBody = `M 72,135 C 76,108 100,98 128,103 C 142,106 147,116 141,128 C 134,137 112,140 94,145 C 80,149 69,145 72,135 Z`;
+
+    bodySvg = `
+      <ellipse cx="108" cy="167" rx="46" ry="7.5" fill="#2b1e15" opacity="0.22"/>
+      <!-- Tail perked horizontally out behind -->
+      <path d="M 73,134 Q 56,128 48,118" fill="none" stroke="${OUTLINE}" stroke-width="6.5" stroke-linecap="round"/>
+      <path d="M 73,134 Q 56,128 48,118" fill="none" stroke="${p.merleDark}" stroke-width="3.6" stroke-linecap="round"/>
+      <g transform="translate(${wiggle.toFixed(1)}, 0)">
+        <!-- Deeply crouched far hind leg & braced far front leg -->
+        ${renderDogLeg(86, 138, -28, false, false)}
+        ${renderDogLeg(130, 129, -8, true, false)}
+        <defs><clipPath id="${bodyClip}"><path d="${squatBody}"/></clipPath></defs>
+        <path d="${squatBody}" fill="${p.merleBase}"/>
+        <g clip-path="url(#${bodyClip})">
+          <ellipse cx="92" cy="116" rx="15" ry="11" fill="${p.merleDark}" opacity="0.80"/>
+          <ellipse cx="115" cy="115" rx="13" ry="10" fill="${p.merleDark}" opacity="0.72"/>
+          <path d="M 76,134 Q 112,142 139,128 L 142,148 L 74,148 Z" fill="${p.tan}"/>
+          <ellipse cx="137" cy="119" rx="11" ry="13" fill="${p.whiteChest}"/>
+        </g>
+        <path d="${squatBody}" fill="none" stroke="${OUTLINE}" stroke-width="2.7" stroke-linejoin="round"/>
+        <!-- Deeply bent near hind leg & braced near front leg -->
+        ${renderDogLeg(80, 140, -22, false, true)}
+        ${renderDogLeg(134, 129, -4, true, true)}
+        ${renderBowTie(139, 117, 16, phase)}
+        ${renderMiloHead(146, 94, { tilt: 10, mood: 'strain', posture: 'poop_squat', blink: 0, phase, uid })}
+      </g>
+    `;
+    speechAnchor = { x: 170, y: 40 };
   } else if (posture === 'jump') {
     const bodyPath = `M 74,114 C 78,99 104,97 132,100 C 144,102 148,113 142,124 C 136,133 116,135 96,132 C 80,130 70,123 74,114 Z`;
     bodySvg = `

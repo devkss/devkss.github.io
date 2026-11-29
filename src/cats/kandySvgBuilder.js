@@ -247,6 +247,21 @@ function renderArm(p, sx, sy, ex, ey, hx, hy, isFar = false, handStyle = 'normal
       <path d="M ${(hx - 3).toFixed(1)},${(hy - 8).toFixed(1)} L ${(hx - 4).toFixed(1)},${(hy - 16).toFixed(1)} M ${(hx + 1).toFixed(1)},${(hy - 9).toFixed(1)} L ${(hx + 1).toFixed(1)},${(hy - 17).toFixed(1)} M ${(hx + 5).toFixed(1)},${(hy - 7).toFixed(1)} L ${(hx + 6).toFixed(1)},${(hy - 14).toFixed(1)}"
             stroke="${OUTLINE}" stroke-width="2.3" stroke-linecap="round"/>
     `;
+  } else if (handStyle === 'poo_bag') {
+    // Classic bright emerald-green knotted doggy poo bag dangling from Kandy's fingers!
+    handExtra = `
+      <g transform="translate(${(hx + 2).toFixed(1)}, ${(hy + 4).toFixed(1)})">
+        <!-- Cute tied bunny-ear green bag handles -->
+        <path d="M -3,0 L -8,-7 L -1,-4 M 3,0 L 8,-7 L 1,-4" fill="#32b86a" stroke="${OUTLINE}" stroke-width="1.8" stroke-linejoin="round"/>
+        <!-- Dangling weighted emerald-green poo bag -->
+        <path d="M -3,0 C -11,5 -13,18 -8,25 C -4,29 5,29 9,25 C 14,18 11,5 3,0 Z"
+              fill="#32b86a" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round"/>
+        <!-- Sunlit green highlight streak & subtle tie knot -->
+        <path d="M -6,8 C -8,14 -7,19 -4,22" fill="none" stroke="#75e8a3" stroke-width="2.2" stroke-linecap="round" opacity="0.75"/>
+        <ellipse cx="0" cy="0.5" rx="4.2" ry="2.4" fill="#238e50" stroke="${OUTLINE}" stroke-width="1.5"/>
+      </g>
+      <circle cx="${hx.toFixed(1)}" cy="${hy.toFixed(1)}" r="7.2" fill="${skin}" stroke="${OUTLINE}" stroke-width="2.4"/>
+    `;
   } else if (handStyle === 'gamepad') {
     handExtra = `
       <g transform="translate(${(hx + 8).toFixed(1)}, ${(hy - 3).toFixed(1)}) rotate(-8)">
@@ -410,8 +425,11 @@ function renderKandySVG(pose = {}) {
     const kneeBy = 244 - liftB * 0.65;
 
     const armSwing = s * 22;
-    const farArm = renderArm(p, 130, torsoY + 18, 136 - armSwing * 0.5, torsoY + 52, 134 - armSwing, torsoY + 78, true);
-    const nearArm = renderArm(p, 88, torsoY + 18, 84 + armSwing * 0.5, torsoY + 52, 88 + armSwing, torsoY + 78, false, holding);
+    const carryingBag = holding === 'poo_bag';
+    const farArm = carryingBag
+      ? renderArm(p, 130, torsoY + 18, 158, torsoY + 26, 184, torsoY + 26 + s * 4, true, 'poo_bag')
+      : renderArm(p, 130, torsoY + 18, 136 - armSwing * 0.5, torsoY + 52, 134 - armSwing, torsoY + 78, true);
+    const nearArm = renderArm(p, 88, torsoY + 18, 84 + armSwing * 0.5, torsoY + 52, 88 + armSwing, torsoY + 78, false, carryingBag ? 'normal' : holding);
 
     bodySvg = `
       <ellipse cx="110" cy="297" rx="40" ry="8" fill="${OUTLINE}" opacity="0.22"/>
@@ -508,6 +526,39 @@ function renderKandySVG(pose = {}) {
     `;
     speechY = headY - 56;
     speechX = 102;
+  } else if (posture === 'bag_poop') {
+    // Kandy crouching down scooping Milo's steaming poop into a green doggy poo bag!
+    const scoop = Math.sin(phase * 5.2) * 8;
+    const torsoY = 138 + breath * 0.4;
+    const headY = 118 + breath * 0.4;
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="44" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 136, torsoY + 28, 156, 212, 172 + scoop * 0.5, 258, true, 'poo_bag')}
+      ${renderJeansPelvis(p, 98, 228)}
+      ${renderLeg(p, 110, 228, 138, 250, 124, 295, true)}
+      ${renderLeg(p, 92, 232, 118, 254, 90, 295, false)}
+      ${renderHoodieTorso(p, 98, torsoY, 24, 5, true)}
+      ${renderKandyHead(p, { cx: 138, cy: headY, tilt: 16, mood: 'laugh', blink, lookY: 1.0 })}
+      ${renderArm(p, 112, torsoY + 30, 136, 214, 162 - scoop * 0.4, 260, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 136;
+  } else if (posture === 'drop_in_bin') {
+    // Kandy stepping on the kitchen pedal bin & dropping the green poo bag cleanly into the wide-open mouth!
+    const drop = Math.max(0, Math.sin(phase * 3.8)) * 10;
+    const headY = 76 + breath * 0.4;
+    bodySvg = `
+      <ellipse cx="110" cy="297" rx="42" ry="8" fill="${OUTLINE}" opacity="0.22"/>
+      ${renderArm(p, 130, 124, 158, 154, 178, 184 + drop, true, holding === 'poo_bag' ? 'poo_bag' : 'normal')}
+      ${renderJeansPelvis(p, 108, 198)}
+      ${renderLeg(p, 120, 198, 138, 246, 150, 292, true)}
+      ${renderLeg(p, 98, 198, 94, 246, 94, 295, false)}
+      ${renderHoodieTorso(p, 108, 106 + breath * 0.4, 10, 2, true)}
+      ${renderKandyHead(p, { cx: 118, cy: headY, tilt: 8, mood: 'happy', blink, lookY: 0.85 })}
+      ${renderArm(p, 88, 124, 78, 158, 92, 178, false)}
+    `;
+    speechY = headY - 56;
+    speechX = 116;
   } else if (posture === 'pet_pet') {
     const stroke = Math.sin(phase * 5.2) * 11;
     const headY = 124 + breath * 0.5;

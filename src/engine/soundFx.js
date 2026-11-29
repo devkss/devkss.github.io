@@ -1579,6 +1579,112 @@ class SoundFx {
       osc.stop(now + off + 0.07);
     });
   }
+
+  // Gentle delicate water trickle when Milo cocks his leg & wees on his kitchen pee mat! (V1.20)
+  playPeeTrickle(opts = {}) {
+    if (!this._allowVoice('pee_trickle', 0.8, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const dur = 0.72;
+    const len = Math.floor(ctx.sampleRate * dur);
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.4;
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(2400, now);
+    bp.frequency.linearRampToValueAtTime(2950, now + dur);
+    bp.Q.value = 2.4;
+
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.065, now + 0.08);
+    g.gain.setValueAtTime(0.06, now + dur - 0.16);
+    g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
+
+    src.connect(bp).connect(g).connect(bus.input);
+    src.start(now);
+    src.stop(now + dur + 0.02);
+  }
+
+  // Cheeky Saturday-morning cartoon rubbery plop when Milo does a poop! (V1.20)
+  playPoopPlop(opts = {}) {
+    if (!this._allowVoice('poop_plop', 0.6, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(340, now + 0.065);
+    osc.frequency.exponentialRampToValueAtTime(125, now + 0.14);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(0.18, now + 0.015);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(g).connect(bus.input);
+    osc.start(now);
+    osc.stop(now + 0.17);
+  }
+
+  // Crisp plastic poo-bag crinkle when Kandy scoops Milo's accident! (V1.20)
+  playBagRustle(opts = {}) {
+    if (!this._allowVoice('bag_rustle', 0.5, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    [0, 0.12].forEach((off) => {
+      const dur = 0.11;
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.65;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 2600;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.001, now + off);
+      g.gain.linearRampToValueAtTime(0.085, now + off + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.001, now + off + dur);
+
+      src.connect(hp).connect(g).connect(bus.input);
+      src.start(now + off);
+      src.stop(now + off + dur + 0.02);
+    });
+  }
+
+  // Authentic brushed-steel kitchen pedal-bin lid metallic clunk! (V1.20)
+  playBinClunk(opts = {}) {
+    if (!this._allowVoice('bin_clunk', 0.35, opts)) return;
+    const env = this._resolve(opts);
+    if (!env) return;
+    const { ctx, now, bus } = env;
+
+    // Metallic body resonance + crisp lid latch snap
+    [220, 485].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i === 0 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.68, now + 0.14);
+      g.gain.setValueAtTime(i === 0 ? 0.15 : 0.075, now);
+      g.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+      osc.connect(g).connect(bus.input);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    });
+  }
 }
 
 global.BiddyBoo = global.BiddyBoo || {};

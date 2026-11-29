@@ -327,10 +327,28 @@ const SPOTS = {
     label: 'Under the Sofa',
     actions: ['sofa_hide'],
   },
+  milo_pee_mat: {
+    id: 'milo_pee_mat',
+    room: 'kitchen',
+    x: 162,
+    y: 716,
+    facing: -1,
+    elevated: false,
+    label: "Milo's Pee Mat",
+    actions: ['pee_mat'],
+  },
 };
 
 // Dedicated human-scale activity & navigation spots for Kandy (V1.5)
 const KANDY_SPOTS = {
+  kitchen_bin: {
+    id: 'kitchen_bin',
+    room: 'kitchen',
+    x: 106,
+    y: 696,
+    facing: -1,
+    label: 'Kitchen Bin',
+  },
   kitchen_sink: {
     id: 'kitchen_sink',
     room: 'kitchen',

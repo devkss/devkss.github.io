@@ -413,6 +413,7 @@ class VisitorManager {
       return;
     }
 
+    this.sim.abortPoopCleanupCleanly?.();
     const targetId = specificVisitorId || this._pendingVisitorId;
     this._pendingDoorbellAfterRani = false;
     this._pendingVisitorId = null;

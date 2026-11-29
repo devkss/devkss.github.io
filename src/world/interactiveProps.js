@@ -472,6 +472,151 @@ class RoomWorld {
       }
     });
     this._renderMiloBall();
+
+    // 3. Kitchen Pedal Bin (mounted cleanly on the left beside the Kitchen Back Door! V1.20)
+    this.kitchenBinEl = document.createElement('div');
+    this.kitchenBinEl.className = 'kitchen-pedal-bin';
+    this.kitchenBinEl.title = 'Kitchen Pedal Bin (click to pop lid!)';
+    this.kitchenBinEl.innerHTML = `<svg viewBox="0 0 74 124" width="66" height="110" style="overflow:visible;">
+      <!-- Floor contact shadow -->
+      <ellipse cx="36" cy="112" rx="28" ry="8" fill="#181c22" opacity="0.38"/>
+      <!-- Dark graphite recessed bin opening (visible when pedal lid flips open!) -->
+      <ellipse cx="36" cy="24" rx="24" ry="7.5" fill="#232830" stroke="${OUTLINE}" stroke-width="2.4"/>
+      <!-- Sleek cel-shaded stainless-steel cylindrical pedal bin body -->
+      <path d="M 12,24 L 15,104 C 15,111 25,114 36,114 C 47,114 57,111 57,104 L 60,24 Z"
+            fill="#9fa9b5" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round"/>
+      <!-- Sunlit brushed-steel vertical specular highlights & dark right rim shade -->
+      <path d="M 19,27 L 21,105 L 28,107 L 26,27 Z" fill="#d8e1eb" opacity="0.72"/>
+      <path d="M 46,27 L 45,107 L 54,104 L 56,27 Z" fill="#6f7885" opacity="0.58"/>
+      <!-- Dark rubberised base trim ring -->
+      <path d="M 14.5,98 C 15,104 25,107 36,107 C 47,107 57,104 57.5,98 L 57,105 C 56,111 46,114 36,114 C 26,114 16,111 15,105 Z"
+            fill="#3a404a" stroke="${OUTLINE}" stroke-width="2.1"/>
+      <!-- Cute brushed-silver foot pedal sticking out bottom-right -->
+      <rect x="44" y="103" width="16" height="7" rx="2.5" fill="#d3dce6" stroke="${OUTLINE}" stroke-width="2.1"/>
+      <!-- Animated Flip-Top Domed Lid (pivots open from back-left hinge when Kandy bins a poo bag!) -->
+      <g class="bin-lid-group">
+        <path d="M 10,25 C 10,12 22,7 36,7 C 50,7 62,12 62,25 C 52,30 20,30 10,25 Z"
+              fill="#464e5a" stroke="${OUTLINE}" stroke-width="2.6" stroke-linejoin="round"/>
+        <path d="M 18,16 C 24,11 38,11 47,15" fill="none" stroke="#7d8898" stroke-width="3" stroke-linecap="round" opacity="0.75"/>
+        <ellipse cx="36" cy="24.5" rx="25.5" ry="5.5" fill="#687280" stroke="${OUTLINE}" stroke-width="2.2"/>
+      </g>
+    </svg>`;
+    this.kitchenBinEl.style.left = '10px';
+    this.kitchenBinEl.style.top = '596px';
+    this.kitchenBinEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.kitchenBinEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.setBinOpen(true);
+      if (this.soundFx.playBinClunk) this.soundFx.playBinClunk({ forced: true });
+      this.spawnBurst(48, 560, 'CLUNK! 🗑️', '#d7e6f5');
+      clearTimeout(this._binClickTimer);
+      this._binClickTimer = setTimeout(() => this.setBinOpen(false), 900);
+    });
+    this.propsLayer.appendChild(this.kitchenBinEl);
+
+    // 4. Milo's Quilted Puppy Pee Mat (right beside the Kitchen Back Door & Pedal Bin! V1.20)
+    this.peeMatEl = document.createElement('div');
+    this.peeMatEl.className = 'milo-pee-mat';
+    this.peeMatEl.title = "Milo's puppy pee mat (click to invite Milo!)";
+    this.peeMatEl.innerHTML = `<svg viewBox="0 0 150 62" width="138" height="56">
+      <!-- Subtle ground contact shadow -->
+      <polygon points="18,12 142,10 132,55 4,56" fill="#181c22" opacity="0.24"/>
+      <!-- Sky-blue waterproof taped border -->
+      <polygon points="20,9 140,8 128,52 6,53" fill="#82ccf2" stroke="${OUTLINE}" stroke-width="2.5" stroke-linejoin="round"/>
+      <!-- Crisp absorbent white diamond-quilted pad center -->
+      <polygon points="27,15 131,14 121,46 15,47" fill="#f7fbff" stroke="#5aa5cc" stroke-width="1.6" stroke-linejoin="round"/>
+      <!-- Subtle quilted criss-cross diamond stitches -->
+      <g stroke="#c6e3f5" stroke-width="1.2" opacity="0.85">
+        <line x1="44" y1="15" x2="28" y2="47"/><line x1="72" y1="14" x2="58" y2="47"/>
+        <line x1="100" y1="14" x2="88" y2="46"/><line x1="124" y1="14" x2="114" y2="46"/>
+        <line x1="22" y1="26" x2="128" y2="25"/><line x1="18" y1="37" x2="124" y2="36"/>
+      </g>
+      <!-- Tiny cute paw-print emblem printed in corner of pad -->
+      <g fill="#7ec2e8" opacity="0.65" transform="translate(108, 22) scale(0.72)">
+        <circle cx="0" cy="0" r="3.5"/><circle cx="-4.5" cy="-4.5" r="2"/><circle cx="0" cy="-6" r="2"/><circle cx="4.5" cy="-4.5" r="2"/>
+      </g>
+      <!-- Animated golden wee puddle (fades in smoothly when Milo cocks his leg & dries naturally!) -->
+      <ellipse class="pee-mat-spot" id="peeMatSpot" cx="68" cy="31" rx="22" ry="9.5" fill="#f2dc5d" stroke="#d4b534" stroke-width="1.4"/>
+    </svg>`;
+    this.peeMatEl.style.left = '100px';
+    this.peeMatEl.style.top = '688px';
+    this.peeMatEl.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.peeMatEl.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (global.BiddyBoo.app?.sim?.triggerMiloPeeMat) {
+        global.BiddyBoo.app.sim.triggerMiloPeeMat();
+      }
+    });
+    this.propsLayer.appendChild(this.peeMatEl);
+    this._peeSpotTimer = 0;
+
+    // 5. Dynamic Milo House Poop prop (spawned randomly with rising cartoon steam until Kandy bags & bins it!)
+    this.activePoop = null;
+    this._poopSteamTick = 0;
+  }
+
+  setBinOpen(open) {
+    if (this.kitchenBinEl) {
+      this.kitchenBinEl.classList.toggle('is-open', Boolean(open));
+    }
+  }
+
+  showPeeMatSpot(duration = 18.0) {
+    this._peeSpotTimer = duration;
+    if (this.peeMatEl) {
+      this.peeMatEl.classList.add('has-wee');
+    }
+  }
+
+  spawnMiloPoop(x, y) {
+    this.clearMiloPoop();
+    const el = document.createElement('div');
+    el.className = 'milo-poop-prop';
+    el.title = 'Oops! Milo had an accident — Kandy is on cleanup duty!';
+    el.innerHTML = `<svg viewBox="-26 -54 52 70" width="46" height="62" style="overflow:visible;">
+      <!-- Floor contact shadow -->
+      <ellipse cx="0" cy="9" rx="18" ry="6" fill="#2b1e15" opacity="0.26"/>
+      <!-- Unmistakable animated Saturday-morning wavy rising steam curls right above the swirl! -->
+      <g class="poop-steam-lines" fill="none" stroke-linecap="round">
+        <path d="M -10,-15 C -16,-23 -4,-30 -10,-39" stroke="#7d8f56" stroke-width="3.4" opacity="0.68"/>
+        <path d="M -10,-15 C -16,-23 -4,-30 -10,-39" stroke="#ecf4d8" stroke-width="1.8" opacity="0.92"/>
+        <path d="M 0,-18 C 6,-27 -5,-36 1,-47" stroke="#7d8f56" stroke-width="3.6" opacity="0.72"/>
+        <path d="M 0,-18 C 6,-27 -5,-36 1,-47" stroke="#ecf4d8" stroke-width="1.9" opacity="0.95"/>
+        <path d="M 10,-15 C 16,-23 5,-30 11,-39" stroke="#7d8f56" stroke-width="3.4" opacity="0.68"/>
+        <path d="M 10,-15 C 16,-23 5,-30 11,-39" stroke="#ecf4d8" stroke-width="1.8" opacity="0.92"/>
+      </g>
+      <!-- Classic Saturday-morning 3-tier cartoon brown poop swirl -->
+      <ellipse cx="0" cy="5.5" rx="15.5" ry="6.5" fill="#734526" stroke="${OUTLINE}" stroke-width="2.4"/>
+      <ellipse cx="0" cy="-0.5" rx="11.5" ry="5.5" fill="#824f2c" stroke="${OUTLINE}" stroke-width="2.3"/>
+      <path d="M -7,-4 C -7,-10 0,-14 2,-16 C 3,-11 8,-9 7,-4 C 5,-1 -5,-1 -7,-4 Z"
+            fill="#8f5934" stroke="${OUTLINE}" stroke-width="2.2" stroke-linejoin="round"/>
+      <!-- Warm sunlit cel highlight on swirl -->
+      <path d="M -9,4 Q -4,1.5 2,2.5 M -6,-2 Q -2,-4.5 2,-3" fill="none" stroke="#b07549" stroke-width="2" stroke-linecap="round" opacity="0.72"/>
+    </svg>`;
+    el.style.left = `${(x - 23).toFixed(1)}px`;
+    el.style.top = `${(y - 52).toFixed(1)}px`;
+    el.style.zIndex = String(Math.round(y - 2));
+    this.propsLayer.appendChild(el);
+
+    this.activePoop = { x, y, el };
+    this._poopSteamTick = 0;
+    this.spawnParticles(x, y - 36, 'stink', 2);
+    return this.activePoop;
+  }
+
+  clearMiloPoop() {
+    if (this.activePoop && this.activePoop.el) {
+      this.activePoop.el.remove();
+    }
+    this.activePoop = null;
+  }
+
+  hasActivePoop() {
+    return Boolean(this.activePoop);
+  }
+
+  isBinOpen() {
+    return Boolean(this.kitchenBinEl?.classList.contains('is-open'));
   }
 
   setMiloUnderBlanket(isUnder) {
@@ -681,7 +826,7 @@ class RoomWorld {
     for (let i = 0; i < count; i++) {
       const el = document.createElement('div');
       el.className = `particle particle-${kind}`;
-      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'smoke' || kind === 'heart' || kind === 'confetti' || kind === 'note';
+      const isFloat = kind === 'bubble' || kind === 'steam' || kind === 'smoke' || kind === 'stink' || kind === 'heart' || kind === 'confetti' || kind === 'note';
       if (kind === 'heart') el.textContent = '♥';
       if (kind === 'note') {
         const notes = ['🎵', '🎶', '♪'];
@@ -878,6 +1023,21 @@ class RoomWorld {
 
     // 6. Live Kitchen Wall Digital Clock & Date refresh (zero DOM thrashing — only updates when second/date changes!)
     this.syncWallClock();
+
+    // 7. Milo's Pee Mat drying timer & continuous rising steam wisps above active Milo house poop!
+    if (this._peeSpotTimer > 0) {
+      this._peeSpotTimer -= dt;
+      if (this._peeSpotTimer <= 0 && this.peeMatEl) {
+        this.peeMatEl.classList.remove('has-wee');
+      }
+    }
+    if (this.activePoop) {
+      this._poopSteamTick += dt;
+      if (this._poopSteamTick >= 0.72) {
+        this._poopSteamTick = 0;
+        this.spawnParticles(this.activePoop.x + (Math.random() - 0.5) * 14, this.activePoop.y - 38, 'stink', 1);
+      }
+    }
   }
 }
 

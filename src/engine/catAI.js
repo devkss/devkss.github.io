@@ -76,6 +76,8 @@ class PetActor {
     this.knockCooldown = rand(4, 10);
     this.flapCooldown = rand(14, 28);
     this.scareCooldown = 0;
+    this.peeCooldown = rand(14, 28);
+    this.poopCooldown = rand(26, 48);
     this.inSocialScript = false;
     this.outsideElapsed = 0;
 
@@ -373,6 +375,19 @@ class PetActor {
         this.setSpeech('is she gone?!');
         this.setStatus('Hiding under the sofa from Rani!');
         this.sim.soundFx.playWhimper();
+        break;
+
+      case 'pee_mat':
+        this.posture = 'pee_mat';
+        this.mood = 'relief';
+        this.facing = -1;
+        this.speed = 0;
+        this.stateTimer = 4.2;
+        this.peeCooldown = rand(36, 62);
+        this.setSpeech(Math.random() < 0.5 ? 'ahhh~ relief! 🎀' : 'good boy on the mat! ✨');
+        this.setStatus('Cocking his leg on the pee mat! 🎀');
+        this.sim.world.showPeeMatSpot(18.0);
+        if (this.sim.soundFx.playPeeTrickle) this.sim.soundFx.playPeeTrickle();
         break;
 
       case 'use_flap':
@@ -736,8 +751,39 @@ class PetActor {
       choices.push({ w: 8, fn: () => this.goToSpot('sofa_seat', Math.random() < 0.5 ? 'yap' : 'sit', 'run') });
     }
 
-    // 7. Energetic little Chihuahua zoomies!
-    choices.push({ w: 12, fn: () => this.startZoomies() });
+    // 7. Cock leg & wee cleanly on Milo's kitchen pee mat beside the back door! (V1.20)
+    if (this.peeCooldown <= 0 && this.isSpotFree('milo_pee_mat')) {
+      choices.push({
+        w: 12,
+        fn: () => {
+          this.setStatus('Trotting to his kitchen pee mat!');
+          this.goToSpot('milo_pee_mat', 'pee_mat', 'walk');
+        },
+      });
+    }
+
+    // 8. Random house poop accident with steam -> run & yelp to Kandy -> lead Kandy back -> poo bag into bin! (V1.20)
+    if (
+      this.poopCooldown <= 0 &&
+      !this.sim.activeSocialScript &&
+      !this.sim.world.activePoop &&
+      !this.sim.visitorManager?.isVisitorInside() &&
+      this.sim.kandy &&
+      this.sim.kandy.state !== 'drunk_wander' &&
+      !this.sim.kandy.poopCleanupTask
+    ) {
+      choices.push({
+        w: 10,
+        fn: () => {
+          if (!this.sim.tryStartMiloPoopAccident()) {
+            this.startSpotAction({ label: 'Living Room' }, 'yap');
+          }
+        },
+      });
+    }
+
+    // 9. Energetic little Chihuahua zoomies!
+    choices.push({ w: 11, fn: () => this.startZoomies() });
 
     pickWeighted(choices).fn();
   }
@@ -836,6 +882,8 @@ class PetActor {
     if (this.knockCooldown > 0) this.knockCooldown -= dt;
     if (this.flapCooldown > 0) this.flapCooldown -= dt;
     if (this.scareCooldown > 0) this.scareCooldown -= dt;
+    if (this.peeCooldown > 0) this.peeCooldown -= dt;
+    if (this.poopCooldown > 0) this.poopCooldown -= dt;
 
     // Damped spring decay for smooth elastic squash-and-stretch!
     if (Math.abs(this.squash) > 0.001 || Math.abs(this.squashVel) > 0.001) {
@@ -1447,6 +1495,96 @@ class CatHouseSimulation {
     milo.playWithMiloBall();
   }
 
+  // Trigger Milo to trot to his kitchen pee mat, cock his hind leg, and wee! (V1.20)
+  triggerMiloPeeMat() {
+    const milo = this.cats.milo;
+    if (!milo || !milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.state === 'following_max' || milo.activeAction === 'door_bark_maggie' || milo.posture === 'sofa_hide') return false;
+    milo.peeCooldown = rand(24, 44);
+    milo.setStatus('Trotting to his kitchen pee mat! 💦');
+    milo.goToSpot('milo_pee_mat', 'pee_mat', 'walk');
+    return true;
+  }
+
+  // Trigger Milo's hilarious steaming house poop -> yelp to Kandy -> lead back -> bag -> bin script! (V1.20)
+  tryStartMiloPoopAccident(forcedSpot = null) {
+    const milo = this.cats.milo;
+    const kandy = this.kandy;
+    if (!milo || !kandy) return false;
+    if (!forcedSpot) {
+      if (this.activeSocialScript) return false;
+      if (!milo.visible || milo.inSocialScript || milo.state === 'held_by_visitor' || milo.state === 'following_max' || milo.posture === 'sofa_hide') return false;
+      if (this.visitorManager?.isVisitorInside() || this.visitorManager?.phase !== 'idle') return false;
+      if (kandy.state === 'hosting_visitor' || kandy.state === 'drunk_wander' || kandy.poopCleanupTask) return false;
+      if (this.world.hasActivePoop?.()) return false;
+    } else {
+      // Clean out any prior script/poop when explicitly triggered (e.g., demo/test)
+      this.abortPoopCleanupCleanly();
+    }
+
+    const spots = [
+      { x: 605, y: 696, facing: 1 },
+      { x: 765, y: 716, facing: -1 },
+      { x: 925, y: 694, facing: -1 },
+      { x: 375, y: 668, facing: 1 },
+    ];
+    const spot = forcedSpot || spots[Math.floor(Math.random() * spots.length)];
+
+    milo.releaseSpot();
+    milo.waypoints = [];
+    milo.inSocialScript = true;
+    milo.poopCooldown = rand(52, 84);
+
+    const sc = {
+      name: 'milo_poop_cleanup',
+      stage: 'walking_to_poop',
+      poopX: spot.x,
+      poopY: spot.y,
+      timer: 0,
+    };
+    this.activeSocialScript = sc;
+
+    milo.setStatus('Looking for a sneaky poop spot... 💩');
+    milo.walkToFloor(spot.x, spot.y, 'walk', () => {
+      if (this.activeSocialScript !== sc) return;
+      sc.stage = 'squatting';
+      sc.timer = 2.1;
+      milo.facing = spot.facing || 1;
+      milo.posture = 'poop_squat';
+      milo.mood = 'strain';
+      milo.speed = 0;
+      milo.state = 'action';
+      milo.activeAction = 'poop_squat';
+      milo.stateTimer = 99;
+      milo.setSpeech('uhhh... hnnngh!! 💩');
+      milo.setStatus('Doing a sneaky poop on the floor!! 💩');
+      milo._dirtyPose = true;
+    });
+    return true;
+  }
+
+  // Safely aborts an in-progress poop accident (e.g. when a guest rings the doorbell!)
+  abortPoopCleanupCleanly() {
+    const milo = this.cats.milo;
+    if (this.activeSocialScript?.name === 'milo_poop_cleanup') {
+      this.activeSocialScript = null;
+      if (milo) {
+        milo.inSocialScript = false;
+        if (milo.activeAction === 'poop_squat' || milo.posture === 'poop_squat') {
+          milo.posture = 'sit';
+          milo.mood = milo.profile.defaultMood;
+          milo.state = 'idle';
+          milo.activeAction = '';
+          milo.stateTimer = 0.8;
+          milo.setSpeech('');
+          milo._dirtyPose = true;
+        }
+      }
+    }
+    this.world.clearMiloPoop?.();
+    this.world.setBinOpen?.(false);
+    this.kandy?.cancelPoopCleanup?.();
+  }
+
   // Gently moves any cats off the sofa, armchair, or coffee table when Maggie & Kandy sit down for tea!
   clearFurnitureForHumans(spotIds) {
     for (const sid of spotIds) {
@@ -1880,6 +2018,104 @@ class CatHouseSimulation {
           milo.inSocialScript = false;
           this.activeSocialScript = null;
           this.triggerMiloScaredToSofa();
+        }
+      }
+    } else if (sc.name === 'milo_poop_cleanup') {
+      const milo = this.cats.milo;
+      const kandy = this.kandy;
+      if (!milo || !kandy) {
+        this.abortPoopCleanupCleanly();
+        return;
+      }
+
+      if (sc.stage === 'squatting') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          // Plop! Spawn steaming poop right behind Milo, then sprint to Kandy yelping!
+          const poopX = Math.max(300, Math.min(1080, milo.x - milo.facing * 26));
+          const poopY = Math.max(658, Math.min(730, milo.y + 4));
+          sc.poopX = poopX;
+          sc.poopY = poopY;
+          this.world.spawnMiloPoop(poopX, poopY);
+          if (this.soundFx.playPoopPlop) this.soundFx.playPoopPlop();
+          this.world.spawnBurst(poopX, poopY - 34, 'PLOP! 💩', '#f5dca0');
+
+          sc.stage = 'run_to_kandy';
+          sc.timer = 10.0; // safety timeout
+          const kandyTarget = (!kandy.visible || kandy.state === 'upstairs' || kandy.state === 'stairs_up')
+            ? { x: ROOM.STAIRS_PATH.approachX, y: ROOM.STAIRS_PATH.approachY + 12 }
+            : ROOM.clampToWalkableFloor(kandy.x + (milo.x < kandy.x ? -56 : 56), Math.max(620, kandy.y + 8));
+
+          milo.setSpeech('UH OH! KANDY!! 💩');
+          milo.setStatus('Running to fetch Kandy!! 💩');
+          milo.walkToFloor(kandyTarget.x, kandyTarget.y, 'run', () => {
+            if (this.activeSocialScript !== sc) return;
+            sc.stage = 'yelp_alert';
+            sc.timer = 1.05;
+            milo.facing = kandy.x >= milo.x ? 1 : -1;
+            milo.posture = 'party_trick';
+            milo.mood = 'yap';
+            milo.speed = 0;
+            milo.setSpeech('YIP YIP!! ACCIDENT!! 💩');
+            milo.setStatus('Yelping at Kandy to follow him!! 💩');
+            milo._dirtyPose = true;
+            this.soundFx.playYelp({ forced: true });
+            this.world.spawnBurst(milo.x, milo.y - 84, 'YIP YIP! 💩', '#ffe47a');
+
+            // Tell Kandy to follow Milo to the poop, bag it, and drop it in the kitchen bin!
+            kandy.startPoopCleanup(
+              sc.poopX,
+              sc.poopY,
+              () => {
+                // Called the moment Kandy bags the poop! Milo celebrates & returns freely!
+                if (this.activeSocialScript === sc) {
+                  sc.stage = 'kandy_to_bin';
+                  milo.inSocialScript = false;
+                  milo.posture = 'sit';
+                  milo.mood = 'playful';
+                  milo.state = 'action';
+                  milo.activeAction = 'sit';
+                  milo.stateTimer = 2.4;
+                  milo.setSpeech('GOOD BOY KANDY!! ♥');
+                  milo.setStatus('Relieved Kandy cleaned up! ♥');
+                  milo._dirtyPose = true;
+                }
+              },
+              () => {
+                // Called when Kandy finishes dropping the green poo bag in the kitchen pedal bin!
+                if (this.activeSocialScript === sc) {
+                  this.activeSocialScript = null;
+                }
+              },
+              milo.x
+            );
+          });
+        }
+      } else if (sc.stage === 'yelp_alert') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          // Now Milo sprints back ahead of Kandy to lead him straight to the steaming poop!
+          sc.stage = 'lead_to_poop';
+          const miloSide = sc.poopX > 820 ? 54 : -56;
+          const leadPt = ROOM.clampToWalkableFloor(sc.poopX + miloSide, sc.poopY + 6);
+          milo.setSpeech('OVER HERE!! ARF!! 💩');
+          milo.setStatus('Leading Kandy back to his poop! 💩');
+          this.soundFx.playBark({ forced: true });
+          milo.walkToFloor(leadPt.x, leadPt.y, 'run', () => {
+            if (this.activeSocialScript !== sc) return;
+            milo.facing = sc.poopX >= milo.x ? 1 : -1;
+            milo.posture = 'sit';
+            milo.mood = 'wary';
+            milo.speed = 0;
+            milo.setSpeech('sorry Kandy! 🎀');
+            milo.setStatus('Showing Kandy his accident 😅');
+            milo._dirtyPose = true;
+          });
+        }
+      } else if (sc.stage === 'run_to_kandy') {
+        sc.timer -= dt;
+        if (sc.timer <= 0) {
+          this.abortPoopCleanupCleanly();
         }
       }
     }

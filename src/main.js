@@ -1305,6 +1305,88 @@ function init() {
     sim.update(0.016);
     if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
     openGuestPicker();
+  } else if (demoMode === 'milo_pee' || demoMode === 'milo_squat' || demoMode === 'milo_yelp' || demoMode === 'kandy_bag' || demoMode === 'kandy_bin') {
+    // Showcase V1.20: Kitchen Pedal Bin, Milo's Quilted Pee Mat (leg cock + golden wee!),
+    // Steaming House Poop, Milo yelping to Kandy, Kandy bagging poop, & dropping into the Kitchen Bin!
+    sim._introDoorTimer = 0;
+    document.body.classList.add('atm-instant');
+    houseClock?.setCustomDateTime('2026-06-14T14:00');
+    atmosphere?.setWeatherMode('clear');
+    world.syncWallClock();
+
+    if (demoMode === 'milo_pee') {
+      const sp = ROOM.SPOTS.milo_pee_mat;
+      sim.cats.milo.x = sp.x; sim.cats.milo.y = sp.y; sim.cats.milo.scale = ROOM.depthScale(sp.y) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = sp.facing; sim.cats.milo.posture = 'pee_mat'; sim.cats.milo.mood = 'relief';
+      sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'pee_mat'; sim.cats.milo.stateTimer = 20;
+      sim.cats.milo.setSpeech('Ahhh... much better! 💦');
+      sim.cats.milo.setStatus('Cocking his leg on his pee mat! 💦');
+      world.showPeeMatSpot(30);
+      sim.kandy.x = 640; sim.kandy.y = 668; sim.kandy.scale = ROOM.depthScale(668);
+      sim.kandy.facing = -1; sim.kandy.posture = 'stand'; sim.kandy.mood = 'fond'; sim.kandy.holding = 'thumbsup';
+      sim.kandy.state = 'action'; sim.kandy.stateTimer = 20;
+      sim.kandy.setSpeech('Good boy using the mat, Milo! 👍');
+      sim.kandy.setStatus('Praising Milo for using his pee mat!');
+      sim.cats.raja.x = 870; sim.cats.raja.y = 708; sim.cats.raja.facing = -1; sim.cats.raja.posture = 'sit';
+    } else if (demoMode === 'milo_squat') {
+      sim.cats.milo.x = 765; sim.cats.milo.y = 710; sim.cats.milo.scale = ROOM.depthScale(710) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = 1; sim.cats.milo.posture = 'poop_squat'; sim.cats.milo.mood = 'strain';
+      sim.cats.milo.state = 'action'; sim.cats.milo.activeAction = 'poop_squat'; sim.cats.milo.stateTimer = 20;
+      sim.cats.milo.setSpeech('uhhh... hnnngh!! 💩');
+      sim.cats.milo.setStatus('Doing a sneaky poop on the floor!! 💩');
+      world.spawnMiloPoop(735, 714);
+      world.spawnParticles(735, 676, 'stink', 2);
+      sim.kandy.x = 1005; sim.kandy.y = 674; sim.kandy.scale = ROOM.depthScale(674);
+      sim.kandy.facing = -1; sim.kandy.posture = 'stand'; sim.kandy.mood = 'happy';
+      sim.kandy.state = 'action'; sim.kandy.stateTimer = 20;
+      sim.kandy.setSpeech('Wait... what is Milo doing?! 👀');
+      sim.kandy.setStatus('Noticing Milo squatting!');
+    } else if (demoMode === 'milo_yelp') {
+      world.spawnMiloPoop(640, 704);
+      world.spawnParticles(640, 666, 'stink', 2);
+      sim.kandy.x = 965; sim.kandy.y = 672; sim.kandy.scale = ROOM.depthScale(672);
+      sim.kandy.facing = -1; sim.kandy.posture = 'stand'; sim.kandy.mood = 'laugh';
+      sim.kandy.state = 'action'; sim.kandy.stateTimer = 20;
+      sim.kandy.setSpeech('Oh no Milo!! Lead the way! 😅💩');
+      sim.kandy.setStatus('Listening to Milo yelp about his poop! 💩');
+      sim.cats.milo.x = 890; sim.cats.milo.y = 682; sim.cats.milo.scale = ROOM.depthScale(682) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = 1; sim.cats.milo.posture = 'party_trick'; sim.cats.milo.mood = 'yap';
+      sim.cats.milo.state = 'action'; sim.cats.milo.stateTimer = 20;
+      sim.cats.milo.setSpeech('YIP YIP!! ACCIDENT!! 💩');
+      sim.cats.milo.setStatus('Yelping at Kandy to follow him!! 💩');
+      world.spawnBurst(890, 602, 'YIP YIP! 💩', '#ffe47a');
+    } else if (demoMode === 'kandy_bag') {
+      world.spawnMiloPoop(740, 708);
+      world.spawnParticles(740, 670, 'stink', 2);
+      sim.kandy.x = 788; sim.kandy.y = 710; sim.kandy.scale = ROOM.depthScale(710);
+      sim.kandy.facing = -1; sim.kandy.posture = 'bag_poop'; sim.kandy.mood = 'laugh'; sim.kandy.holding = 'poo_bag';
+      sim.kandy.state = 'action'; sim.kandy.stateTimer = 20;
+      sim.kandy.setSpeech('Got the poo bag... 🤢🛍️');
+      sim.kandy.setStatus("Scooping Milo's poop into a bag! 🛍️");
+      sim.cats.milo.x = 678; sim.cats.milo.y = 714; sim.cats.milo.scale = ROOM.depthScale(714) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = 1; sim.cats.milo.posture = 'sit'; sim.cats.milo.mood = 'wary';
+      sim.cats.milo.state = 'action'; sim.cats.milo.stateTimer = 20;
+      sim.cats.milo.setSpeech('sorry Kandy! 🎀');
+      sim.cats.milo.setStatus('Showing Kandy his accident 😅');
+    } else {
+      // kandy_bin: Kandy stepping on the Kitchen Pedal Bin dropping the green poo bag inside!
+      const binSp = ROOM.KANDY_SPOTS.kitchen_bin;
+      world.setBinOpen(true);
+      sim.kandy.x = binSp.x; sim.kandy.y = binSp.y; sim.kandy.scale = ROOM.depthScale(binSp.y);
+      sim.kandy.facing = binSp.facing; sim.kandy.posture = 'drop_in_bin'; sim.kandy.mood = 'happy'; sim.kandy.holding = 'poo_bag';
+      sim.kandy.state = 'action'; sim.kandy.stateTimer = 20;
+      sim.kandy.setSpeech('Into the kitchen bin! 🗑️✨');
+      sim.kandy.setStatus('Putting poo bag in kitchen bin! 🗑️');
+      world.spawnBurst(48, 558, 'CLUNK! 🗑️', '#c4f5c7');
+      sim.cats.milo.x = 305; sim.cats.milo.y = 706; sim.cats.milo.scale = ROOM.depthScale(706) * sim.cats.milo.profile.scale;
+      sim.cats.milo.facing = -1; sim.cats.milo.posture = 'sit'; sim.cats.milo.mood = 'playful';
+      sim.cats.milo.state = 'action'; sim.cats.milo.stateTimer = 20;
+      sim.cats.milo.setSpeech('GOOD BOY KANDY!! ♥');
+      sim.cats.milo.setStatus('Relieved Kandy cleaned up! ♥');
+    }
+
+    sim.update(0.016);
+    if (sim.onHudUpdate) sim.onHudUpdate(sim.actors, world.getKnockedCount());
   }
 
   // Silky 60 FPS loop

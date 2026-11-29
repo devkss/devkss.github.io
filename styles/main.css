@@ -1067,6 +1067,80 @@ body[data-time-phase="night"] .kitchen-disco-glow {
   filter: drop-shadow(0 0 7px rgba(217, 240, 61, 0.95));
 }
 
+/* ==================== KITCHEN PEDAL BIN, MILO PEE MAT & STEAMING POOP (V1.20) ==================== */
+.kitchen-pedal-bin {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 694;
+  transition: filter 0.15s ease;
+}
+
+.kitchen-pedal-bin:hover {
+  filter: drop-shadow(0 0 6px rgba(255, 224, 102, 0.85));
+}
+
+.kitchen-pedal-bin .bin-lid-group {
+  transform-origin: 14px 23px;
+  transition: transform 0.24s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.kitchen-pedal-bin.is-open .bin-lid-group {
+  transform: rotate(-76deg) translate(2px, -2px);
+}
+
+.milo-pee-mat {
+  position: absolute;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 6;
+  transition: filter 0.15s ease;
+}
+
+.milo-pee-mat:hover {
+  filter: drop-shadow(0 0 6px rgba(130, 204, 242, 0.9));
+}
+
+.milo-pee-mat .pee-mat-spot {
+  opacity: 0;
+  transform-box: fill-box;
+  transform-origin: center;
+  transform: scale(0.45);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+.milo-pee-mat.has-wee .pee-mat-spot {
+  opacity: 0.88;
+  transform: scale(1);
+}
+
+.milo-poop-prop {
+  position: absolute;
+  pointer-events: none;
+  animation: poopPopIn 0.28s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes poopPopIn {
+  from { opacity: 0; transform: scale(0.4) translateY(-8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.milo-poop-prop .poop-steam-lines {
+  animation: poopSteamWobble 1.6s ease-in-out infinite;
+}
+
+@keyframes poopSteamWobble {
+  0%, 100% { transform: translateY(0) scaleX(1); opacity: 0.82; }
+  50% { transform: translateY(-5px) scaleX(1.09); opacity: 1; }
+}
+
+.particle-stink {
+  background: radial-gradient(circle, rgba(224, 236, 188, 0.58) 0%, rgba(186, 206, 146, 0.14) 70%, transparent 100%);
+  border: 1.2px solid rgba(128, 148, 92, 0.28);
+}
+
 .floor-toy {
   position: absolute;
   left: 0;
